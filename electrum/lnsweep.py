@@ -306,7 +306,9 @@ def sweep_our_ctx(
         if not is_our_ctx(chan=chan, ctx=ctx, found_to_local=found_to_local):
             return {}
     elif not found_to_local and not found_to_remote:
-        # Platurum (BR-856): both can be below the dust limit, in a ctx that has only htlc outputs.
+        # Platurum (BR-856): both can be below the dust limit, in a ctx that has only htlc outputs (and anchors).
+        if actual_htlc_tx is not None and not actual_htlc_tx.get_output_idxs_from_address(to_local_address):
+            return {}  # not a second stage of ours, which pays to the script of to_local. (asked for each spender: be quick)
         # note: not asked for a ctx that we have revoked: there is nothing to claim in it, and our anchor must not help it
         #       to get mined
         if ctn < chan.get_oldest_unrevoked_ctn(LOCAL) or not _has_htlc_outputs(
@@ -830,7 +832,7 @@ def sweep_their_ctx(
     else:
         found_to_remote = False
     if not found_to_local and not found_to_remote:
-        # Platurum (BR-856): both can be below the dust limit, in a ctx that has only htlc outputs
+        # Platurum (BR-856): both can be below the dust limit, in a ctx that has only htlc outputs (and anchors)
         if not _has_htlc_outputs(chan=chan, ctx=ctx, pcp=their_pcp, subject=REMOTE, ctn=ctn):
             return
     chan.logger.debug(f'(lnsweep) found their ctx: {to_local_address} {to_remote_address}')

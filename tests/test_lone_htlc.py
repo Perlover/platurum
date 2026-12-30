@@ -9,6 +9,7 @@ and (TestOurOwnRaise) two wallets with a real connection. The scripts are made h
 code under test. The recorded values are those of the version before (a87afdba6)."""
 import asyncio
 import contextlib
+import itertools
 import logging
 import os
 from unittest import mock
@@ -221,6 +222,37 @@ class TestTheCommitmentOfTheNode(_Lone):
                 ours = {i.txin.prevout.to_str() for i in infos}
                 self.assertEqual((len(sats), ours), (len(ours), {p for p in presigned if p.startswith(ctx.txid())}))
 
+    async def test_revoked_and_its_payments_are_over(self):
+        """the payments were settled or failed after that commitment, and no later one has them: each is taken with the revocation
+        key all the same, also by a wallet file that is read again, and the channel is not over"""
+        for n, (sent, end, again) in enumerate(itertools.product((False, True), ('settled', 'failed'), (False, True))):
+            with self.subTest(sent=sent, end=end, again=again), self.up_to_date():
+                preimages = [SENT_1, SENT_2] if sent else [PREIMAGE, HELD]
+                a, b, ctx, ctn, sats = self.lone(0x90 + n, sent=sent, whose='theirs', preimages=preimages)
+                src, dst = (a, b) if sent else (b, a)
+                for htlc_id, preimage in enumerate(preimages):
+                    if end == 'settled':
+                        dst.settle_htlc(preimage, htlc_id)
+                        src.receive_htlc_settle(preimage, htlc_id)
+                    else:
+                        dst.fail_htlc(htlc_id)
+                        src.receive_fail_htlc(htlc_id, error_bytes=None)
+                force_state_transition(dst, src)
+                self.assertEqual((ctn + 1, []), (a.get_oldest_unrevoked_ctn(REMOTE), a.hm.htlcs(REMOTE)))
+                self.alice._channels.clear()
+                chan = self.in_the_wallet(a) or self.alice.channels[a.channel_id]
+                if again:
+                    chan = self.restarted(chan)
+                self.mined(ctx)
+                self.mine_blocks(DEEP)
+                revocation, first = htlc_keys(b, ctn)[0], 2 if a.has_anchors() else 0
+                self.assertEqual(
+                    (CLOSED, [f'their_ctx_htlc_{first + i}_for_revoked_ctx' for i in range(2)], sorted(
+                        (sat, 0xfffffffd, 0, htlc_script(b, ctn, preimage, offered=not sent), revocation, revocation)
+                        for sat, preimage in zip(sats, preimages))),
+                    (await self.watch(chan, ctx), [name for name in self.handed(ctx) if name != 'remote_anchor'],
+                     sorted(self.taken(ctx, info) for info in self.payments_of(chan, ctx))))
+
     async def test_revoked_second_stage(self):
         """the node was faster, and has taken the payment from its revoked commitment: what its tx pays is taken"""
         for seed, sent in ((0x28, False), (0x29, True)):
@@ -305,6 +337,62 @@ class TestOurCommitment(_Lone):
                         (sat, CLTV if sent else 0, b'' if sent else preimage, htlc_script(a, ctn, preimage, offered=sent))
                         for sat, preimage in zip(sats, preimages)), sorted(got))
 
+    async def taken_by_another_copy(self, chan: Channel, ctx, ctn: int, first: Transaction, *, sent: bool):
+        """this wallet does not have the signatures of the node for ctx, the copy that has published it does. With anchors the
+        channel waits for the first-stage tx of that copy, and what it pays is ours after the delay"""
+        is_local, infos = chan.get_ctx_sweep_info(ctx)
+        if not chan.has_anchors():  # as before: see `the answer is as before` in sweep_our_ctx
+            self.assertEqual((False, {}), (is_local, infos))
+            return
+        self.assertEqual((True, ['local_anchor', 'our_ctx_htlc_2_no_remote_sig']), (is_local, sorted(self.names(infos))))
+        with self.up_to_date():
+            states = []
+            for tx in (ctx, first):
+                self.mined(tx)
+                self.mine_blocks(DEEP)
+                states.append(await self.watch(chan, ctx))
+            self.assertEqual([0], list(self.batched(first)))
+            second = self.batched(first)[0]
+            # bob asks for a delay of 4 blocks if alice has opened the channel, else for 5
+            self.assert_ours(chan, ctn, second, first.outputs()[0].value, 4 if sent else 5)
+            self.mined(self.spend(second.txin))
+            self.mine_blocks(DEEP)
+            states.append(await self.watch(chan, ctx))
+        self.assertEqual([CLOSED, CLOSED, REDEEMED], states)
+
+    async def test_newer_than_the_file(self):
+        """another copy of this wallet has published it. This one knows the payment from the commitment before it"""
+        for seed, sent in ((0x3a, False), (0x3b, True)):
+            with self.subTest(sent=sent):
+                pairs = [self.new_pair(seed, sent=sent) for _ in range(2)]
+                for a, b in pairs:
+                    self.offer_all(*((a, b) if sent else (b, a)), [SENT_1 if sent else PREIMAGE])
+                    force_state_transition(*((a, b) if sent else (b, a)))
+                (a, b), (old, _old_b) = pairs
+                src, dst = (a, b) if sent else (b, a)
+                src.update_fee(300, True)
+                dst.update_fee(300, False)
+                force_state_transition(src, dst)
+                ctx, ctn = self.ctx_of(a), a.get_latest_ctn(LOCAL)
+                self.assertEqual(old.get_latest_ctn(LOCAL) + 1, ctn)
+                first = self.first_stage([self.payment_of(a, ctx)])
+                self.alice._channels.clear()
+                self.alice._add_channel(old)
+                await self.taken_by_another_copy(old, ctx, ctn, first, sent=sent)
+
+    async def test_the_one_before_the_latest(self):
+        """the node has signed our next commitment, and this one is not revoked yet: we keep the signatures of the next one only"""
+        for seed, sent in ((0x3c, False), (0x3d, True)):
+            with self.subTest(sent=sent):
+                a, b, ctx, ctn, _sats = self.lone(seed, sent=sent, whose='ours')
+                first = self.first_stage([self.payment_of(a, ctx)])
+                src, dst = (a, b) if sent else (b, a)
+                src.update_fee(300, True)
+                dst.update_fee(300, False)
+                self.commit(src, dst, a, 'next')
+                self.assertEqual((ctn, ctn + 1), (a.get_oldest_unrevoked_ctn(LOCAL), a.get_latest_ctn(LOCAL)))
+                await self.taken_by_another_copy(a, ctx, ctn, first, sent=sent)
+
     async def test_revoked_is_not_helped(self):
         """there is nothing to take from a commitment that we have revoked: the answer is as before, and our anchor does not
         pay for it to be mined"""
@@ -353,6 +441,30 @@ class TestTheWatcher(_Lone):
                     self.mine_blocks(height - self.adb.get_local_height())
                     states.append(await self.watch(a, ctx))
                 self.assertEqual([CLOSED, REDEEMED], states)
+
+    async def test_a_payment_that_is_not_worth_its_sweep(self):
+        """600 sat in a commitment of ours whose other outputs are taken: the channel is over once, and the next passes do not bring
+        it back"""
+        for seed, sent in ((0x4a, False), (0x4b, True)):
+            with self.subTest(sent=sent), self.up_to_date():
+                a, b = self.pair(seed, feerate=253)
+                for chan, side in itertools.product((a, b), (LOCAL, REMOTE)):
+                    chan.config[side].dust_limit_sat = 354
+                src, dst = (a, b) if sent else (b, a)
+                self.offer(src, dst, preimage=SENT_1 if sent else PREIMAGE, sat=600)
+                force_state_transition(src, dst)
+                self.alice._channels.clear()
+                self.alice._add_channel(a)
+                ctx = self.ctx_of(a)
+                info = self.payment_of(a, ctx)
+                self.assertEqual(('offered-htlc' if sent else 'received-htlc', 600), (info.name, info.txin.value_sats()))
+                self.mined(ctx)
+                self.mined(self.spend(self.info(a, ctx, 'our_ctx_to_local').txin))
+                self.mine_blocks(3000)
+                with mock.patch.object(Channel, 'set_state', autospec=True, side_effect=Channel.set_state) as set_state:
+                    for _ in range(10):
+                        await self.watch(a, ctx)
+                self.assertEqual([CLOSED, REDEEMED], [call.args[1] for call in set_state.mock_calls])
 
     async def test_the_node_takes_our_payment(self):
         """with the preimage: we learn it, and the payment is paid. (else it could be paid twice)"""
@@ -591,6 +703,46 @@ class TestTheFeerate(_Lone):
                 self.assertEqual([refusal, None], [verdict(sat, us=us) for sat in (needed - 1, needed)])
 
 
+class TestRealLimits(_Lone):
+    """a channel that could be opened. (without anchors, what the opener has to keep is above both dust limits)"""
+
+    async def test_100_000_sat(self):
+        """we have opened it, all that we can spend is in one payment, and the version before has raised the feerate from 1250 to
+        3507 sat/kw, the most that it allowed: 100 000 - 1000 (the reserve) - 94 455 (the payment) = 4545 sat is the fee of 1296
+        weight units. Without the 660 sat of the anchors 340 are left to us, less than both dust limits (546 and 354)"""
+        for seed, whose in ((0xb0, 'ours'), (0xb1, 'theirs')):
+            with self.subTest(whose=whose), self.up_to_date():
+                a, b = create_test_channels(alice_lnwallet=self.alice, bob_lnwallet=self.bob, random_seed=bytes([seed]) * 32,
+                                            feerate=1250, local_msat=100_000_000, remote_msat=0)
+                for chan, us in ((a, LOCAL), (b, REMOTE)):
+                    chan.config[us].dust_limit_sat, chan.config[-us].dust_limit_sat = 546, 354
+                    chan.config[us].reserve_sat = chan.config[-us].reserve_sat = 1000
+                ChannelConfig.cross_validate_params(
+                    local_config=a.config[LOCAL], remote_config=a.config[REMOTE], funding_sat=100_000, is_local_initiator=True,
+                    initial_feerate_per_kw=1250, config=self.alice.config, peer_features=LnFeatures(0),
+                    channel_type=ChannelType(a.storage['channel_type']))
+                self.assertEqual([94_455], self.offer_all(a, b, [SENT_1]))
+                force_state_transition(a, b)
+                # this version: 99 000 - 94 455 - 660 = 3885 sat
+                self.assertEqual([True, False, False], [a.can_afford_feerate(rate) for rate in (2998, 2999, 3507)])
+                with mock.patch.object(Channel, '_left_after_update_fee', return_value=0):
+                    a.update_fee(3507, True)
+                    b.update_fee(3507, False)
+                force_state_transition(a, b)
+                owner = a if whose == 'ours' else b
+                ctx, ctn = self.ctx_of(owner), owner.get_latest_ctn(LOCAL)
+                self.assertEqual([330, 330, 94_455], [o.value for o in ctx.outputs()])
+                self.alice._channels.clear()
+                self.alice._add_channel(a)
+                names = ['local_anchor', 'offered-htlc'] if whose == 'ours' else ['remote_anchor', 'their_ctx_htlc_2']
+                self.mined(ctx)
+                self.mine_blocks(DEEP)
+                self.assertEqual((CLOSED, names), (await self.watch(a, ctx), self.handed(ctx)))
+                info = self.payment_of(a, ctx)
+                self.assertEqual((94_455, CLTV, htlc_script(owner, ctn, SENT_1, offered=whose == 'ours')),
+                                 (info.txin.value_sats(), info.our_cltv_abs, info.txin.witness_script))
+
+
 class TestTheCommitmentOfTheNodeNoAnchors(TestTheCommitmentOfTheNode):
     TEST_ANCHOR_CHANNELS = False
 
@@ -635,7 +787,7 @@ class TestOurOwnRaise(_tr._TwoWallets):
 
     async def test_a_feerate_that_we_cannot_afford(self):
         """nothing is sent, the connection stays, and the channel keeps its feerate; again at the next change. A feerate that
-        we can afford is sent, once"""
+        we can afford is sent, once, and so is a lower one after it"""
         alice, chan, bob_chan, peer, _early = await self.opened()
         before = chan.get_latest_feerate(REMOTE)
         sent, send = [], Peer.send_message
@@ -651,6 +803,7 @@ class TestOurOwnRaise(_tr._TwoWallets):
                 got.append((await self._after_fees(peer, sent, sat_per_kvb), peer.got_disconnected.is_set(), chan.get_next_feerate(REMOTE)))
             self.assertEqual([([], False, before)] * 3, got)
             self.assertIs(peer, alice.lnworker.lnpeermgr.get_peer_by_pubkey(peer.pubkey))
-            self.assertEqual([(True, 15_000)], await self._after_fees(peer, sent, 40_000))
-            await self.wait_until(lambda: bob_chan.get_latest_feerate(LOCAL) == 15_000)
+            for sat_per_kvb, rate in ((40_000, 15_000), (20_000, 7_500)):
+                self.assertEqual([(True, rate)], await self._after_fees(peer, sent, sat_per_kvb))
+                await self.wait_until(lambda: bob_chan.get_latest_feerate(LOCAL) == rate)
         self.assertEqual([OPEN, OPEN], [chan.get_state(), bob_chan.get_state()])

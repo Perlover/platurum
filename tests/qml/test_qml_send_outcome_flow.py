@@ -8,7 +8,7 @@ Behaviour (offscreen Qt in a subprocess, Material style): the scene of tests/qml
 payOnchain makes the REAL ConfirmTxDialog of its confirmPaymentDialog; the tabs plain stand-ins), its stand-in wallet a
 wallet that signs alone (canSignWithoutCosigner, not watch-only: the window in the outcome mode). Stand-ins:
 - the payment page (InvoicePage.qml in the copy): what payOnchain reads and writes of it (m3InvoicePage, labelFieldShown,
-  takeLabel, broadcastTxid) and InvoicePage's own close(), cut from the shipped InvoicePage.qml (linter in that part:
+  takeLabel, broadcastTxid, paymentWindow — BR-822) and InvoicePage's own close(), cut from the shipped InvoicePage.qml (linter in that part:
   the file is read as TEXT to cut the function out; nothing is asserted on that text);
 - the invoice handed to payOnchain (address, amount, message; nothing to save);
 - TxFinalizer (org.electrum): the REAL QETxFinalizer over the scene's wallet — its outcome state, its sendSucceeded and
@@ -164,6 +164,7 @@ def _page():
     close = text[start:text.index('\n    }\n', start) + 7]
     return ('import QtQuick\nItem {\n    id: root\n    objectName: "stubInvoicePage"\n    property var flow\n'
             '    property var invoice\n    property bool payImmediately\n    property string broadcastTxid\n'
+            '    property var paymentWindow: null\n'
             '    readonly property bool m3InvoicePage: true\n    readonly property bool labelFieldShown: false\n'
             '    function takeLabel() { return "" }\n    function paymentUnderway() { return false }\n'
             + close + '}\n')

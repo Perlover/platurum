@@ -1,7 +1,9 @@
 import asyncio
 from collections import defaultdict
+import gc
 import json
 import os
+import threading
 from typing import Optional, Iterable
 from unittest import mock
 
@@ -17,6 +19,31 @@ from electrum.utils.memory_leak import count_objects_in_memory
 from electrum import constants
 
 from . import ElectrumTestCase, as_testnet, restore_wallet_from_text__for_unittest
+
+
+def _lingering(refs) -> str:
+    """Platurum (BR-466): which objects of a file run earlier in this process are still alive, and what holds each: three
+    levels of referrers, for the message of a red cell ('' when nothing lingers)"""
+    lines = []
+    for obj in [ref() for ref in refs][:5]:
+        if obj is None:
+            continue
+        lines.append(f"{type(obj).__name__} {getattr(getattr(obj, 'storage', None), 'path', '')}")
+        seen, level = {id(lines)}, [obj]
+        for depth in range(1, 4):
+            found = []
+            for held in level[:8]:
+                for r in gc.get_referrers(held):
+                    if id(r) in seen or r is level or r is found or type(r).__name__ in ('frame', 'list_iterator'):
+                        continue
+                    seen.add(id(r))
+                    found.append(r)
+                    name = getattr(r, '__qualname__', '') or (sorted(map(str, r))[:4] if isinstance(r, dict) else '')
+                    lines.append(f"{'  ' * depth}{type(r).__module__}.{type(r).__name__} {name}"[:160])
+            level = found
+    if lines:
+        lines.append(f"threads: {[t.name for t in threading.enumerate()]}")
+    return ''.join('\n' + line for line in lines[:120])
 
 
 class DaemonTestCase(ElectrumTestCase):
@@ -206,7 +233,8 @@ class TestUnifiedPassword(DaemonTestCase):
         mclasses = [Abstract_Wallet, LNWallet, LNWatcher, LNPeerManager]
         objmap = count_objects_in_memory(mclasses)
         for mcls in mclasses:
-            self.assertEqual(len(objmap[mcls]), 0, msg=f"too many lingering objs of type={mcls}")
+            self.assertEqual(len(objmap[mcls]), 0,
+                             msg=f"too many lingering objs of type={mcls}{_lingering(objmap[mcls])}")
         # restore some wallets
         paths = []
         paths.append(self._restore_wallet_from_text("9dk", password="123456", encrypt_file=True))

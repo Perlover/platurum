@@ -88,9 +88,31 @@ Item {
     // M3: the Material 3 InvoicePage (same contract as InvoiceDialog: invoiceAmountChanged, close()); returns the page,
     // or null when it is not shown (yet): see _showPage
     function openInvoice(key) {
-        invoice.key = key
-        var page = _showPage(Qt.resolvedUrl('InvoicePage.qml'), { flow: mainView, invoice: invoice })
+        var own = savedInvoice.createObject(mainView)
+        own.key = key
+        var page = _showInvoice(own, null)
         return page && page.m3InvoicePage === true ? page : null
+    }
+
+    // Platurum (BR-822, track second-link plan v2 D1, D3): every invoice page has an invoice object of its own, made for
+    // it (linkInvoice, savedInvoice below) and never given another invoice: a link that comes while the page, its payment
+    // window or its payment is there changes nothing of them. `own` becomes a child of the page (`data` of an Item takes
+    // any object) and goes inside the page's own destruction; when no page stands — not made, or the stack did not take
+    // it, also when asked again after the event (app.stackPage, asked before the check below) — it is destroyed here.
+    // A slot of the object cannot do this: it would move the Python half only, QML's half would stay with the flow.
+    function _showInvoice(own, done) {
+        var placed = false
+        var page = _showPage(Qt.resolvedUrl('InvoicePage.qml'), { flow: mainView, invoice: own }, function(page) {
+            placed = true
+            page.data.push(own)
+            if (done)
+                done(page)
+        })
+        Qt.callLater(function() {
+            if (!placed)
+                own.destroy()
+        })
+        return page
     }
 
     // M3: the Material 3 ReceivePage on the stack instead of the classic ReceiveDialog; the
@@ -169,11 +191,11 @@ Item {
 
     // M3: shows a page that follows the recipient input (InvoicePage, TxDetails): it replaces SendPage
     // when SendPage is on top, otherwise it is pushed, so that a scan or a link never takes away the page
-    // the user is on. An InvoicePage on top that shows the same invoice object is replaced as well: it would
-    // only duplicate the new page (both bound to the one object). While a payment of that page is under way
-    // (InvoicePage.paymentUnderway()) it is not replaced, so that the payment still reports to it: the new
-    // page is pushed, and the old one is marked superseded (it shows nothing and leaves the stack when the
-    // user comes back to it), so that it never offers the new invoice under the old input.
+    // the user is on. An InvoicePage on top that was opened by the same door (a link or an input: `fromLink`; the list
+    // of invoices) is replaced as well: the new invoice takes its place. While a payment of that page is under way
+    // (InvoicePage.paymentUnderway(): a payment window of it is open or opening, too) it is not replaced, so that the
+    // payment still reports to it: the new page is pushed, and the old one is marked superseded (it shows nothing and
+    // leaves the stack when the user comes back to it).
     // A page that takes the place of the page on top is made before the replacement (app.makePage): when it cannot be
     // created, the page on top stays as it is (SendPage with the input).
     // Returns the new page and calls `done(page)` when given; null when the page could not be opened (the user is told,
@@ -184,15 +206,16 @@ Item {
         if (!component)
             return null
         var top = app.stack.currentItem
-        var sameInvoice = top && top.m3InvoicePage === true && properties.invoice && top.invoice === properties.invoice
-        var replace = top && (top === _sendDialog || (sameInvoice && !top.paymentUnderway()))
+        var sameDoor = top && top.m3InvoicePage === true && top.invoice && properties.invoice
+            && top.invoice.fromLink === properties.invoice.fromLink
+        var replace = top && (top === _sendDialog || (sameDoor && !top.paymentUnderway()))
         var content = replace ? app.makePage(component, properties) : component
         if (!content)
             return null
         return app.stackPage(content, properties, replace ? top : null, function(page) {
             if (top === _sendDialog)
                 _sendDialog = null
-            else if (sameInvoice && !replace)
+            else if (sameDoor && !replace)
                 top.superseded = true
             if (done)
                 done(page)
@@ -205,13 +228,13 @@ Item {
     // the dot never comes back on the view the page slides over; a page the stack does not give (null, and no `done`
     // after the event either — the stack's repeat, app.stackPage, is asked before the check below and runs before it)
     // ends the link as well
+    // Platurum (BR-822): the page's object takes the invoice from the parser, which keeps nothing of it
     function _openParsedInvoice() {
         var asked = {}
         _linkPageAsked = asked
-        _showPage(Qt.resolvedUrl('InvoicePage.qml'), {
-            flow: mainView,
-            invoice: invoiceParser
-        }, function(page) {
+        var own = linkInvoice.createObject(mainView)
+        own.takeFrom(invoiceParser)
+        _showInvoice(own, function(page) {
             if (_linkPageAsked !== asked)
                 return
             _linkPageAsked = null
@@ -250,16 +273,11 @@ Item {
 
     // Platurum (BR-676, track lnurl-pay-page plan v2 D8): the page that pays a Lightning address or an LNURL-pay link
     // (invoiceParser.onLnurlPayResolved), opened as the offer's page (BR-256: the link is over when the page stands).
-    // An InvoicePage of the shared parser on top no longer holds what it was opened for (the parser took this request):
-    // it is marked superseded once this page stands over it (check N14; it shows nothing and leaves when reached again)
+    // An InvoicePage under it stays as it is (BR-822, plan v2 D9: it holds its own invoice)
     function openLnurlPayPage(pi) {
         var asked = {}
         _linkPageAsked = asked
-        var top = app.stack.currentItem
-        var stale = top && top.m3InvoicePage === true && top.invoice === invoiceParser ? top : null
         _showPage(Qt.resolvedUrl('LnurlPayPage.qml'), { flow: mainView, pi: pi }, function(page) {
-            if (stale && page)
-                stale.superseded = true
             if (_linkPageAsked !== asked)
                 return
             _linkPageAsked = null
@@ -394,6 +412,8 @@ Item {
                 dialog.accepted.connect(function() {
                     payOnchain(invoicedialog, invoice)
                 })
+                if (invoicedialog)
+                    invoicedialog.paymentWindow = dialog  // BR-822 (plan v2 D6): as in payOnchain
                 dialog.open()
             } else {
                 console.log('About to pay lightning invoice')
@@ -437,6 +457,11 @@ Item {
                 labelDefault: invoice.message,
                 showsOutcome: canComplete
         })
+        // Platurum (BR-822, track second-link plan v2 D6): the window keeps the page it pays for (and with it the invoice)
+        // from before it opens: app.activeDialogs has it only when its opening animation is over, and a link in between
+        // would take the page away
+        if (invoicedialog)
+            invoicedialog.paymentWindow = dialog
         // a wallet that cannot complete the tx alone (watch-only, a co-signer): the window closes, as before
         dialog.accepted.connect(function() {
             // the window that shows the outcome sends by sendRequested only: an accept there never signs a tx it would
@@ -460,12 +485,14 @@ Item {
             if (invoice.canSave)
                 if (!invoice.saveInvoice())
                     return
-            // store txid in invoicedialog: its paymentUnderway() while the payment is under way
+            // store txid in invoicedialog: its paymentUnderway() while the payment is under way (no more than that: empty
+            // when the txid is known only after signing, still set after «No» — what was sent is the finalizer's sendState)
             invoicedialog.broadcastTxid = dialog.finalizer.finalizedTxid
             dialog.finalizer.signAndSend()
         })
         // BR-665 (D5, check v1 N3, check-2 N6): the payment's page leaves when the tx was broadcast (under the window,
-        // so «Close» lands where «Ok» of the old «Payment sent.» did) — a page still there and on top only
+        // so «Close» lands where «Ok» of the old «Payment sent.» did) — a page still there; under another page it leaves
+        // when it is reached (InvoicePage.close)
         dialog.finalizer.sendSucceeded.connect(function(txid) {
             try {
                 if (invoicedialog && invoicedialog.m3InvoicePage === true)
@@ -606,11 +633,32 @@ Item {
         }
     }
 
-    Invoice {
-        id: invoice
-        wallet: Daemon.currentWallet
+    // Platurum (BR-822, track second-link plan v2 D1, D7, D8): the invoice object of ONE invoice page (_showInvoice), by the
+    // door the page was opened by: from the list of invoices (openInvoice), or a link / an input (_openParsedInvoice)
+    Component {
+        id: savedInvoice
+        Invoice {
+            readonly property bool fromLink: false
+            wallet: Daemon.currentWallet
+        }
+    }
+    Component {
+        id: linkInvoice
+        InvoiceParser {
+            readonly property bool fromLink: true
+            wallet: Daemon.currentWallet
+            // (no end of the link in progress: the link of this page was over when the page stood)
+            onInvoiceCreateError: (code, message) => {
+                var msg = qsTranslate('WalletMainView', 'Cannot save invoice') + ': ' + message
+                var dialog = app.messageDialog.createObject(app, {
+                    text: msg
+                })
+                dialog.open()
+            }
+        }
     }
 
+    // parses every link and input; a valid invoice goes on into the object of its page at once (BR-822)
     InvoiceParser {
         id: invoiceParser
         wallet: Daemon.currentWallet
@@ -644,14 +692,6 @@ Item {
         onValidationSuccess: {
             // M3: InvoicePage
             _openParsedInvoice()
-        }
-        onInvoiceCreateError: (code, message) => {
-            _endExternalLink()  // BR-256
-            var msg = qsTranslate('WalletMainView', 'Cannot save invoice') + ': ' + message
-            var dialog = app.messageDialog.createObject(app, {
-                text: msg
-            })
-            dialog.open()
         }
         onLnurlError: (code, message) => {
             _endExternalLink()  // BR-256

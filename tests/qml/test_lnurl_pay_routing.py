@@ -3,8 +3,8 @@
 - TestLnurlPayRoute (behaviour, QML): the REAL WalletMainView.qml with the REAL PaymentFlow.qml, the scene of
   test_qml_whats_new_scenes (its stand-ins: the tabs, the invoice page, the LNURL-pay page, the withdrawal and login
   windows; the parser emits lnurlRetrieved, then lnurlPayResolved, as qeinvoice.py on_lnurl_pay): the request opens
-  ONE page, the LNURL-pay page — no window, no invoice page; an invoice page of the shared parser under it is marked
-  superseded once it stands (it no longer holds what it was opened for), an invoice page of another object is not;
+  ONE page, the LNURL-pay page — no window, no invoice page; an invoice page under it stays as it is, never marked
+  superseded (BR-822, plan v2 D9: every invoice page holds an invoice of its own, so check N14's reason is gone);
   nothing in the flow asks the parser for an invoice (its lnurlGetInvoice: 0 calls, the stand-in records it); the page
   holds the very identifier the parser emitted, not another object and not none (fix round 1, review P1).
 - TestEveryCarrierOnePage (behaviour, Python): the app's resolver (REAL QEPIResolver) over a real mock Lightning wallet,
@@ -29,10 +29,9 @@ _STUB_PAGE = 'import QtQuick\nItem { objectName: "stubInvoicePage"; property var
 assert _wn._WALLET.endswith('}\n')
 _SCENE = _wn._WALLET[:-2] + r'''
     Component { id: invoicePageComponent; InvoicePage {} }
-    // an invoice page over the view: of the flow's shared parser, or of another object
-    function pushPage(ofParser) {
-        stackView.push(invoicePageComponent, { invoice: ofParser ? view.paymentFlow.invoiceParser
-                                                                 : view.paymentFlow.requestDetails }, StackView.Immediate)
+    // an invoice page over the view
+    function pushPage() {
+        stackView.push(invoicePageComponent, { invoice: view.paymentFlow.invoiceParser }, StackView.Immediate)
         return state()
     }
     function pages() {
@@ -97,14 +96,8 @@ class TestLnurlPayRoute(_wn._Scenes):
         r = self.walk([['q', ['open']], ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['handed']]])
         self.assertEqual({'top': 'stubLnurlPayPage', 'given': True, 'emitted': True}, r[3])
 
-    def test_an_invoice_page_of_the_parser_is_superseded(self):
-        r = self.walk([['q', ['open']], ['q', ['pushPage', True]], ['q', ['lnurlPay']], ['settle', 0.3],
-                       ['q', ['pages']]])
-        self.assertEqual([['M3WalletMainView', None], ['stubInvoicePage', True], ['stubLnurlPayPage', None]],
-                         r[4]['pages'])
-
-    def test_an_invoice_page_of_another_object_is_not(self):
-        r = self.walk([['q', ['open']], ['q', ['pushPage', False]], ['q', ['lnurlPay']], ['settle', 0.3],
+    def test_an_invoice_page_under_it_is_not_superseded(self):
+        r = self.walk([['q', ['open']], ['q', ['pushPage']], ['q', ['lnurlPay']], ['settle', 0.3],
                        ['q', ['pages']]])
         self.assertEqual([['M3WalletMainView', None], ['stubInvoicePage', False], ['stubLnurlPayPage', None]],
                          r[4]['pages'])

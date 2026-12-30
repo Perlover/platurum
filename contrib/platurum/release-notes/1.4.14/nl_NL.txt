@@ -1,2 +1,2 @@
-• Als je een andere betaallink opent terwijl je een bedrag invoert of aan het betalen bent, heeft elke betaling nog steeds een eigen ontvanger en een eigen bedrag.
+• Als je een andere betaallink opent terwijl je een bedrag invoert of aan het betalen bent, worden de ontvangers en bedragen van de twee betalingen niet meer door elkaar gehaald.
 • Nadat je een betaallink hebt geopend die de app niet kan gebruiken, kun je de factuur die al op het scherm stond nog steeds betalen.

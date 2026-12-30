@@ -1,2 +1,2 @@
-• Ak počas zadávania sumy alebo platenia otvoríte iný platobný odkaz, každá platba si ponechá vlastného príjemcu a vlastnú sumu.
+• Ak počas zadávania sumy alebo platenia otvoríte iný platobný odkaz, aplikácia si už nepomýli príjemcov a sumy oboch platieb.
 • Po otvorení platobného odkazu, ktorý aplikácia nemôže použiť, stále môžete zaplatiť faktúru, ktorú ste už mali otvorenú na obrazovke.

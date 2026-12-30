@@ -1,2 +1,2 @@
-• Se você abrir outro link de pagamento enquanto digita a quantidade ou está pagando, cada pagamento mantém seu próprio destinatário e sua própria quantidade.
+• Se você abrir outro link de pagamento enquanto digita a quantidade ou está pagando, o app não confunde mais os destinatários nem as quantidades dos dois pagamentos.
 • Depois de abrir um link de pagamento que o app não pode usar, você ainda pode pagar a fatura que já estava aberta na tela.

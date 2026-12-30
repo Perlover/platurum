@@ -1014,15 +1014,15 @@ class TestTheTreesVersion(_NewsBase):
     (contrib/platurum/release-notes; the APK's copy is absent here) — takes 1.4.14 as current and shows its notes"""
 
     # the lines of 1.4.14, written here by hand: en and ru are the coordinator's texts of BR-849
-    # (notes/tracks/release-1414, en-draft.txt and ru-draft.txt; ru has two U+00A0, written \xa0 here)
+    # (notes/tracks/release-1414, en-draft.txt and ru-draft.txt; ru has one U+00A0, written \xa0 here)
     EN_1_4_14 = [
-        'If you open another payment link while you are entering an amount or paying, each payment keeps its own '
-        'recipient and amount.',
+        'If you open another payment link while you are entering an amount or paying, the recipients and amounts of '
+        'the two payments no longer get mixed up.',
         'After opening a payment link that the app cannot use, you can still pay the invoice that was already open.',
     ]
     RU_1_4_14 = [
-        'Если вы откроете другую ссылку на оплату, пока вводите сумму или платите, у\xa0каждого платежа останутся свои '
-        'получатель и\xa0сумма.',
+        'Если вы откроете другую ссылку на оплату, пока вводите сумму или платите, получатели '
+        'и\xa0суммы двух платежей больше не перепутаются.',
         'После перехода по ссылке на оплату, которую приложение не может использовать, уже открытый счёт по-прежнему '
         'можно оплатить.',
     ]

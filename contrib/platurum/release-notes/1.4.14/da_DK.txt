@@ -1,2 +1,2 @@
-• Hvis du åbner et andet betalingslink, mens du indtaster et beløb eller betaler, beholder hver betaling sin egen modtager og sit eget beløb.
+• Hvis du åbner et andet betalingslink, mens du indtaster et beløb eller betaler, forveksler appen ikke længere modtagerne og beløbene for de to betalinger.
 • Når du har åbnet et betalingslink, som appen ikke kan bruge, kan du stadig betale den faktura, der allerede var åben på skærmen.

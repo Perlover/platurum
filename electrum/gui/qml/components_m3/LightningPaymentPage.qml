@@ -22,6 +22,8 @@ M3Page {
 
     title: qsTranslate('LightningPaymentDetails', 'Lightning payment details')
 
+    holdsInput: labelEditRow.editmode && labelEdit.text !== lnpaymentdetails.label
+
     Flickable {
         id: flickable
         anchors.fill: parent

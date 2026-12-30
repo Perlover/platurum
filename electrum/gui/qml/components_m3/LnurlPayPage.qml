@@ -32,6 +32,12 @@ M3Page {
 
     readonly property bool _running: lnurlPay.state === 'auth' || lnurlPay.state === 'requesting'
         || lnurlPay.state === 'paying'
+    // Platurum: paid: nothing is left to do here (read by the wide window, desktop/DesktopShell.qml)
+    readonly property bool finished: lnurlPay.paid
+    // what the person typed, until it is sent: a comment, an amount other than the service's (its fixed one, or the smallest
+    // one, which the field starts with)
+    holdsInput: !_running && !lnurlPay.paid && (commentField.text !== ''
+        || (!lnurlPay.hasFixedAmount && amountBtc.text !== '' && lnurlPay.amount.satsInt !== lnurlPay.minSat))
 
     LnurlPay {
         id: lnurlPay

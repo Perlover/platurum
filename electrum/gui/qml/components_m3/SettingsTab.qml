@@ -92,6 +92,12 @@ Item {
         }
     }
 
+    // Platurum: beside the pages of a wide window the tab stays shown
+    Connections {
+        target: m3.wide === true ? app.shell : null
+        function onViewChanged() { if (root.visible) root._shownRevision++ }
+    }
+
     Connections {
         target: Biometrics
         function onEnablingFailed(error) {

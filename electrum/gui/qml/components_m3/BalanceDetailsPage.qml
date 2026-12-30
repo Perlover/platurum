@@ -301,7 +301,7 @@ M3Page {
         // --- Lightning swap and Open Channel (BalanceDetails.qml:210-235): below the content ---
         Rectangle {
             Layout.fillWidth: true
-            visible: Daemon.currentWallet.isLightning
+            visible: Daemon.currentWallet.isLightning && !rootItem.atRest
             implicitHeight: actionsColumn.implicitHeight + 2 * m3.space16
             color: m3.surface
 

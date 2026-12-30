@@ -25,6 +25,7 @@ except ImportError:
     # QR scanning requires QtMultimedia on all platforms.
     from PyQt6.QtCore import QObject as QVideoSink
     _LUMA_PLANE_FORMATS = frozenset()
+    QVideoFrame = None
 
 from electrum.logging import get_logger
 from electrum.qrreader import get_qr_reader
@@ -68,6 +69,7 @@ class QEQRParser(QObject, UndoneWhenGone):
 
     dataChanged = pyqtSignal()
     videoSinkChanged = pyqtSignal()
+    wholeFrameChanged = pyqtSignal()
 
     def __init__(self, text=None, parent=None):
         super().__init__(parent)
@@ -75,15 +77,38 @@ class QEQRParser(QObject, UndoneWhenGone):
         self._busy = False
         self._data = None
         self._video_sink = None
+        self._whole_frame = False
 
         self._text = text
-        self.qrreader = get_qr_reader()
+        # Platurum: an exception out of a constructor that QML calls ends the process. Without the library the object is made
+        # all the same, says so (`available`) and reads nothing.
+        try:
+            self.qrreader = get_qr_reader()
+        except Exception:
+            self._logger.exception('no QR reader: camera frames are not decoded')
+            self.qrreader = None
 
         self._decoder = ThreadPoolExecutor(max_workers=1, thread_name_prefix='QEQRParser')
         self.undo_when_gone()
 
     def on_destroy(self):
         self._decoder.shutdown(wait=False)
+
+    @pyqtProperty(bool, constant=True)
+    def available(self):
+        """Platurum: whether frames can be decoded here: the QR library and QtMultimedia are both there"""
+        return self.qrreader is not None and QVideoFrame is not None
+
+    @pyqtProperty(bool, notify=wholeFrameChanged)
+    def wholeFrame(self):
+        """Platurum: a code is looked for in all of the frame, not only in its centre square (the default)"""
+        return self._whole_frame
+
+    @wholeFrame.setter
+    def wholeFrame(self, whole: bool):
+        if self._whole_frame != whole:
+            self._whole_frame = whole
+            self.wholeFrameChanged.emit()
 
     @pyqtProperty(QVideoSink, notify=videoSinkChanged)
     def videoSink(self):
@@ -100,7 +125,7 @@ class QEQRParser(QObject, UndoneWhenGone):
             self.videoSinkChanged.emit()
 
     def onVideoFrame(self, videoframe):
-        if self._busy or self._data:
+        if self._busy or self._data or self.qrreader is None:
             return
 
         if not videoframe.isValid():
@@ -120,7 +145,7 @@ class QEQRParser(QObject, UndoneWhenGone):
         Allows a manual 'tap-to-focus'-like image capture for devices without autofocus:
         https://github.com/spesmilo/electrum/issues/10383
         """
-        if self._data or not frame.isValid():
+        if self._data or self.qrreader is None or not frame.isValid():
             return
         self._logger.debug(f"one-shot frame decode")
         self._decoder.submit(self._decode_frame, QVideoFrame(frame))
@@ -129,11 +154,11 @@ class QEQRParser(QObject, UndoneWhenGone):
         # Runs on the worker thread. Signals emitted here are queued to the GUI thread.
         try:
             with _luma_image(frame) as (buffer, buffer_size, stride, width, height):
-                # only the centre square of the image is scanned
+                # only the centre square of the image is scanned, unless all of it is asked for
                 size = min(width, height)
                 results = self.qrreader.read_qr_code(
                     buffer, buffer_size, stride, width, height,
-                    crop=((width - size) // 2, (height - size) // 2, size, size),
+                    crop=None if self._whole_frame else ((width - size) // 2, (height - size) // 2, size, size),
                 )
             if results:
                 try:

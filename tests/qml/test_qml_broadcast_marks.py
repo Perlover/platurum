@@ -1,0 +1,117 @@
+"""QEWallet.broadcast marks every transaction it has on its way to the server (`_broadcasts`): the one place that knows of all
+of them - a payment, a fee bump, a cancellation, a sweep, the button of the transaction page.
+
+Real objects, no server: a real wallet and its real QEWallet, the real coroutine on the test's loop; the `network` of the
+wallet is a stand-in whose broadcast_transaction waits until the cell lets it go, and then answers as the cell says (the
+harness of test_qml_send_outcome).
+Expected values: literals.
+"""
+import asyncio
+from unittest import mock
+
+from PyQt6.QtCore import QCoreApplication
+
+from electrum.gui.qml import qewallet as qewallet_module
+
+from .test_qml_send_outcome import Refused, _SendCase
+
+
+class _SlowNet:
+
+    def __init__(self):
+        self.sent = []   # one future per call: its answer
+        self.tasks = []
+
+    async def broadcast_transaction(self, tx, *, timeout=None):
+        answer = asyncio.get_running_loop().create_future()
+        self.sent.append(answer)
+        self.tasks.append(asyncio.current_task())
+        await answer
+
+
+class TestTheMarks(_SendCase):
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.w, self.qw, _net = await self.funded()
+        fin = self.finalizer(self.qw)
+        self.tx = self.w.sign_transaction(fin._tx, None, ignore_warnings=True)
+        self.assertTrue(self.tx.is_complete())
+        self.net = self.w.network = _SlowNet()
+        self.told = []
+        self.qw.broadcastSucceeded.connect(lambda txid: self.told.append(('sent', self.marks())))
+        self.qw.broadcastFailed.connect(lambda *_a: self.told.append(('failed', self.marks())))
+
+    def marks(self):
+        return len(self.qw._broadcasts)
+
+    async def asked(self, calls=1):
+        for _ in range(100):
+            QCoreApplication.processEvents()
+            if len(self.net.sent) == calls:
+                return
+            await asyncio.sleep(0.01)
+        self.fail(f'{len(self.net.sent)} calls of {calls}')
+
+    async def test_every_answer_of_the_server_takes_it_away(self):
+        for answer, told in ((None, [('sent', 1)]), (Refused('no'), [('failed', 1)]), (RuntimeError('other'), [('failed', 1)])):
+            with self.subTest(answer=answer):
+                self.told.clear()
+                self.assertEqual(0, self.marks())
+                self.qw.broadcast(self.tx, hold_notice=True)
+                self.assertEqual(1, self.marks())   # from the call on, before the coroutine runs
+                await self.asked(len(self.net.sent) + 1)
+                self.assertEqual(1, self.marks())
+                future = self.net.sent[-1]
+                future.set_result(None) if answer is None else future.set_exception(answer)
+                await self.settle()
+                self.assertEqual(0, self.marks())
+                # (the outcome is told before the mark goes, as it was told before there was one)
+                self.assertEqual(told, self.told)
+
+    async def test_an_exception_before_and_after_the_server(self):
+        for raises_at in (1, 2):
+            with self.subTest(raises_at=raises_at):
+                calls, seen = [], []
+
+                def set_broadcasting(tx, *, broadcasting_status):
+                    calls.append(broadcasting_status)
+                    seen.append(self.marks())
+                    if len(calls) == raises_at:
+                        raise ValueError('boom')
+                before = len(self.net.sent)
+                with mock.patch.object(self.w, 'set_broadcasting', set_broadcasting):
+                    self.qw.broadcast(self.tx)
+                    if raises_at == 2:
+                        await self.asked(before + 1)
+                        self.net.sent[-1].set_result(None)
+                    await self.settle()
+                self.assertEqual([1, 1], seen)   # the mark goes after the status of the invoices is put back
+                self.assertEqual(0, self.marks())
+
+    async def test_a_call_that_is_not_scheduled(self):
+        def refuse(_coro, _loop):
+            raise RuntimeError('loop closed')
+        with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', refuse):
+            self.qw.broadcast(self.tx)
+        self.assertEqual([0, 0], [self.marks(), len(self.net.sent)])
+
+    async def test_a_cancelled_coroutine(self):
+        self.qw.broadcast(self.tx)
+        await self.asked()
+        self.assertEqual(1, self.marks())
+        self.net.tasks[0].cancel()
+        await self.settle()
+        self.assertEqual(0, self.marks())
+
+    async def test_the_same_transaction_twice(self):
+        self.qw.broadcast(self.tx)
+        self.qw.broadcast(self.tx)
+        await self.asked(2)
+        self.assertEqual(2, self.marks())
+        self.net.sent[0].set_exception(Refused('no'))
+        await self.settle()
+        self.assertEqual(1, self.marks())   # the other one is still on its way
+        self.net.sent[1].set_result(None)
+        await self.settle()
+        self.assertEqual(0, self.marks())

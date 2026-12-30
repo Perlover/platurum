@@ -442,8 +442,8 @@ LINKS = {'bad': 'bitcoin:nonsense', 'A': 'bitcoin:%s?amount=0.0005&message=coffe
          'B30': 'bitcoin:%s?amount=0.0003&message=book&label=shelf' % ADDR['B'],
          'Abig': 'bitcoin:%s?amount=0.009&message=coffee' % ADDR['A'], 'B0': 'bitcoin:%s' % ADDR['B'],
          'B': 'bitcoin:%s?amount=0.0007&message=book&label=shelf' % ADDR['B']}
-# the time in the link: two taps of it make two invoices with ONE id
 LINKS['mainnet'] = 'bitcoin:' + bitcoin.script_to_address(bytes.fromhex('0014' + '33' * 20), net=constants.BitcoinMainnet)
+# the time in the link: two taps of it make two invoices with ONE id
 LINKS['At'] = LINKS['A'] + '&time=%d&exp=86400' % int(time.time())
 LINKS.update({'ln' + n: 'lightning:' + t for n, t in b11.items()})
 def names(h):

@@ -178,6 +178,70 @@ def sweep_their_htlctx_justice(
     return index_to_sweepinfo
 
 
+# Platurum (BR-742): the keys of a channel config that the two sides' configs must not share
+_CHANNEL_BASEPOINTS = ('payment_basepoint', 'multisig_key', 'htlc_basepoint', 'delayed_basepoint', 'revocation_basepoint')
+
+
+def the_two_sides_share_a_key(chan: 'AbstractChannel') -> bool:
+    """Platurum (BR-742): whether a key of the remote's channel config is one of ours. Then is_our_ctx tells
+    whose commitment a ctx is. (For a channel with its state.)"""
+    if chan.is_backup():
+        return False
+    ours = {getattr(chan.config[LOCAL], name).pubkey for name in _CHANNEL_BASEPOINTS}
+    return any(getattr(chan.config[REMOTE], name).pubkey in ours for name in _CHANNEL_BASEPOINTS)
+
+
+def _our_ctx_to_local_address(chan: 'Channel', ctn: int) -> str:
+    """The address of the to_local output of our commitment number ctn (as sweep_our_ctx makes it, from pubkeys)."""
+    our_conf, their_conf = get_ordered_channel_configs(chan=chan, for_us=True)
+    our_pcp = chan.keys.per_commitment_point(ctn)
+    witness_script = make_commitment_output_to_local_witness_script(
+        derive_blinded_pubkey(their_conf.revocation_basepoint.pubkey, our_pcp),
+        their_conf.to_self_delay,
+        derive_pubkey(our_conf.delayed_basepoint.pubkey, our_pcp))
+    return redeem_script_to_address('p2wsh', witness_script)
+
+
+def _their_ctx_txid(chan: 'Channel', ctn: int) -> Optional[str]:
+    """The txid of the remote's commitment number ctn, or None if we do not know that commitment."""
+    from .lnchannel import RemoteCtnTooFarInFuture
+    try:
+        _secret, point = chan.get_secret_and_point(REMOTE, ctn)
+    except (RemoteCtnTooFarInFuture, UnableToDeriveSecret):
+        return None
+    if point is None:  # a channel saved before channel_ready: the remote's next point is not known yet
+        return None
+    return chan.make_commitment(REMOTE, point, ctn).txid()
+
+
+def is_our_ctx(*, chan: 'Channel', ctx: Transaction, found_to_local: Optional[bool] = None) -> bool:
+    """Platurum (BR-742): whose commitment it is, for a channel where the two sides share a key (see
+    the_two_sides_share_a_key). It is ours if it is the commitment we build ourselves for its number, whatever its
+    outputs, and the remote's if it is the one we build for the remote. A commitment that this copy of the wallet does not
+    have is told by its outputs.
+
+    found_to_local: whether ctx has the to_local output of our commitment of its number, if known.
+    """
+    ctn = extract_ctn_from_tx_and_chan(ctx, chan)
+    if ctn <= chan.get_latest_ctn(LOCAL) and chan.get_commitment(LOCAL, ctn=ctn).txid() == ctx.txid():
+        return True
+    if found_to_local is None:
+        found_to_local = bool(ctx.get_output_idxs_from_address(_our_ctx_to_local_address(chan, ctn)))
+    if not found_to_local:
+        return False
+    if _their_ctx_txid(chan, ctn) == ctx.txid():
+        return False
+    # not a commitment that we have: look at its outputs
+    local, remote = chan.config[LOCAL], chan.config[REMOTE]
+    if (remote.revocation_basepoint.pubkey == local.revocation_basepoint.pubkey
+            and remote.delayed_basepoint.pubkey == local.delayed_basepoint.pubkey):
+        # a commitment of ours has no output on our payment key
+        our_to_remote_address = make_commitment_output_to_remote_address(
+            local.payment_basepoint.pubkey, has_anchors=chan.has_anchors())
+        return not ctx.get_output_idxs_from_address(our_to_remote_address)
+    return True
+
+
 def sweep_our_htlctx(
         chan: 'AbstractChannel',
         ctx: Transaction,
@@ -233,7 +297,11 @@ def sweep_our_ctx(
         found_to_remote = bool(ctx.get_output_idxs_from_address(to_remote_address))
     else:
         found_to_remote = False
-    if not found_to_local and not found_to_remote:
+    if the_two_sides_share_a_key(chan):
+        # Platurum (BR-742): the commitment itself is asked, not only its outputs
+        if not is_our_ctx(chan=chan, ctx=ctx, found_to_local=found_to_local):
+            return {}
+    elif not found_to_local and not found_to_remote:
         return {}
     #chan.logger.debug(f'(lnsweep) found our ctx: {to_local_address} {to_remote_address}')
     # other outputs are htlcs

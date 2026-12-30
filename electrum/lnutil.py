@@ -316,6 +316,16 @@ class ChannelConfig(StoredObject):
         local_config.validate_params(funding_sat=funding_sat, config=config, peer_features=peer_features, is_local=True)
         remote_config.validate_params(funding_sat=funding_sat, config=config, peer_features=peer_features)
         # now do tests that need access to both configs
+        # Platurum (BR-742): the two sides' keys must differ: no key of the remote (its basepoints, its first
+        # per-commitment point) is one of ours (our basepoints, our first two per-commitment points)
+        def keys_of(conf: 'ChannelConfig') -> set:
+            keys = {conf.payment_basepoint.pubkey, conf.multisig_key.pubkey, conf.htlc_basepoint.pubkey,
+                    conf.delayed_basepoint.pubkey, conf.revocation_basepoint.pubkey,
+                    conf.current_per_commitment_point, conf.next_per_commitment_point}
+            keys.discard(None)
+            return keys
+        if keys_of(local_config) & keys_of(remote_config):
+            raise Exception("the two sides' keys must differ")
         if is_local_initiator:
             funder, fundee = LOCAL, REMOTE
             funder_config, fundee_config = local_config, remote_config

@@ -5,15 +5,16 @@ regtest wallet, offscreen Qt, no network), here with a history of incoming trans
 the keys are Qt's own events. Stand-ins: the offer and the LNURL request reach the app by the signal of the parser that
 resolves them (no service is asked); isAndroid() is made true for the wide phone.
 
-- TestSizes, TestRest, TestCrossing, TestClosing, TestStarted, TestTwoInvoices, TestPlaces, TestMenu, TestWallets,
-  TestAPasswordBesideSettings: a computer.
+- TestSizes, TestRest, TestCrossing, TestClosing, TestStarted, TestTwoInvoices, TestMoreLinks, TestPaymentWindow,
+  TestPaidUnderAnotherPage, TestPlaces, TestMenu, TestWallets, TestAPasswordBesideSettings: a computer.
 - TestAWideAndroid: the same window where isAndroid() is true: a phone.
 - TestWords: every language of the catalog in the navigation; the window in Arabic, dark, with the text at 150 %, and in the
   languages with the widest words: the navigation and the two bars are not cut, no text of the sections and of what rests
   beside them stands outside of its pane. A text shortened with «…» inside a section, as on a phone of that width, is not
   looked for.
 - TestTheMapOfPlaces: a linter (it reads the product's files as text): every screen has a place in a wide window.
-Stand-ins besides: the core's answer about the state of a payment under way; «the wallet has an open channel», for an offer.
+Stand-ins besides: the core's answer about the state of a payment under way, or made by another device; «the wallet has an
+open channel», for an offer; the server that takes a transaction.
 Not measured here: a real mouse and keyboard on X11 and Wayland.
 Expected values: written by hand, from the design of the window.
 """
@@ -98,15 +99,17 @@ if args.get('android'):
 gui = ElectrumGui('''
 
 _PARTS = r'''
+import asyncio
 import faulthandler
 import gc
+import threading
 from PyQt6.QtCore import QPointF
 from types import SimpleNamespace
 from unittest import mock
 if os.environ.get('CELL_DUMP'):
     faulthandler.dump_traceback_later(int(os.environ['CELL_DUMP']))
 from electrum.bitcoin import address_to_script
-from electrum.invoices import PR_INFLIGHT, PR_ROUTING
+from electrum.invoices import PR_INFLIGHT, PR_ROUTING, PR_UNCONFIRMED
 from electrum.segwit_addr import encode_segwit_address
 from electrum.util import TxMinedInfo
 from electrum.bolt12 import BOLT12Offer
@@ -378,6 +381,9 @@ OFFER = BOLT12Offer(offer_issuer_id=ECPrivkey(bytes([5]) * 32).get_public_key_by
                     offer_chains=[constants.net.rev_genesis_bytes()]).encode(as_bech32=True)
 OTHERS_ADDRESS = 'bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080'
 ANOTHER_ADDRESS = encode_segwit_address('bcrt', 0, bytes(range(1, 21)))
+THIRD_ADDRESS = encode_segwit_address('bcrt', 0, bytes(range(2, 22)))
+OTHER_NETWORK = encode_segwit_address('bc', 0, bytes(range(1, 21)))
+NAMED = {OTHERS_ADDRESS: 'X', ANOTHER_ADDRESS: 'Y', THIRD_ADDRESS: 'Z'}
 
 
 def text_of(kind):
@@ -770,9 +776,9 @@ def offered():
     if cls(top) not in ('InvoicePage', 'OfferPayPage', 'LnurlPayPage'):
         return cls(top)
     seen = words_of(top)
-    whom = [name for name, text in (('X', OTHERS_ADDRESS), ('Y', ANOTHER_ADDRESS), ('an invoice', 'explain-next'),
-                                    ('the service', 'pay@coffee.example'), ('the offer', 'tips')) if text in seen]
-    amounts = [t for t in seen if t.replace('\u00a0', '').isdigit()]
+    whom = [name for text, name in {**NAMED, 'explain-next': 'an invoice', 'pay@coffee.example': 'the service',
+                                    'tips': 'the offer'}.items() if text in seen]
+    amounts = [''.join(t.split()) for t in seen if ''.join(t.split()).isdigit()]
     pay = top.property('mainButton')
     if not pay.isVisible() or not pay.isEnabled():
         return [whom, amounts, None]
@@ -781,7 +787,7 @@ def offered():
     assert pump(5, lambda: titles() == ['Confirm Payment']), titles()
     asks = js('(function(d) { return [String(d.address), d.satoshis.satsInt] })(app.activeDialogs[0])')
     close_dialogs()
-    return [whom, amounts, [{OTHERS_ADDRESS: 'X', ANOTHER_ADDRESS: 'Y'}[asks[0]], round(asks[1])]]
+    return [whom, amounts, [NAMED[asks[0]], round(asks[1])]]
 
 
 def back_to_the_section():
@@ -797,13 +803,53 @@ def back_to_the_section():
     return seen
 
 
-def two_invoices(width):
-    """a payment to X is begun, the amount typed; then another one comes, by every way there is"""
-    out = {}
+def coins(width):
+    """something to pay with, in a window of this width"""
     receive_coins(5)
     coin = receive(100, 100_000)
     wallet().adb.add_verified_tx(coin.txid(), TxMinedInfo(_height=100, timestamp=1, txpos=1, header_hash=32 * '00'))
+    config.FEE_POLICY = 'feerate:5000'
     size(width)
+
+
+def invoice_of_x(amount='700'):
+    """a payment to X is begun, the amount typed, the cursor still in its field"""
+    home()
+    js(FLOW + "dispatch('bitcoin:%s')" % OTHERS_ADDRESS)
+    assert pump(10, lambda: cls(page()) == 'InvoicePage')
+    pump(0.3)
+    field().forceActiveFocus(Qt.FocusReason.TabFocusReason)
+    write(amount)
+
+
+def comes(way):
+    """one page more"""
+    depth = js('app.stack.depth')
+    way()
+    assert pump(10, lambda: js('app.stack.depth') == depth + 1), stack()
+    pump(0.3)
+    still()
+
+
+def link(address, amount=None):
+    """a link from outside"""
+    js("app.pendingIntent = 'bitcoin:%s'" % (address if amount is None else address + '?amount=%.8f' % (amount / 10 ** 8)))
+
+
+def y_of_300():
+    link(ANOTHER_ADDRESS, 300)
+
+
+def paid_already():
+    """the page of an invoice with nothing to finish: to an address of the wallet, which has more than it asks for"""
+    comes(lambda: link(wallet().get_receiving_addresses()[0], 1000))
+
+
+def two_invoices(width):
+    """a payment to X is begun, the amount typed; then another one comes, by every way there is"""
+    out = {}
+    coins(width)
+    other = {1024: 700, 700: 1024}[width]
     resolved = lambda pi: parser().fromResolvedPaymentIdentifier(pi)
 
     def of_lightning():
@@ -814,58 +860,41 @@ def two_invoices(width):
     def of_offer():
         with mock.patch.object(type(parser()), '_has_open_channel', lambda self: True):
             resolved(PaymentIdentifier(None, OFFER))
-    link = lambda: js("app.pendingIntent = 'bitcoin:%s'" % ANOTHER_ADDRESS)
-    ways = {'a link': link, 'a scan': lambda: js(FLOW + "dispatch('%s')" % ANOTHER_ADDRESS),
+    ways = {'a link': lambda: link(ANOTHER_ADDRESS), 'a scan': lambda: js(FLOW + "dispatch('%s')" % ANOTHER_ADDRESS),
             'a Lightning invoice': of_lightning, 'an LNURL': lambda: resolved(lnurl_request()), 'an offer': of_offer}
-
-    def first():
-        home()
-        js(FLOW + "dispatch('bitcoin:%s')" % OTHERS_ADDRESS)
-        assert pump(10, lambda: cls(page()) == 'InvoicePage')
-        pump(0.3)
-        field().forceActiveFocus(Qt.FocusReason.TabFocusReason)
-        write('700')
-
-    def comes(way):
-        depth = js('app.stack.depth')
-        way()
-        assert pump(10, lambda: js('app.stack.depth') == depth + 1), stack()
-        pump(0.3)
-        still()
-    first()
+    invoice_of_x()
     out['X'] = offered()
     for name, way in ways.items():
-        first()
+        invoice_of_x()
         open_view('about')
         comes(way)
         out[name] = [stack(), back_to_the_section()]
     # Y comes with its amount: what is typed for X is never sent to it
-    of_300 = lambda: js("app.pendingIntent = 'bitcoin:%s?amount=0.000003'" % ANOTHER_ADDRESS)
-    first()
+    invoice_of_x()
     open_view('about')
-    comes(of_300)
+    comes(y_of_300)
     seen = [offered()]
-    for other in ({1024: 700, 700: 1024}[width], width):
-        size(other)   # (the field of X, under it, is laid out anew)
+    for w in (other, width):
+        size(w)   # (the field of X, under it, is laid out anew)
         seen.append(offered())
-    out['of 300, the window resized'] = seen
-    first()
+    out['of 300, the window resized'] = [seen, back_to_the_section()]
+    invoice_of_x()
     assert window.activeFocusItem() is field()   # the cursor is in the amount of X when the page of Y takes its place
-    of_300()
+    y_of_300()
     assert pump(10, lambda: ANOTHER_ADDRESS in words_of(page()))
     still()
     out['of 300, over the field of X'] = back_to_the_section()
     home()
     start('broadcast')
     open_view('about')
-    comes(of_300)
+    comes(y_of_300)
     out['of 300, X is being sent'] = back_to_the_section()
     # the pages of an offer and of an LNURL request keep their own
     for kind in ('offer', 'lnurl'):
         home()
         start(kind)
         open_view('about')
-        comes(link)
+        comes(ways['a link'])
         out['a link over the ' + kind] = back_to_the_section()
     # two saved ones, from their list
     keys_ = []
@@ -873,7 +902,7 @@ def two_invoices(width):
         home()
         js(FLOW + "dispatch('bitcoin:%s?amount=%s')" % (address, amount))
         assert pump(10, lambda: cls(page()) == 'InvoicePage')
-        assert parser().saveInvoice()
+        assert page().property('invoice').saveInvoice()
         keys_ += [i.get_id() for i in wallet().get_invoices() if i.get_id() not in keys_]
     home()
     js('Daemon.currentWallet.invoiceModel.initModel()')
@@ -883,26 +912,289 @@ def two_invoices(width):
         pump(0.3)
         still()
     out['two saved ones'] = [stack(), back_to_the_section()]
-    # both objects have a page when Y comes: X of a link, under a saved one from the list
-    first()
+    # one of a link, over it a saved one from the list when Y comes
+    invoice_of_x()
     open_view('invoices')
     js("app.stack.get(0).openInvoice('%s')" % keys_[0])
     assert pump(5, lambda: js('app.stack.depth') == 4), stack()
     pump(0.3)
     still()
-    comes(of_300)
+    comes(y_of_300)
     seen = [stack(), offered()]
-    for other in ({1024: 700, 700: 1024}[width], width):
-        size(other)
+    for w in (other, width):
+        size(w)
         seen.append(offered())
-    out['of 300, over a saved one'] = seen
+    out['of 300, over a saved one'] = [seen, back_to_the_section()]
     if js('m3.wide'):
-        first()
+        invoice_of_x()
         by_row()
         click(entries()[0])   # (it closes the operation)
         open_view('about')
         click(named('homeSend'))
         out['«Send»'] = [stack(), back_to_the_section()]
+    home()
+    return out
+
+
+def more_links(width):
+    """what comes over the invoice of X, 7000 typed, is refused; then three invoices, one over another"""
+    out = {}
+    coins(width)
+    other = {1024: 700, 700: 1024}[width]
+    refused = {'another network': OTHER_NETWORK, 'no address': 'nonsense'}
+    for name, address in refused.items():
+        for over in (False, True):
+            invoice_of_x('7000')
+            open_view('about') if over else None
+            link(address)
+            told = asked()
+            close_dialogs()
+            out[name + (', a page over X' if over else '')] = [told, stack(), back_to_the_section()]
+    # X with 700 typed, Y with 400 typed, Z with its own 300: each is looked at, the window resized, over the next one's page
+    def three():
+        invoice_of_x()
+        open_view('about')
+        comes(lambda: link(ANOTHER_ADDRESS))
+        field().forceActiveFocus(Qt.FocusReason.TabFocusReason)
+        write('400')
+        open_view('networkOverview')
+    three()
+    comes(lambda: link(THIRD_ADDRESS, 300))
+    seen = [stack(), offered()]
+    for w in (other, width):
+        size(w)
+        seen.append(offered())
+    out['three'] = [seen, back_to_the_section()]
+    # «Send»: the uppermost one that was started, the others stay under it
+    three()
+    js('app.shell.openSend(app.stack.get(0).paymentFlow)')
+    pump(DOUBLE + 0.05)
+    out['three, «Send»'] = [stack(), back_to_the_section()]
+    three()
+    if js('m3.wide'):
+        click(entries()[1])
+        out['three, the navigation'] = [stack(), back_to_the_section()]
+    home()
+    return out
+
+
+class Server:
+    """a stand-in: it takes a transaction, keeps what it pays to others, and answers when it is told to. The wallet does not
+    hear of the transaction: to it the invoice is still unpaid"""
+
+    def __init__(self):
+        self.paid, self.may_answer = [], threading.Event()
+        self.may_answer.set()
+
+    def __getattr__(self, name):
+        return None   # (what it does not know: its fees, a proxy)
+
+    def is_connected(self):
+        return True
+
+    def has_fee_mempool(self):
+        return False
+
+    def get_server_height(self):
+        return 100
+
+    def blockchain(self):
+        return SimpleNamespace(is_tip_stale=lambda: True, height=lambda: 100)
+
+    async def broadcast_transaction(self, tx, **k):
+        self.paid.append([[NAMED.get(o.address, o.address), o.value] for o in tx.outputs() if not wallet().is_mine(o.address)])
+        while not self.may_answer.is_set():
+            await asyncio.sleep(0.02)
+
+
+def pages():
+    """as stack(); «*»: a page that closes when it is reached"""
+    marks = js('(function() { var r = []; for (var i = 0; i < app.stack.depth; i++) r.push(app.stack.get(i).superseded === true);'
+               ' return r })()')
+    return [name + '*' * mark for name, mark in zip(stack(), marks)]
+
+
+def windows():
+    """the windows over the pages; of «Confirm Payment» also whom it pays and how much"""
+    seen = js('app.activeDialogs.map(function(d) { return d.finalizer ? [String(d.title), String(d.finalizer.address), '
+              'd.finalizer.amount.satsInt] : [String(d.title)] })')
+    return [[d[0], NAMED.get(d[1], d[1]), round(d[2])] if len(d) > 1 else d for d in seen]
+
+
+def press_pay(until_open=True):
+    """«Pay...» of the page on top; not until_open: the window has only begun to open"""
+    at = center(page().property('mainButton'))
+    for _ in range(8):
+        pump(DOUBLE + 0.05)
+        QTest.mouseClick(window, LEFT_BUTTON, NONE, at)
+        if until_open:
+            assert pump(5, lambda: titles() == ['Confirm Payment']), titles()
+            pump(0.3)
+            return
+        pump(0.03)
+        assert js('app.stack.currentItem.paymentWindow.visible')
+        if titles() == []:
+            return
+        close_dialogs()   # a slow machine: it has opened already
+    raise Exception('the window was never seen opening')
+
+
+def send_it():
+    """«Pay...» of the payment window, and «Yes»"""
+    pay = [i for i in shown(lambda i: i.property('text') == 'Pay...' and i.property('down') is not None and i.isEnabled())]
+    click(pay[-1])
+    assert pump(5, lambda: len(titles()) == 2), titles()
+    pump(0.3)
+    click(shown(lambda i: i.property('text') == 'Yes' and i.property('down') is not None)[0])
+    pump(0.3)
+
+
+def payment_windows(width):
+    """the payment window of X, 700 typed, is there, and the shell does what it does; then: is X there, with its 700"""
+    out = {}
+    coins(width)
+    other = {1024: 700, 700: 1024}[width]
+    wide = js('m3.wide')
+    send_, section = "app.shell.openSend(app.stack.get(0).paymentFlow)", 'app.shell.openSection(1)'
+    acts = {'«Send»': lambda: js(send_), 'the window resized': lambda: (size(other), size(width))}
+    if wide:
+        acts.update({'the navigation': lambda: js(section),
+                     'a page of the menu': lambda: js('app.pushPageOnRoot(app.routes.about)'),
+                     'a page of the menu, the navigation': lambda: (js('app.pushPageOnRoot(app.routes.about)'), js(section))})
+
+    def after(act):
+        act()
+        pump(1)
+        still()
+        return [windows(), pages()]
+
+    for opened in (True, False):
+        for name, act in acts.items():
+            invoice_of_x()
+            press_pay(opened)
+            seen = after(act)
+            close_dialogs()
+            while cls(page()) not in ('InvoicePage', 'WalletMainView'):
+                key(ESC)
+            out[name + ('' if opened else ', it is opening')] = [seen, offered()]
+    # back while it is opening
+    for name, act in {'back': lambda: js('app.goBack()'), 'Esc': lambda: press(ESC),
+                      'Alt+Left': lambda: press(LEFT, ALT)}.items():
+        invoice_of_x()
+        press_pay(False)
+        out[name + ', it is opening'] = after(act)
+        close_dialogs()
+        out[name + ', it is opening'].append(offered())
+    # the same seed on another device pays X meanwhile: nothing is left to finish, but the window is there
+    home()
+    comes(lambda: link(OTHERS_ADDRESS, 700))
+    press_pay()
+    answers = wallet().get_invoice_status
+    wallet().get_invoice_status = lambda invoice: PR_UNCONFIRMED
+    page().property('invoice').statusChanged.emit()
+    seen = [js('app.stack.get(1).invoice.status == Invoice.Unconfirmed'), js('app.shell.isStarted(app.stack.get(1))')]
+    out['paid elsewhere'] = [*seen, after(acts['the navigation' if wide else 'the window resized'])]
+    wallet().get_invoice_status = answers
+    # a page with nothing to finish came over X
+    for name in ('the navigation', 'a page of the menu') if wide else ('the window resized',):
+        invoice_of_x()
+        press_pay()
+        paid_already()
+        out[name + ', a paid one over X'] = [[windows(), pages()], after(acts[name])]
+        close_dialogs()
+        out[name + ', a paid one over X'].append(back_to_the_section())
+    # another wallet is there: neither the page nor its window stays
+    second = os.path.join(os.path.dirname(path), 'wallet_2')
+    restore_wallet_from_text('bitter grass shiver impose acquire brush forget axis eager alone wine silver', path=second,
+                             config=config, gap_limit=2)['wallet'].save_db()
+    name = lambda: js('Daemon.currentWallet ? Daemon.currentWallet.name : null')
+    invoice_of_x()
+    press_pay()
+
+    def loaded():
+        js("Daemon.loadWallet('%s')" % second)
+        assert pump(20, lambda: name() == 'wallet_2')
+    out['another wallet'] = after(loaded)
+    home()
+    return out
+
+
+def paid_under(width):
+    """X, 700 typed, is paid for while another page is over it: it is not offered again"""
+    out = {}
+    coins(width)
+    server = wallet().network = Server()
+    send_ = lambda: js('app.shell.openSend(app.stack.get(0).paymentFlow)')
+
+    def looked_over(view):
+        """[the windows, the pages] while it is sent and after that, a page being looked at over it"""
+        server.may_answer.clear()
+        invoice_of_x()
+        press_pay()
+        send_it()
+        js('app.activeDialogs[0].doClose()')
+        pump(0.6)
+        view()
+        seen = [[windows(), pages()], js('app.shell.isStarted(app.stack.get(1))')]
+        server.may_answer.set()
+        assert pump(5, lambda: js('app.stack.get(1).superseded'))
+        pump(0.3)
+        return [*seen, [windows(), pages()], js('app.shell.isStarted(app.stack.get(1))')]
+    about = lambda: open_view('about')
+    seen = looked_over(about)
+    send_()
+    pump(DOUBLE + 0.05)
+    out['«Send»'] = [seen, stack(), back_to_the_section()]
+    looked_over(about)
+    out['back'] = back_to_the_section()
+    if js('m3.wide'):
+        looked_over(about)
+        click(entries()[1])
+        out['the navigation'] = pages()
+        looked_over(about)
+        by_row()
+        out['a row'] = pages()
+        # its page goes while it is being sent: the payment does not
+        server.may_answer.clear()
+        invoice_of_x()
+        press_pay()
+        send_it()
+        paid_already()
+        js('app.activeDialogs[0].doClose()')
+        pump(0.6)
+        seen = [windows(), pages()]
+        click(entries()[1])
+        seen += [pages()]
+        server.may_answer.set()
+        pump(1)
+        out['the navigation, while it is being sent'] = [*seen, windows(), pages()]
+    # a link comes while X is being sent, its window open
+    server.may_answer.clear()
+    invoice_of_x()
+    press_pay()
+    send_it()
+    comes(y_of_300)
+    seen = [[windows(), pages()]]
+    server.may_answer.set()
+    pump(1)
+    seen.append([windows(), pages()])
+    close_dialogs()
+    send_()
+    pump(DOUBLE + 0.05)
+    out['Y over it'] = [*seen, pages(), back_to_the_section()]
+    out['sent'] = server.paid
+    # Lightning, still on its way when Y comes
+    home()
+    start('lightning')
+    answers = wallet().get_invoice_status
+    wallet().get_invoice_status = lambda invoice: PR_INFLIGHT if invoice.is_lightning() else answers(invoice)
+    page().property('invoice').statusChanged.emit()
+    comes(y_of_300)
+    seen = [pages()]
+    send_()
+    pump(DOUBLE + 0.05)
+    out['Lightning, Y over it'] = [*seen, pages(), back_to_the_section()]
+    wallet().get_invoice_status = answers
     home()
     return out
 
@@ -1003,7 +1295,7 @@ def places():
     open_view('about')
     click(named('homeSend'))
     out['«Send», more started over it'] = [stack(), page().objectName(), text_of('name'), titles()]
-    # an invoice that was paid is no payment under way, nor is one that a refused link has emptied
+    # an invoice that was paid is no payment under way; one is, whatever link was refused over it
     home()
     js(FLOW + "dispatch('bitcoin:%s?amount=0.00001')" % wallet().get_receiving_addresses()[0])
     pump(10, lambda: cls(page()) == 'InvoicePage')
@@ -1658,47 +1950,172 @@ class TestStarted(_Cell):
                                  part['started'][kind + ': navigation'])
 
 
+def in_both(scene, timeout=280):
+    """[(the width of the window, what the scene saw there)]: a wide one and a narrow one"""
+    widths = (1024, 700)
+    return list(zip(widths, together(*(([scene], {scene: [w], 'timeout': timeout}) for w in widths))))
+
+
+# a page of an invoice: [whom it pays, the amounts on it, what the window of «Pay...» asks to confirm]
+X_700, X_7000, Y_300 = [['X'], ['700'], ['X', 700]], [['X'], ['7000'], ['X', 7000]], [['Y'], ['300'], ['Y', 300]]
+
+
 class TestTwoInvoices(_Cell):
 
     def test_never_the_recipient_of_one_with_the_amount_of_the_other(self):
-        """700 is typed for X, then another payment comes, over a page that is looked at or over X itself. Of each page on the
-        way back: [whom it pays, the amounts on it, what the window of «Pay...» asks to confirm]"""
-        x, y = [['X'], ['700'], ['X', 700]], [['Y'], [], None]
+        """700 is typed for X, then another payment comes, over a page that is looked at or over X itself; then each page on
+        the way back: the invoice of a page is its own, X comes back with its 700"""
+        no_amount = [['Y'], [], None]
         # an offer and a request ask for an amount: nothing, and the smallest one
         invoice, offer, service = [['an invoice'], [], None], [['the offer'], [], None], [['the service'], ['100'], None]
-        widths = (1024, 700)
-        for width, part in zip(widths, together(*((['two_invoices'], {'two_invoices': [w]}) for w in widths))):
+        listed = 'InvoicesPage'
+        for width, part in in_both('two_invoices', timeout=500):
             self.quiet(part)
             seen = part['two_invoices']
             with self.subTest(width=width):
-                self.assertEqual(x, seen['X'])
-            for name, page, new in (('a link', 'InvoicePage', y), ('a scan', 'InvoicePage', y),
+                self.assertEqual(X_700, seen['X'])
+            for name, page, new in (('a link', 'InvoicePage', no_amount), ('a scan', 'InvoicePage', no_amount),
                                     ('a Lightning invoice', 'InvoicePage', invoice), ('an LNURL', 'LnurlPayPage', service),
                                     ('an offer', 'OfferPayPage', offer)):
                 with self.subTest(width=width, second=name):
-                    # the page of X closes by itself when it is reached
-                    self.assertEqual([[ROOT_PAGE, 'InvoicePage', 'AboutPage', page], [new, 'AboutPage', ROOT_PAGE]], seen[name])
+                    self.assertEqual([[ROOT_PAGE, 'InvoicePage', 'AboutPage', page], [new, 'AboutPage', X_700, ROOT_PAGE]],
+                                     seen[name])
             # Y with an amount of its own, 300: that is what the window asks to confirm, never the 700 of X
-            y_300 = [['Y'], ['300'], ['Y', 300]]
             with self.subTest(width=width, second='of 300, the window resized and back'):
-                self.assertEqual([y_300, y_300, y_300], seen['of 300, the window resized'])
-            with self.subTest(width=width, second='of 300, the cursor is in the amount of X'):
-                self.assertEqual([y_300, ROOT_PAGE], seen['of 300, over the field of X'])
-            with self.subTest(width=width, second='of 300, X is being sent'):
-                self.assertEqual([y_300, 'AboutPage', ROOT_PAGE], seen['of 300, X is being sent'])
+                self.assertEqual([[Y_300, Y_300, Y_300], [Y_300, 'AboutPage', X_700, ROOT_PAGE]],
+                                 seen['of 300, the window resized'])
+            with self.subTest(width=width, second='of 300, the cursor is in the amount of X'):   # it takes the place of X
+                self.assertEqual([Y_300, ROOT_PAGE], seen['of 300, over the field of X'])
+            with self.subTest(width=width, second='of 300, X is being sent'):   # (a stand-in: nothing was sent)
+                self.assertEqual([Y_300, 'AboutPage', [['X'], ['20000'], ['X', 20000]], ROOT_PAGE],
+                                 seen['of 300, X is being sent'])
             for name, first in (('offer', [['the offer'], ['7000'], None]), ('lnurl', [['the service'], ['7000'], None])):
                 with self.subTest(width=width, first=name):
-                    self.assertEqual([y, 'AboutPage', first, ROOT_PAGE], seen['a link over the ' + name])
+                    self.assertEqual([no_amount, 'AboutPage', first, ROOT_PAGE], seen['a link over the ' + name])
+            saved_x = [['X'], ['500'], ['X', 500]]
             with self.subTest(width=width, second='from the list'):
-                listed = 'InvoicesPage'
                 self.assertEqual([[ROOT_PAGE, listed, 'InvoicePage', listed, 'InvoicePage'],
-                                  [[['Y'], ['900'], ['Y', 900]], listed, listed, ROOT_PAGE]], seen['two saved ones'])
+                                  [[['Y'], ['900'], ['Y', 900]], listed, saved_x, listed, ROOT_PAGE]], seen['two saved ones'])
             with self.subTest(width=width, second='of 300, over a saved one'):
-                self.assertEqual([[ROOT_PAGE, 'InvoicePage', listed, 'InvoicePage', 'InvoicePage'], y_300, y_300, y_300],
-                                 seen['of 300, over a saved one'])
+                self.assertEqual([[[ROOT_PAGE, 'InvoicePage', listed, 'InvoicePage', 'InvoicePage'], Y_300, Y_300, Y_300],
+                                  [Y_300, saved_x, listed, X_700, ROOT_PAGE]], seen['of 300, over a saved one'])
             if width == 1024:
                 with self.subTest(second='the button «Send»'):   # no second one: X is shown
-                    self.assertEqual([[ROOT_PAGE, 'InvoicePage'], [x, ROOT_PAGE]], seen['«Send»'])
+                    self.assertEqual([[ROOT_PAGE, 'InvoicePage'], [X_700, ROOT_PAGE]], seen['«Send»'])
+
+
+class TestMoreLinks(_Cell):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.widths = in_both('more_links')
+
+    def test_a_refused_link_changes_nothing(self):
+        for width, part in self.widths:
+            self.quiet(part)
+            for link in ('another network', 'no address'):
+                with self.subTest(width=width, link=link):
+                    self.assertEqual([['Error'], [ROOT_PAGE, 'InvoicePage'], [X_7000, ROOT_PAGE]], part['more_links'][link])
+                with self.subTest(width=width, link=link, over_x='a page'):
+                    self.assertEqual([['Error'], [ROOT_PAGE, 'InvoicePage', 'AboutPage'], ['AboutPage', X_7000, ROOT_PAGE]],
+                                     part['more_links'][link + ', a page over X'])
+
+    def test_three_invoices(self):
+        """700 typed for X, 400 for Y, and Z asks for 300"""
+        y, z = [['Y'], ['400'], ['Y', 400]], [['Z'], ['300'], ['Z', 300]]
+        two = [ROOT_PAGE, 'InvoicePage', 'AboutPage', 'InvoicePage']
+        for width, part in self.widths:
+            seen = part['more_links']
+            with self.subTest(width=width):
+                self.assertEqual([[[*two, 'NetworkPage', 'InvoicePage'], z, z, z],
+                                  [z, 'NetworkPage', y, 'AboutPage', X_700, ROOT_PAGE]], seen['three'])
+            # a page is looked at over Y: it goes, Y is shown, X stays under it
+            for name in ('three, «Send»', 'three, the navigation') if width == 1024 else ('three, «Send»',):
+                with self.subTest(name, width=width):
+                    self.assertEqual([two, [y, 'AboutPage', X_700, ROOT_PAGE]], seen[name])
+
+
+class TestPaymentWindow(_Cell):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.widths = in_both('payment_windows')
+
+    def test_the_window_and_its_page_stay(self):
+        """«Confirm Payment» of X is open, or has only begun to open"""
+        window, x = [['Confirm Payment', 'X', 700]], [ROOT_PAGE, 'InvoicePage']
+        for width, part in self.widths:
+            self.quiet(part)
+            acts = {'«Send»': x, 'the window resized': x}
+            if width == 1024:
+                acts.update({'the navigation': x, 'a page of the menu': [*x, 'AboutPage'],
+                             'a page of the menu, the navigation': x})
+            for name, there in acts.items():
+                for when in ('', ', it is opening'):
+                    with self.subTest(name + when, width=width):
+                        self.assertEqual([[window, there], X_700], part['payment_windows'][name + when])
+
+    def test_back_closes_the_window_that_is_opening(self):
+        """not the page under it. Alt+Left does nothing while a window is there"""
+        for width, part in self.widths:
+            for way, windows in (('back', []), ('Esc', []), ('Alt+Left', [['Confirm Payment', 'X', 700]])):
+                with self.subTest(way, width=width):
+                    self.assertEqual([windows, [ROOT_PAGE, 'InvoicePage'], X_700],
+                                     part['payment_windows'][way + ', it is opening'])
+
+    def test_when_nothing_is_left_to_finish(self):
+        window = [['Confirm Payment', 'X', 700]]
+        x_and_paid = [ROOT_PAGE, 'InvoicePage*', 'InvoicePage']
+        for width, part in self.widths:
+            seen = part['payment_windows']
+            with self.subTest('X was paid by another device', width=width):   # [so says its status, started all the same]
+                self.assertEqual([True, True, [window, [ROOT_PAGE, 'InvoicePage']]], seen['paid elsewhere'])
+            # the page of X closes when it is reached: the one over it stays, or another one takes its place
+            paid = [[], ['1000'], None]
+            for name, there, back in (
+                    ('the navigation', x_and_paid, [paid, ROOT_PAGE]),
+                    ('a page of the menu', [ROOT_PAGE, 'InvoicePage*', 'AboutPage'], ['AboutPage', ROOT_PAGE])
+                    ) if width == 1024 else (('the window resized', x_and_paid, [paid, ROOT_PAGE]),):
+                with self.subTest(name, width=width, over_x='an invoice that is paid'):
+                    self.assertEqual([[window, x_and_paid], [window, there], back], seen[name + ', a paid one over X'])
+
+    def test_another_wallet(self):
+        for width, part in self.widths:
+            with self.subTest(width=width):
+                self.assertEqual([[], [ROOT_PAGE]], part['payment_windows']['another wallet'])   # neither of them
+
+
+class TestPaidUnderAnotherPage(_Cell):
+
+    def test_it_is_not_offered_again(self):
+        """the wallet has not heard of the transaction yet: to it X is unpaid"""
+        about = [ROOT_PAGE, 'InvoicePage', 'AboutPage']
+        x_and_y = [ROOT_PAGE, 'InvoicePage*', 'InvoicePage']
+        window = [['Confirm Payment', 'X', 700]]
+        for width, part in in_both('paid_under'):
+            self.quiet(part)
+            seen = part['paid_under']
+            with self.subTest('«Send»', width=width):
+                self.assertEqual([[[[], about], True,                                        # being sent: X is there
+                                   [[], [ROOT_PAGE, 'InvoicePage*', 'AboutPage']], False],   # sent
+                                  [*about, 'SendPage'], ['SendPage', 'AboutPage', ROOT_PAGE]], seen['«Send»'])
+            with self.subTest('back', width=width):
+                self.assertEqual(['AboutPage', ROOT_PAGE], seen['back'])
+            if width == 1024:
+                with self.subTest('the navigation'):
+                    self.assertEqual([ROOT_PAGE], seen['the navigation'])
+                with self.subTest('a row'):
+                    self.assertEqual([ROOT_PAGE, 'TxDetailsPage'], seen['a row'])
+                with self.subTest('the navigation, while it is being sent'):
+                    self.assertEqual([[], x_and_y, [ROOT_PAGE], [], [ROOT_PAGE]],
+                                     seen['the navigation, while it is being sent'])
+            # and once it was sent; the window closed, «Send»; the way back
+            with self.subTest('a link while it is being sent', width=width):
+                self.assertEqual([[window, x_and_y], [window, x_and_y], x_and_y, [Y_300, ROOT_PAGE]], seen['Y over it'])
+            with self.subTest('a link while Lightning is on its way', width=width):
+                self.assertEqual([x_and_y, x_and_y, [Y_300, ROOT_PAGE]], seen['Lightning, Y over it'])
+            with self.subTest('what was sent', width=width):
+                self.assertEqual([[['X', 700]]] * (6 if width == 1024 else 3), seen['sent'])
 
 
 class TestPlaces(_Cell):
@@ -1745,8 +2162,9 @@ class TestPlaces(_Cell):
         self.assertEqual([[*send, 'WalletDetailsPage'], 'started name', 'other', []], self.seen['«Send», more started over it'])
         # nothing is under way there: a new one
         self.assertEqual([ROOT_PAGE, 'InvoicePage', 'SendPage'], self.seen['«Send», an invoice paid'])
+        # a refused link changes nothing of the invoice under it: that is still to be paid
         self.assertEqual(['Error'], self.seen['a link refused'])
-        self.assertEqual([ROOT_PAGE, 'InvoicePage', 'SendPage'], self.seen['«Send» after it'])
+        self.assertEqual([ROOT_PAGE, 'InvoicePage'], self.seen['«Send» after it'])
 
     def test_where_the_person_acts(self):
         self.assertEqual({'the bar of the page': 'pane', 'the page': 'pane', 'the section': 'list',

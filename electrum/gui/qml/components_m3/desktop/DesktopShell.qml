@@ -81,8 +81,6 @@ Item {
         function onDepthChanged() { shell._place() }
         function onCurrentItemChanged() {
             shell._place()
-            shell._watch(shell.stack.currentItem)
-            shell._supersede()
             shell.viewChanged()
         }
     }
@@ -242,19 +240,28 @@ Item {
         }
     }
 
-    // The page that shows an invoice, an offer or a request to pay, until it is paid, sent or expired
+    // The page that shows an invoice, an offer or a request to pay, until it is paid, sent or expired. Not the page of an
+    // invoice that only waits to close (InvoicePage.superseded): it was paid while another one was over it, or the page of
+    // a later link took its place while its payment was under way; it shows nothing and closes when it is reached
     function _isUnfinishedPayment(page) {
         if (page.m3InvoicePage === true) {
             var invoice = page.invoice
-            if (_lost(page) || !invoice || invoice.status == Invoice.Paid || invoice.status == Invoice.Unconfirmed)
+            if (page.superseded === true || !invoice || invoice.status == Invoice.Paid
+                    || invoice.status == Invoice.Unconfirmed)
                 return false
             return invoice.shownExpired !== true || page.paymentUnderway()
         }
         return (page.m3OfferPayPage === true || page.m3LnurlPayPage === true) && page.finished !== true
     }
+    // the payment window of the page («Pay on-chain instead?», «Confirm Payment») is there, from the moment it begins to
+    // open, whatever became of the invoice meanwhile: a page that leaves would take it along (InvoicePage)
+    function _hasPaymentWindow(page) {
+        return !!page.paymentWindow && page.paymentWindow.visible === true
+    }
     // what the person started and has not ended: no action from elsewhere takes the page away
     function isStarted(page) {
-        return !!page && (page.stays === true || page.holdsInput === true || _isUnfinishedPayment(page))
+        return !!page && (page.stays === true || page.holdsInput === true || _hasPaymentWindow(page)
+            || _isUnfinishedPayment(page))
     }
     // the uppermost started page of the stack: its index, 0 when there is none
     function _lastStarted() {
@@ -269,8 +276,11 @@ Item {
                 return i
         return -1
     }
-    // the pages above the one at `index` go
+    // the pages above the one at `index` go. A page that waits to close is not reached while its payment window is there:
+    // the one over it stays
     function _uncover(index) {
+        if (stack.get(index).superseded === true)
+            index++
         if (index + 1 < stack.depth)
             stack.pop(stack.get(index), StackView.Immediate)
     }
@@ -279,7 +289,8 @@ Item {
     }
 
     // «Send» of the section: one payment is made at a time, so the page of one that was started is shown instead of another
-    // one: what was only looked at over it goes. Something else that was started over it stays, and that is shown
+    // one, the uppermost of them: what was only looked at over it goes. Something else that was started over it stays, and
+    // that is shown
     function openSend(flow) {
         var started = _lastStarted()
         for (var i = stack.depth - 1; i > 0; i--) {
@@ -292,53 +303,6 @@ Item {
             }
         }
         flow.openSendDialog()
-    }
-
-    // PaymentFlow has one object for the invoice of a link, a text or a scan, and one for those of «Invoices». It says so
-    // when it takes another invoice, an offer or an LNURL request (invoiceChanged; to save the invoice is no such change).
-    // From then on the pages it had are not of the invoice they were opened for: they would show the recipient of the new
-    // one with the amount typed for the old one, and their field would write that amount into the new one, whenever its
-    // text is laid out again: the focus leaves it, the window is resized. So, wherever they are - on top, under other
-    // pages, on their way out -, they write nothing more (InvoicePage._isOwnInvoice), show nothing once another page is on
-    // top, and close when they are reached (InvoicePage.superseded).
-    // Needed as long as the pages share the object: once each page of an invoice has its own, this goes, with _lost()
-    property QtObject _parsed: null
-    property QtObject _saved: null
-    function _watch(page) {
-        if (!page || page.m3InvoicePage !== true)
-            return
-        if (page.flow && page.invoice === page.flow.invoiceParser)
-            _parsed = page.invoice
-        else
-            _saved = page.invoice
-    }
-    Connections {
-        target: shell._parsed
-        function onInvoiceChanged() { shell._disown(shell._parsed) }
-    }
-    Connections {
-        target: shell._saved
-        function onInvoiceChanged() { shell._disown(shell._saved) }
-    }
-    function _disown(invoice) {
-        for (var i = 0; i < stack.children.length; i++) {
-            var page = stack.children[i]
-            if (page.m3InvoicePage === true && page.invoice === invoice) {
-                page._ownTaken = true
-                page._ownType = -2   // no type of an invoice
-            }
-        }
-        _supersede()
-    }
-    function _lost(page) {
-        return page.m3InvoicePage === true && page._ownType === -2
-    }
-    function _supersede() {
-        for (var i = 0; i < stack.children.length; i++) {
-            var page = stack.children[i]
-            if (_lost(page) && page !== stack.currentItem)
-                page.superseded = true
-        }
     }
 
     // The page whose place the page of `component` takes, with all above it (app.stackPage): null: it goes on top.
@@ -372,6 +336,13 @@ Item {
     function closePage() {
         if (stack.depth <= 1)
             return
+        // a payment window that is still opening (app.activeDialogs has it only then) is over all pages: it closes, not one
+        // of them
+        for (var i = stack.depth - 1; i > 0; i--)
+            if (_hasPaymentWindow(stack.get(i))) {
+                stack.get(i).paymentWindow.doClose()
+                return
+            }
         var page = stack.currentItem
         if (page.handleBack && page.handleBack())
             return

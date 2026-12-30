@@ -883,6 +883,19 @@ def two_invoices(width):
         pump(0.3)
         still()
     out['two saved ones'] = [stack(), back_to_the_section()]
+    # both objects have a page when Y comes: X of a link, under a saved one from the list
+    first()
+    open_view('invoices')
+    js("app.stack.get(0).openInvoice('%s')" % keys_[0])
+    assert pump(5, lambda: js('app.stack.depth') == 4), stack()
+    pump(0.3)
+    still()
+    comes(of_300)
+    seen = [stack(), offered()]
+    for other in ({1024: 700, 700: 1024}[width], width):
+        size(other)
+        seen.append(offered())
+    out['of 300, over a saved one'] = seen
     if js('m3.wide'):
         first()
         by_row()
@@ -1680,6 +1693,9 @@ class TestTwoInvoices(_Cell):
                 listed = 'InvoicesPage'
                 self.assertEqual([[ROOT_PAGE, listed, 'InvoicePage', listed, 'InvoicePage'],
                                   [[['Y'], ['900'], ['Y', 900]], listed, listed, ROOT_PAGE]], seen['two saved ones'])
+            with self.subTest(width=width, second='of 300, over a saved one'):
+                self.assertEqual([[ROOT_PAGE, 'InvoicePage', listed, 'InvoicePage', 'InvoicePage'], y_300, y_300, y_300],
+                                 seen['of 300, over a saved one'])
             if width == 1024:
                 with self.subTest(second='the button «Send»'):   # no second one: X is shown
                     self.assertEqual([[ROOT_PAGE, 'InvoicePage'], [x, ROOT_PAGE]], seen['«Send»'])

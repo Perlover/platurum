@@ -1,0 +1,2 @@
+• Nếu một kênh bị đóng khi gần như toàn bộ tiền trong kênh đang nằm trong các khoản thanh toán chưa hoàn tất, giờ đây ví sẽ lấy lại cho bạn phần tiền thuộc về bạn.
+• Nếu mạng không chấp nhận giao dịch hoán đổi sang Lightning, giờ đây ví sẽ gửi lại giao dịch đó chừng nào cửa sổ hoán đổi còn mở, và không còn nói rằng việc hoán đổi đã thành công.

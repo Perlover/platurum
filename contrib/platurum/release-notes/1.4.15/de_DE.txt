@@ -1,0 +1,2 @@
+• Wird ein Kanal geschlossen, während fast sein gesamtes Geld in laufenden Zahlungen steckt, holt die Geldbörse jetzt Ihren Anteil zurück.
+• Nimmt das Netzwerk die Transaktion eines Swaps zu Lightning nicht an, sendet die Geldbörse sie jetzt erneut, solange das Swap-Fenster geöffnet ist, und behauptet nicht mehr, dass der Swap erfolgreich war.

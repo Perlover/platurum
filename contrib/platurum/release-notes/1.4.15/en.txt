@@ -1,0 +1,2 @@
+• If a channel closes while nearly all of its money is in unfinished payments, the wallet now gets your part back.
+• If the network does not accept the transaction of a swap to Lightning, the wallet now sends it again while the swap window is open, and no longer says that the swap succeeded.

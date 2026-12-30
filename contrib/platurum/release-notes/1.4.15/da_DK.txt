@@ -1,0 +1,2 @@
+• Hvis en kanal lukkes, mens næsten alle pengene i den er i betalinger, der stadig er i gang, henter tegnebogen nu din del tilbage.
+• Hvis netværket ikke accepterer transaktionen for en swap til Lightning, sender tegnebogen den nu igen, så længe swap-vinduet er åbent, og siger ikke længere, at swappen lykkedes.

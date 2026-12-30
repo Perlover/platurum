@@ -1,0 +1,2 @@
+• Se kanalo fermiĝas, dum preskaŭ ĝia tuta mono troviĝas en pagoj en progreso, la monujo nun reprenas vian parton por vi.
+• Se la reto ne akceptas la transakcion de interŝanĝo al Lightning, la monujo nun sendas ĝin denove, dum la fenestro de la interŝanĝo estas malfermita, kaj ne plu diras, ke la interŝanĝo sukcesis.

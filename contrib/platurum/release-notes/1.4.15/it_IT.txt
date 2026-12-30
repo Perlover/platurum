@@ -1,0 +1,2 @@
+• Se un canale si chiude mentre quasi tutti i suoi soldi sono in pagamenti in corso, il portafoglio ora recupera la tua parte.
+• Se la rete non accetta la transazione di uno scambio verso Lightning, il portafoglio ora la invia di nuovo finché la finestra dello scambio è aperta, e non dice più che lo scambio è riuscito.

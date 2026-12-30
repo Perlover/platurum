@@ -1,0 +1,2 @@
+• Ha egy csatorna akkor zárul le, amikor szinte az összes pénze folyamatban lévő fizetésekben van, a tárca mostantól visszaszerzi a részedet.
+• Ha a hálózat nem fogadja el egy Lightningre történő csere tranzakcióját, a tárca mostantól újra és újra elküldi, amíg a csere ablaka nyitva van, és már nem állítja, hogy a csere sikerült.

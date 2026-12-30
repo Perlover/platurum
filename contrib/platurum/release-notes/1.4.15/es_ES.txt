@@ -1,0 +1,2 @@
+• Si se cierra un canal mientras casi todo el dinero que contiene está en pagos en curso, la cartera ahora recupera la parte que le corresponde a usted.
+• Si la red no acepta la transacción de un swap a Lightning, la cartera ahora la vuelve a enviar mientras la ventana del swap esté abierta y ya no afirma que el swap se ha realizado.

@@ -1,0 +1,2 @@
+• Hvis en kanal lukkes mens nesten alle pengene i den er i betalinger som er underveis, henter lommeboken nå tilbake din del.
+• Hvis nettverket ikke godtar transaksjonen for et bytte til Lightning, sender lommeboken den nå på nytt så lenge byttevinduet er åpent, og sier ikke lenger at byttet var vellykket.

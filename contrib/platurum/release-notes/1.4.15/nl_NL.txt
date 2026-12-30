@@ -1,0 +1,2 @@
+• Als een kanaal wordt gesloten terwijl bijna al het geld in dat kanaal in lopende betalingen zit, haalt de portemonnee jouw deel nu terug.
+• Als het netwerk de transactie van een swap naar Lightning niet accepteert, verzendt de portemonnee die nu opnieuw zolang het swapvenster open is, en zegt niet meer dat de swap is gelukt.

@@ -1,0 +1,2 @@
+• Jika saluran ditutup saat hampir semua uangnya berada dalam pembayaran yang masih berlangsung, dompet kini mengembalikan bagian Anda kepada Anda.
+• Jika jaringan tidak menerima transaksi untuk swap ke Lightning, dompet kini mengirimnya lagi selama jendela swap terbuka, dan tidak lagi mengatakan bahwa swap berhasil.

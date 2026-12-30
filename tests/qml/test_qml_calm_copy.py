@@ -187,11 +187,13 @@ class _Payments(_StateCase):
         b.quiet = HOUR
 
     def hold_reads(self, *names):
-        """the reads of these places hang until the event is set"""
+        """the reads of these places hang until the event is set; go.began: one of them hangs now"""
         real, go = self.docs.read, threading.Event()
+        go.began = threading.Event()
 
         def read(uri, n):
             if uri.rsplit('/', 1)[-1] in names:
+                go.began.set()
                 go.wait(60)
             return real(uri, n)
         self.docs.read = read
@@ -885,7 +887,7 @@ class TestWhatIsReadIsNotWrittenAgain(_Payments):  # BR-801; plan v1 D6, edit E3
         b, _mine = await self.one(delays=(HOUR,))
         go = self.hold_reads('a.txt')
         look = b.request_write(['f1'])
-        self.assertTrue(await self.until(b._writers['f1'].busy))
+        self.assertTrue(await self.until(go.began.is_set))  # (not busy(): that is true while the check still waits for its thread)
         b._set_place_error('f1', 'package')
         go.set()
         answer = (await asyncio.wait_for(asyncio.wrap_future(look.done), 15))['f1']

@@ -1,0 +1,2 @@
+• Če med vnašanjem zneska ali plačevanjem odprete drugo plačilno povezavo, aplikacija prejemnikov in zneskov obeh plačil ne pomeša več.
+• Po odprtju plačilne povezave, ki je aplikacija ne more uporabiti, lahko še vedno plačate račun, ki je bil že prej odprt na zaslonu.

@@ -1,0 +1,2 @@
+• Si vous ouvrez un autre lien de paiement pendant que vous saisissez un montant ou que vous payez, l'application ne confond plus les destinataires ni les montants des deux paiements.
+• Après l'ouverture d'un lien de paiement que l'application ne peut pas utiliser, vous pouvez toujours payer la facture qui était déjà ouverte à l'écran.

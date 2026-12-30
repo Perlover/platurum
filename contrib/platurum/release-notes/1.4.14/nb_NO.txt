@@ -1,0 +1,2 @@
+• Hvis du åpner en annen betalingslenke mens du skriver inn et beløp eller betaler, blir mottakerne og beløpene for de to betalingene ikke lenger blandet sammen.
+• Etter at du har åpnet en betalingslenke som appen ikke kan bruke, kan du fortsatt betale fakturaen som allerede var åpen på skjermen.

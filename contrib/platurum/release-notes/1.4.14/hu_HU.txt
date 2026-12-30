@@ -1,0 +1,2 @@
+• Ha egy összeg beírása vagy fizetés közben egy másik fizetési linket nyitsz meg, az alkalmazás többé nem keveri össze a két fizetést, sem a címzettet, sem az összeget.
+• Egy olyan fizetési link megnyitása után, amelyet az alkalmazás nem tud használni, továbbra is kifizetheted a képernyőn már korábban is nyitva lévő fizetési kérelmet.

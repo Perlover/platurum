@@ -1,0 +1,2 @@
+• Dacă deschizi alt link de plată în timp ce introduci suma sau plătești, aplicația nu mai încurcă destinatarii și sumele celor două plăți.
+• După ce deschizi un link de plată pe care aplicația nu îl poate folosi, poți plăti în continuare factura care era deja deschisă pe ecran.

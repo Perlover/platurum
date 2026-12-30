@@ -1,0 +1,2 @@
+• Pokud při zadávání částky nebo při placení otevřete jiný platební odkaz, aplikace už nezamění příjemce ani částky obou plateb.
+• Po otevření platebního odkazu, který aplikace nemůže použít, můžete stále zaplatit fakturu, která už byla na obrazovce otevřená.

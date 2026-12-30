@@ -1,0 +1,2 @@
+• Wenn Sie beim Eingeben eines Betrags oder beim Bezahlen einen weiteren Zahlungslink öffnen, bringt die App die Empfänger und Beträge der beiden Zahlungen nicht mehr durcheinander.
+• Nach dem Öffnen eines Zahlungslinks, den die App nicht verwenden kann, können Sie die bereits geöffnete Rechnung weiterhin bezahlen.

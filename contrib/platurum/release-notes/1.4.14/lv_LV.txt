@@ -1,0 +1,2 @@
+• Ja, ievadot summu vai maksājot, atverat citu maksājuma saiti, lietotne vairs nesajauc abu maksājumu saņēmējus un summas.
+• Pēc tam, kad atverat maksājuma saiti, ko lietotne nevar izmantot, joprojām varat samaksāt rēķinu, kas jau bija atvērts ekrānā.

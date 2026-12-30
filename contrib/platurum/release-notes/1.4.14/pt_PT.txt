@@ -1,0 +1,2 @@
+• Se abrir outra ligação de pagamento enquanto introduz a quantia ou efetua o pagamento, a aplicação já não confunde os destinatários e as quantias dos dois pagamentos.
+• Depois de abrir uma ligação de pagamento que a aplicação não pode usar, continua a poder pagar a fatura que já estava aberta no ecrã.

@@ -1,0 +1,2 @@
+• Ja, ievadot summu vai maksājot, atverat citu maksājuma saiti, katram maksājumam paliek savs saņēmējs un sava summa.
+• Pēc tam, kad atverat maksājuma saiti, ko lietotne nevar izmantot, joprojām varat samaksāt rēķinu, kas jau bija atvērts ekrānā.

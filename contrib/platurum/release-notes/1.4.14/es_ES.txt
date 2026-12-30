@@ -1,0 +1,2 @@
+• Si abre otro enlace de pago mientras introduce una cantidad o está pagando, cada pago conserva su propio destinatario y su propia cantidad.
+• Tras abrir un enlace de pago que la aplicación no puede usar, usted aún puede pagar la factura que ya estaba abierta en la pantalla.

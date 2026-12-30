@@ -1,0 +1,2 @@
+• Om du öppnar en annan betallänk medan du anger ett belopp eller betalar, behåller varje betalning sin egen mottagare och sitt eget belopp.
+• När du har öppnat en betallänk som appen inte kan använda kan du fortfarande betala fakturan som redan var öppen på skärmen.

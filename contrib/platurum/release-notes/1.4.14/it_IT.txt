@@ -1,0 +1,2 @@
+• Se apri un altro link di pagamento mentre inserisci un importo o stai pagando, ogni pagamento mantiene il proprio destinatario e il proprio importo.
+• Dopo aver aperto un link di pagamento che l'app non può usare, puoi ancora pagare la fattura che era già aperta sullo schermo.

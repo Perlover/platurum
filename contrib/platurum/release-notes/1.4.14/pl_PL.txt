@@ -1,0 +1,2 @@
+• Jeśli otworzysz inny link płatniczy podczas wprowadzania kwoty lub płacenia, każda płatność zachowa własnego odbiorcę i własną kwotę.
+• Po otwarciu linku płatniczego, którego aplikacja nie może użyć, nadal możesz zapłacić rachunek, który był już otwarty na ekranie.

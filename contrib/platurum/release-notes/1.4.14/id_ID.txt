@@ -1,0 +1,2 @@
+• Jika Anda membuka tautan pembayaran lain saat memasukkan jumlah atau membayar, setiap pembayaran tetap memiliki penerima dan jumlahnya sendiri.
+• Setelah membuka tautan pembayaran yang tidak dapat digunakan aplikasi, Anda tetap dapat membayar tagihan yang sebelumnya sudah terbuka di layar.

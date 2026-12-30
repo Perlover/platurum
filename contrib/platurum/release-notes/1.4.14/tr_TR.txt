@@ -1,0 +1,2 @@
+• Miktar girerken veya ödeme yaparken başka bir ödeme bağlantısına dokunursanız, her ödeme kendi alıcısını ve miktarını korur.
+• Uygulamanın kullanamadığı bir ödeme bağlantısına dokunduktan sonra, ekranda zaten açık olan faturayı hâlâ ödeyebilirsiniz.

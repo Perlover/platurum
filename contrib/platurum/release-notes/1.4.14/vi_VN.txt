@@ -1,0 +1,2 @@
+• Nếu bạn mở một liên kết thanh toán khác trong khi đang nhập số tiền hoặc đang thanh toán, mỗi khoản thanh toán vẫn giữ người nhận và số tiền riêng.
+• Sau khi mở một liên kết thanh toán không dùng được trong ứng dụng, bạn vẫn có thể thanh toán hoá đơn đã mở sẵn trên màn hình từ trước.

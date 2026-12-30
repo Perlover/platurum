@@ -6,7 +6,7 @@ the keys are Qt's own events. Stand-ins: the offer and the LNURL request reach t
 resolves them (no service is asked); isAndroid() is made true for the wide phone.
 
 - TestSizes, TestRest, TestCrossing, TestClosing, TestStarted, TestTwoInvoices, TestMoreLinks, TestPaymentWindow,
-  TestPaidUnderAnotherPage, TestPlaces, TestMenu, TestWallets, TestAPasswordBesideSettings: a computer.
+  TestSavedInvoices, TestPaidUnderAnotherPage, TestPlaces, TestMenu, TestWallets, TestAPasswordBesideSettings: a computer.
 - TestAWideAndroid: the same window where isAndroid() is true: a phone.
 - TestWords: every language of the catalog in the navigation; the window in Arabic, dark, with the text at 150 %, and in the
   languages with the widest words: the navigation and the two bars are not cut, no text of the sections and of what rests
@@ -907,7 +907,7 @@ def two_invoices(width):
     home()
     js('Daemon.currentWallet.invoiceModel.initModel()')
     for k in keys_:
-        open_view('invoices', source='list')
+        open_view('invoices')   # (from the section it would take the place of the one that was looked at)
         js("app.stack.get(0).openInvoice('%s')" % k)
         pump(0.3)
         still()
@@ -1085,6 +1085,16 @@ def payment_windows(width):
         out[name + ', it is opening'] = after(act)
         close_dialogs()
         out[name + ', it is opening'].append(offered())
+    # and with the page of Y over X already
+    for _ in range(8):
+        invoice_of_x()
+        press_pay(False)
+        y_of_300()
+        is_opening = js('app.stack.get(1).paymentWindow.visible') and titles() == [] and js('app.stack.depth') == 3
+        seen = after(lambda: js('app.goBack()'))
+        if is_opening:   # (on a slow machine it has opened by then: again)
+            break
+    out['back, it is opening, Y over X'] = [is_opening, *seen, back_to_the_section()]
     # the same seed on another device pays X meanwhile: nothing is left to finish, but the window is there
     home()
     comes(lambda: link(OTHERS_ADDRESS, 700))
@@ -1115,6 +1125,113 @@ def payment_windows(width):
         js("Daemon.loadWallet('%s')" % second)
         assert pump(20, lambda: name() == 'wallet_2')
     out['another wallet'] = after(loaded)
+    home()
+    return out
+
+
+def saved_ones():
+    """the invoices of «Invoices»: one that is only looked at, and one that something was begun with"""
+    out = {}
+    coins(1024)
+    server = wallet().network = Server()
+    navigate = lambda: click(entries()[1])
+
+    def opened(name='InvoicePage'):
+        assert pump(10, lambda: cls(page()) == name), stack()
+        pump(DOUBLE + 0.05)
+        still()
+
+    def saved(address, amount=None, label=''):
+        """its key"""
+        known = [i.get_id() for i in wallet().get_invoices()]
+        home()
+        link(address, amount)
+        opened()
+        assert page().property('invoice').saveInvoiceWithLabel(label)
+        home()
+        return [i.get_id() for i in wallet().get_invoices() if i.get_id() not in known][0]
+
+    def look_at(key_):
+        by_menu('Invoices')
+        opened('InvoicesPage')
+        js("app.stack.get(0).openInvoice('%s')" % key_)
+        opened()
+    label = lambda: named('invoiceLabelField').property('text')
+    x, y, z = saved(OTHERS_ADDRESS, 500, 'beans'), saved(ANOTHER_ADDRESS, 900), saved(THIRD_ADDRESS, 300)
+    for k in (x, y, z):
+        look_at(k)
+    out['three looked at'] = [stack(), offered()]
+    click(named('homeSend'))
+    out['«Send»'] = stack()
+    navigate()
+    out['the navigation'] = stack()
+    click(entries()[2])
+    look_at(x)
+    click(rows('list')[1])
+    out['a row'] = stack()
+    home()
+    look_at(y)
+    press_pay()
+    close_dialogs()
+    navigate()
+    out['its payment window closed again'] = stack()
+    # a label typed on its page
+    home()
+    look_at(x)
+    before = label()
+    field().forceActiveFocus(Qt.FocusReason.TabFocusReason)
+    field().setProperty('text', '')
+    write('coffee')
+    navigate()
+    seen = [stack(), before, label()]
+    open_view('about')   # (what is under a page is not on the screen)
+    click(entries()[0])
+    seen += [stack(), label()]
+    click(named('homeSend'))
+    out['a label typed'] = [*seen, stack(), label()]
+    # an amount typed: it was saved without one
+    look_at(saved(OTHERS_ADDRESS))
+    field().forceActiveFocus(Qt.FocusReason.TabFocusReason)
+    write('700')
+    open_view('about')
+    navigate()
+    out['an amount typed'] = [stack(), offered()]
+    # its payment window, and its payment
+    home()
+    look_at(y)
+    press_pay()
+    js('app.shell.openSection(1)')
+    pump(1)
+    out['its payment window'] = [windows(), stack()]
+    server.may_answer.clear()
+    send_it()
+    js('app.activeDialogs[0].doClose()')
+    pump(0.6)
+    navigate()
+    seen = [windows(), stack()]
+    server.may_answer.set()
+    pump(1)
+    still()
+    out['being sent, then sent'] = [*seen, stack(), server.paid]
+    # one of a link, kept by the button «Save»: the amount typed is kept with it
+    invoice_of_x()
+    click(shown(lambda i: i.property('text') == 'Save' and i.property('down') is not None)[0])
+    opened('InvoicesPage')
+    seen = [stack()]
+    look_at([i.get_id() for i in wallet().get_invoices() if i.get_amount_sat() == 700][0])
+    out['«Save»'] = [*seen, offered()]
+    # a Lightning invoice that is kept there comes by a link
+    text = bolt11(amount_msat=1_000_000)
+    for _ in range(2):
+        home()
+        js(FLOW + "dispatch('%s')" % text)
+        assert asked() == ['Message']   # (the wallet has no channels)
+        close_dialogs()
+        opened()
+        kept = page().property('invoice').property('isSaved')
+        kept or page().property('invoice').saveInvoice()
+    navigate()
+    out['kept there, by a link'] = [kept, stack()]
     home()
     return out
 
@@ -2063,6 +2180,12 @@ class TestPaymentWindow(_Cell):
                     self.assertEqual([windows, [ROOT_PAGE, 'InvoicePage'], X_700],
                                      part['payment_windows'][way + ', it is opening'])
 
+    def test_nor_the_page_that_came_over_it(self):
+        for width, part in self.widths:
+            with self.subTest(width=width):
+                self.assertEqual([True, [], [ROOT_PAGE, 'InvoicePage*', 'InvoicePage'], [Y_300, ROOT_PAGE]],
+                                 part['payment_windows']['back, it is opening, Y over X'])
+
     def test_when_nothing_is_left_to_finish(self):
         window = [['Confirm Payment', 'X', 700]]
         x_and_paid = [ROOT_PAGE, 'InvoicePage*', 'InvoicePage']
@@ -2083,6 +2206,39 @@ class TestPaymentWindow(_Cell):
         for width, part in self.widths:
             with self.subTest(width=width):
                 self.assertEqual([[], [ROOT_PAGE]], part['payment_windows']['another wallet'])   # neither of them
+
+
+class TestSavedInvoices(_Cell):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = play('saved_ones', timeout=500)
+        cls.seen = cls.out['saved_ones']
+
+    def test_one_that_is_looked_at_is_not_started(self):
+        self.quiet(self.out)
+        page = [ROOT_PAGE, 'InvoicesPage', 'InvoicePage']
+        for name, there in {
+                'three looked at': [page, [['Z'], ['300'], ['Z', 300]]],   # each takes the place of the one before
+                '«Send»': [*page, 'SendPage'],
+                'the navigation': [ROOT_PAGE],
+                'a row': [ROOT_PAGE, 'TxDetailsPage'],
+                'its payment window closed again': [ROOT_PAGE]}.items():
+            with self.subTest(name):
+                self.assertEqual(there, self.seen[name])
+
+    def test_what_was_typed_or_is_being_paid_stays(self):
+        page = [ROOT_PAGE, 'InvoicesPage', 'InvoicePage']
+        for name, there in {
+                'a label typed': [page, 'beans', 'coffee', page, 'coffee', page, 'coffee'],
+                'an amount typed': [page, X_700],
+                'its payment window': [[['Confirm Payment', 'Y', 900]], page],
+                # sent: the page of the invoice closes
+                'being sent, then sent': [[], page, page[:2], [[['Y', 900]]]],
+                '«Save»': [page[:2], X_700],
+                'kept there, by a link': [True, [ROOT_PAGE, 'InvoicePage']]}.items():
+            with self.subTest(name):
+                self.assertEqual(there, self.seen[name])
 
 
 class TestPaidUnderAnotherPage(_Cell):

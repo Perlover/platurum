@@ -240,14 +240,22 @@ Item {
         }
     }
 
+    // An invoice of «Invoices» that is only looked at: the amount is its own, nothing was typed on its page (the label is
+    // asked for by takeLabel(): the field of a page under another one is not «shown») and no payment of it is under way.
+    // One that came by a link, a scan or an input is there to be paid, kept in «Invoices» or not
+    function _isLookedAt(page) {
+        var invoice = page.invoice
+        return invoice.isSaved === true && invoice.fromLink !== true && !invoice.amount.isEmpty
+            && invoice.amountOverride.isEmpty && !page.paymentUnderway() && page.takeLabel() === (invoice.bip21Label || '')
+    }
     // The page that shows an invoice, an offer or a request to pay, until it is paid, sent or expired. Not the page of an
-    // invoice that only waits to close (InvoicePage.superseded): it was paid while another one was over it, or the page of
-    // a later link took its place while its payment was under way; it shows nothing and closes when it is reached
+    // invoice that waits to close (InvoicePage.superseded): it was paid under another page, or a later link came while a
+    // window was open or a payment was under way. Paid or not, it shows nothing and closes when it is reached
     function _isUnfinishedPayment(page) {
         if (page.m3InvoicePage === true) {
             var invoice = page.invoice
             if (page.superseded === true || !invoice || invoice.status == Invoice.Paid
-                    || invoice.status == Invoice.Unconfirmed)
+                    || invoice.status == Invoice.Unconfirmed || _isLookedAt(page))
                 return false
             return invoice.shownExpired !== true || page.paymentUnderway()
         }

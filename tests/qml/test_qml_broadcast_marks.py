@@ -7,6 +7,7 @@ harness of test_qml_send_outcome).
 Expected values: literals.
 """
 import asyncio
+import threading
 from unittest import mock
 
 from PyQt6.QtCore import QCoreApplication
@@ -95,6 +96,23 @@ class TestTheMarks(_SendCase):
         with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', refuse):
             self.qw.broadcast(self.tx)
         self.assertEqual([0, 0], [self.marks(), len(self.net.sent)])
+
+    async def test_the_server_answers_before_the_call_returns(self):
+        """the GUI thread is held up as soon as the coroutine is scheduled: the mark stands by then, so it goes"""
+        def held_up(coro, _loop):
+            thread = threading.Thread(target=asyncio.run, args=(coro,))   # (the thread of the network)
+            thread.start()
+            thread.join()
+
+        class Net:
+            async def broadcast_transaction(net, tx, *, timeout=None):
+                self.told.append(('asked', self.marks()))
+        self.w.network = Net()
+        with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', held_up):
+            self.qw.broadcast(self.tx)
+        await self.settle()
+        self.assertEqual([('asked', 1), ('sent', 0)], self.told)
+        self.assertEqual(0, self.marks())
 
     async def test_a_cancelled_coroutine(self):
         self.qw.broadcast(self.tx)

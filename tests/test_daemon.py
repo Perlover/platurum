@@ -25,14 +25,17 @@ def _lingering(refs) -> str:
     """Platurum (BR-466): which objects of a file run earlier in this process are still alive, and what holds each: three
     levels of referrers, for the message of a red cell ('' when nothing lingers)"""
     lines = []
-    for obj in [ref() for ref in refs][:5]:
+    objs = [ref() for ref in refs][:5]
+    for obj in objs:
         if obj is None:
             continue
         lines.append(f"{type(obj).__name__} {getattr(getattr(obj, 'storage', None), 'path', '')}")
-        seen, level = {id(lines)}, [obj]
+        seen, level = {id(lines), id(objs)}, [obj]
         for depth in range(1, 4):
             found = []
-            for held in level[:8]:
+            first = level[:8]
+            seen.add(id(first))  # (the lists of this function hold them too)
+            for held in first:
                 for r in gc.get_referrers(held):
                     if id(r) in seen or r is level or r is found or type(r).__name__ in ('frame', 'list_iterator'):
                         continue

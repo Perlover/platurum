@@ -660,14 +660,16 @@ class QEInvoice(QObject, QtEventListener):
     @pyqtSlot()
     def recheckOnBalance(self):
         """the page's re-check on the wallet's balanceChanged: while it shows the refusal, for an on-chain invoice (no
-        event of its own re-checks it on a new transaction), and — BR-287 (plan invoice-can-send v2 D4) — for an unpaid
+        event of its own re-checks it on a new transaction), and — BR-287 (plan invoice-can-send v2 D4) — for a
         Lightning invoice it can pay (the routing fee setting lowers «Can send» without a channel event); a «Payment
-        failed: ...» line stays (a failed invoice is not re-checked). Then the page's «Can send» is read anew."""
+        failed: ...» line stays (a failed invoice is not re-checked). Then the page's «Can send» is read anew.
+        BR-822 (fix round 1): whatever its status is now, not only while unpaid: the invoice may just have been paid
+        on-chain by another page of it, and no event of its own tells that — «Pay...» would stay on."""
         if not self._wallet:
             return
         if (self._insufficient or self.invoiceType == QEInvoice.Type.OnchainInvoice
                 or (self.invoiceType == QEInvoice.Type.LightningInvoice and self.canPay
-                    and self.status == PR_UNPAID)):
+                    and self.status != PR_FAILED)):
             self.update_status()
         self.lightningCanSendChanged.emit()
 

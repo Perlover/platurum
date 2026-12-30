@@ -30,9 +30,8 @@ assert _wn._WALLET.endswith('}\n')
 _SCENE = _wn._WALLET[:-2] + r'''
     Component { id: invoicePageComponent; InvoicePage {} }
     // an invoice page over the view: of the flow's shared parser, or of another object
-    function pushPage(ofParser) {
-        stackView.push(invoicePageComponent, { invoice: ofParser ? view.paymentFlow.invoiceParser
-                                                                 : view.paymentFlow.requestDetails }, StackView.Immediate)
+    function pushPage() {
+        stackView.push(invoicePageComponent, { invoice: view.paymentFlow.invoiceParser }, StackView.Immediate)
         return state()
     }
     function pages() {
@@ -98,13 +97,7 @@ class TestLnurlPayRoute(_wn._Scenes):
         self.assertEqual({'top': 'stubLnurlPayPage', 'given': True, 'emitted': True}, r[3])
 
     def test_an_invoice_page_under_it_is_not_superseded(self):
-        r = self.walk([['q', ['open']], ['q', ['pushPage', True]], ['q', ['lnurlPay']], ['settle', 0.3],
-                       ['q', ['pages']]])
-        self.assertEqual([['M3WalletMainView', None], ['stubInvoicePage', False], ['stubLnurlPayPage', None]],
-                         r[4]['pages'])
-
-    def test_an_invoice_page_of_another_object_is_not(self):
-        r = self.walk([['q', ['open']], ['q', ['pushPage', False]], ['q', ['lnurlPay']], ['settle', 0.3],
+        r = self.walk([['q', ['open']], ['q', ['pushPage']], ['q', ['lnurlPay']], ['settle', 0.3],
                        ['q', ['pages']]])
         self.assertEqual([['M3WalletMainView', None], ['stubInvoicePage', False], ['stubLnurlPayPage', None]],
                          r[4]['pages'])

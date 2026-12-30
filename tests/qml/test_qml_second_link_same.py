@@ -3,7 +3,8 @@ was just paid, no page of A offers to pay it once more — whichever page it is 
 before that, and after a refusal, a second page of A is an honest offer.
 
 Behaviour: the scene and the stand-ins of test_qml_second_link.py (its docstring), there also how a state is written. Every
-link moves the clock of the invoices, so the two invoices of one on-chain link have two ids (asserted). Expected values:
+link moves the clock of the invoices, so the two invoices of one on-chain link have two ids; a link that carries its time
+gives one id to both (both asserted). Expected values:
 literals by hand from the plan's table; the row of a transaction the wallet has not heard of yet is BR-831, not here.
 """
 from .test_qml_second_link import (Stories, onchain, cosigner, watchonly, SEND, SAVE, SAVE_WATCH, LN, BROADCASTING, WAITING,
@@ -42,6 +43,7 @@ class TestTheSameLink(Stories):
                                            broadcast=['mined']),
         'from the list': dict(steps=[['link', 'A'], ['click', 'Save'], ['row'], ['click', 'Pay...'], ['link', 'A'],
                                      *CLOSED_WHILE_SENDING], broadcast=['hold']),
+        'one id': onchain(['link', 'At'], *CLOSED_WHILE_SENDING, first='At', broadcast=['hold']),
         'typed': dict(steps=[['link', 'A0'], ['type', 'amount', '50000'], ['click', 'Pay...'], ['link', 'A0'], *SEND,
                              ['click', 'Close']]),
         'lightning': onchain(['link', 'lnA'], ['click', 'Yes'], ['settle', 3.2], first='lnA', lnpay='hold', **LN),
@@ -53,6 +55,13 @@ class TestTheSameLink(Stories):
     def test_the_two_invoices_of_one_link_have_two_ids(self):
         ids = self.out['a link while sending']['out'][5][2]['ids']
         self.assertEqual((2, 2), (len(ids), len(set(ids))), ids)
+
+    def test_two_invoices_with_one_id(self):
+        # the link carries its time: the page under the window and the one over it hold two invoices, one id
+        ids = self.out['one id']['out'][2][2]['ids']
+        self.assertEqual((2, 1), (len(ids), len(set(ids))), ids)
+        self.assertEqual(([], TWO, A_BROADCASTING, [STORED_A], [PAID_A]), self.after('one id', 5))
+        self.assertEqual(([], TWO, A_WAITING, [STORED_A], [PAID_A]), self.after('one id', 6))
 
     def test_not_paid_yet_it_is_offered(self):
         self.assertEqual(([WIN_A], TWO, PAGE_A, [], []), self.after('cancelled', 2))
@@ -108,7 +117,8 @@ class TestTheSameLink(Stories):
         pages = 'Home > List > Invoice > Invoice'
         # (no label typed: the text of the transaction is the invoice's, once the wallet has the transaction)
         self.assertEqual(([], pages, A_BROADCASTING, [STORED_A], [('A', 50_000, '')]), self.after('from the list', 7))
-        self.assertEqual(([], pages, A_WAITING, [STORED_A], [('A', 50_000, 'coffee')]), self.after('from the list', 8))
+        self.assertEqual(([], 'Home > List > Invoice* > Invoice', A_WAITING, [STORED_A], [('A', 50_000, 'coffee')]),
+                         self.after('from the list', 8))
 
     def test_an_amount_typed_the_second_page_asks_for_its_own(self):
         self.assertEqual(([], TWO, 'A | [] | coffee | Enter the amount you want to send | Pay... off', [STORED_A],

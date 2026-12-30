@@ -25,6 +25,7 @@ class TestTheObjectGoesWithItsPage(Stories):
         'many': dict(steps=[['link', 'A'], ['many', 200], ['back']]),
         'estimate': dict(steps=[['link', 'A0'], ['moment', 'max']]),
         'lightning': dict(LN, steps=[['link', 'lnA'], ['moment', 'ln']]),
+        'sending': onchain(['click', 'Pay...'], ['click', 'Yes'], ['back'], ['settle', 3.2], broadcast=['hold']),
         'sent': onchain(*SEND, ['gc'], ['click', 'Close']),
         'amount gone': onchain(['lose amount'], *SEND, ['click', 'Close']),
         'no page': dict(broken=True, steps=[['link', 'A'], ['deferred']]),
@@ -41,6 +42,8 @@ class TestTheObjectGoesWithItsPage(Stories):
 
     def test_two_hundred_pages(self):
         self.after('many', -1)
+        # [invoice objects made, pages that were on top]: the parser, the first page, then one of each per link
+        self.assertEqual([[2, 1], [202, 201]], [self.out['many']['out'][n][2]['made'] for n in (0, 1)])
         self.assertEqual([self.ONE, self.ONE, self.NONE], [self.counts('many', n) for n in (0, 1, 2)])
 
     def test_a_covered_page_keeps_its_own(self):
@@ -64,6 +67,10 @@ class TestTheObjectGoesWithItsPage(Stories):
                 self.assertEqual(([SENT_A], 'Home', '-', [STORED_A], [PAID_A]), self.after('sent', n))
                 self.assertEqual(self.NONE, self.counts('sent', n))
         self.assertEqual([], [m for m in self.out['sent']['said'] if 'TypeError' in m or 'ReferenceError' in m])
+
+    def test_a_window_on_its_way_outlives_the_page(self):
+        self.assertEqual(([WIN_A], 'Home', '-', [STORED_A]), self.after('sending', 4)[:4])
+        self.assertEqual(([SENT_A], 'Home', '-', [STORED_A], [PAID_A]), self.after('sending', 5))
 
     def test_a_window_whose_amount_is_gone(self):
         self.assertEqual(([WIN_A], 'Home > Invoice', PAGE_A, [], []), self.after('amount gone', 2))

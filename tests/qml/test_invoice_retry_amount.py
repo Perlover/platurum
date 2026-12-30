@@ -18,8 +18,9 @@ The parser is a recorder subclass: `ln_max` is the Lightning figure canPay compa
 Python reads of the invoice's amount refresh the object the page binds (QEInvoice.amount fills it in place): the cells
 that measure the page before such a refresh (C4, C4f, C6b, C10) read the QML state only until the step that refreshes.
 QML messages: every message of level warning or above, from any file, is recorded over the whole run (BR-409); none is
-allowed except C4's one binding-loop warning on `_amountTaken` (the in-place refresh inside the field's own text
-handler — report, §3); C4 reads its own job's messages that name InvoicePage.qml.
+allowed (C4's binding loop on `_amountTaken` went with the page's null guard, BR-822 fix round 1), except the one the
+driver makes QML say after the last job, which shows that the record is not blind; C4 reads its own job's messages that
+name InvoicePage.qml.
 C9's `press` step clicks «Pay...» as it stands and records what was sent and what a slot raised.
 C12's `clock` step (BR-425) moves the invoices' clock — BaseInvoice._get_cur_time, the core's own seam «for unit tests»,
 read by has_expired and so by the core's expiry status — by the step's seconds and calls QEInvoice.updateStatusString,
@@ -373,6 +374,7 @@ for job in args['jobs']:
     from PyQt6.QtCore import QCoreApplication, QEvent
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
     settle(0.1)
+engine.evaluate("console.warn('the recorder sees a warning')")
 out['pythonErrors'] = python_errors
 out['qmlMessages'] = qml_messages
 print('JSON ' + json.dumps(out))
@@ -472,6 +474,7 @@ ApplicationWindow {
 '''
 
 LOOP = 'Binding loop detected for property "_amountTaken"'
+SEEN = 'the recorder sees a warning'
 # BR-425 (track texts-batch-3): the line under the locked field (typed by hand from brief item 2)
 NOTE = ('The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay '
         'another amount, paste the invoice again.')
@@ -623,14 +626,14 @@ class TestRetryAmount(unittest.TestCase):
 
     def test_no_page_messages(self):
         """no QML message of level warning or above, from any file, over the whole run (the scene's load and the gaps
-        between jobs included) — except C4's one binding loop on `_amountTaken` (the allowed one, counted below)"""
-        loops = self._loops()
-        self.assertEqual([], [m for m in self.out['qmlMessages'] if m not in loops])
+        between jobs included), but the driver's own (below)"""
+        self.assertEqual([], [m for m in self.out['qmlMessages'] if m[2] != SEEN])
 
-    def test_whole_run_messages_see_the_c4_loop(self):
-        """the whole-run record holds exactly the one allowed message: C4's binding loop, a warning (the handler records
-        what C4 measures — the record is not blind)"""
-        self.assertEqual(['warning'], [m[0] for m in self._loops()])
+    def test_whole_run_messages_are_seen(self):
+        """the record is not blind: the warning the driver makes QML say after the last job is in it, as a warning, last;
+        C4's binding loop is not"""
+        self.assertEqual([], [m[0] for m in self._loops()])
+        self.assertEqual(['warning', SEEN], self.out['qmlMessages'][-1][::2])
 
     def test_c1_typed_smaller(self):
         """C1: after the failed 100 000 the field is locked and shows 100 000; the typing changes nothing; every check
@@ -671,7 +674,7 @@ class TestRetryAmount(unittest.TestCase):
 
     def test_c4_refused_before_the_payment(self):
         """C4: refused before INFLIGHT (the amount saved): the page has not noticed (QML only); the first keystroke locks
-        it, the field shows the saved 100 000, every check reads it, the retry sends it; one binding-loop warning"""
+        it, the field shows the saved 100 000, every check reads it, the retry sends it; no binding loop"""
         p = self.step('c4', 1)
         self.assertEqual(([], [100_000_000]), (p[2], p[3]))
         self.assertEqual((False, True), (p[4]['taken'], p[4]['fieldEnabled']))   # the stale precondition
@@ -680,8 +683,7 @@ class TestRetryAmount(unittest.TestCase):
         s = self.step('c4', 3)[1]
         self.assertEqual((100_000_000, 100_000_000), (s['amountMsat'], s['overrideMsat']))
         self.assertEqual([100_000_000], self.step('c4', 4)[2])
-        self.assertEqual(1, len(self.messages('c4')), self.messages('c4'))
-        self.assertIn(LOOP, self.messages('c4')[0])
+        self.assertEqual([], self.messages('c4'))
 
     def test_c4f_refused_then_the_fiat_field(self):
         """C4f: the same, the keystroke in the fiat field: locked, sats field 100 000, fiat field its fiat, unfocused"""

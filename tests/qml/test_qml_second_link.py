@@ -1,5 +1,6 @@
 """Platurum, track second-link (BR-822, plan v2 + check edits E1-E5): a second payment link while an invoice page, its payment
-window or its payment is there. This file: the scene of the track's cells and the cells C1-C10; the same link twice (C12) —
+window or its payment is there. This file: the scene of the track's cells and the cells C1-C10,
+C13-C15 (fix round 1); the same link twice (C12) —
 test_qml_second_link_same.py; the lifetime of a page's invoice object (C11) — test_qml_second_link_lifetime.py.
 
 Behaviour (offscreen Qt, one subprocess per story, Material style): the REAL WalletMainView, PaymentFlow, InvoicePage,
@@ -7,12 +8,12 @@ InvoicesPage, ConfirmTxDialog, OfferPayPage, LnurlPayPage, MessageDialog, Explai
 REAL QEPIResolver, QEInvoiceParser, QEInvoice, QETxFinalizer, QEWallet and a real testnet wallet with two coins of
 300 000 sat; links come through app.pendingIntent, «click», «type», «now», «row» are real mouse clicks and keys; «back»,
 «close» (a window), «unfold» and the steps of the lifetime cells call the scene. The window's page
-functions (loadPage ... _dropMadePages), its authentication (handleAuthRequired ...) and explainMoney are cut out of the
-shipped main.qml (linter in that part: nothing is asserted on the text).
+functions (loadPage ... _dropMadePages), its authentication (handleAuthRequired ...), its Back (onClosing, goBack) and
+explainMoney are cut out of the shipped main.qml (linter in that part: nothing is asserted on the text).
 Stand-ins: the four tabs; the network (records the tx, then the wallet hears of it — or refuses, or answers after 3 s, or
-mines it first); lnworker.pay_to_node (records, then paid / no path / paid after 3 s); «Can send» 1 000 000 sat and «there
+mines it first, or takes it and tells the wallet nothing); lnworker.pay_to_node (records, then paid / no path / paid after 3 s); «Can send» 1 000 000 sat and «there
 are channels» in the Lightning stories; the LNURL-pay request (made by hand, handed to the resolver's signal); fiat:
-one sat = 0.0001 EUR; the clock of invoices, moved 7 s on by every link, so two taps of one link never make one id.
+one sat = 0.0001 EUR, a quote comes when the story says so; the clock of invoices, moved 7 s on by every link, so two taps of one link never make one id.
 A = 50 000 sat, «coffee», label «beans»; B = 70 000 sat, «book», label «shelf»; lnA / lnB = Lightning invoices of the same
 amounts. Expected values: literals written by hand from the brief's acceptance and the plan's table.
 
@@ -116,6 +117,12 @@ ApplicationWindow {
     function shells() {
         return JSON.stringify(_invoices.filter(function(o) { try { return o.fromLink !== undefined } catch (e) { return false } }).length)
     }
+    function made() { return JSON.stringify(_invoices.length) }
+    // the cursor stands in the amount field of the page on top
+    function typing() {
+        var f = _find(mainStackView.currentItem, function(i) { return i.btcfield !== undefined })
+        return JSON.stringify(f !== null && f.btcfield.activeFocus)
+    }
     function bellOnTop() { mainStackView.currentItem.Component.destruction.connect(function() { Bell.ring() }) }
     // a folded section of the uppermost window opened by its heading (no real click: it may lie below the view)
     function unfold(name) { _find(_top(), function(i) { return i.headline === name }).clicked(); return '1' }
@@ -125,6 +132,10 @@ ApplicationWindow {
     Component { id: busyPage; Item { property string key; objectName: 'busy'; Component.onCompleted: app.view().openInvoice(key) } }
     function openWhileBusy(key) { mainStackView.push(busyPage, { key: key }, StackView.Immediate); return '1' }
     function view() { return mainStackView.get(0) }
+    // the window's own close request, as Android's back button comes (main.qml, onClosing -> goBack)
+    @@BACK@@
+    // the root replaced, as main.qml's replaceRoot does (another wallet): clear, then the new root
+    function newRoot() { mainStackView.clear(); return open() }
     function closeTop() { activeDialogs[activeDialogs.length - 1].doClose(); return '1' }
     function back() { mainStackView.pop(); return '1' }
     function _kids(item) {
@@ -181,7 +192,8 @@ ApplicationWindow {
 }
 '''.replace('@@STACK@@', _cut('    function loadPage(url) {', '    property alias stack: mainStackView')) \
    .replace('@@SHEET@@', _cut('    property var _explainSheet: null', '    property alias passwordDialog: _passwordDialog')) \
-   .replace('@@AUTH@@', _cut('    function handleAuthRequired(qtobject', '    function startSwap() {'))
+   .replace('@@AUTH@@', _cut('    function handleAuthRequired(qtobject', '    function startSwap() {')) \
+   .replace('@@BACK@@', _cut('    onClosing: (close) => {', '    function quitApp() {'))
 
 _DRIVER = r'''
 import asyncio, json, os, sys, time, traceback, types
@@ -287,6 +299,8 @@ class Network(QObject):
 class AppController(QObject):
     @pyqtSlot(result=float)
     def systemFontScale(self): return 1.0
+    @pyqtProperty(bool, constant=True)
+    def wantClose(self): return False
     @pyqtSlot(result=bool)
     def isAndroid(self): return False
     @pyqtSlot(result=bool)
@@ -357,11 +371,13 @@ class Net:
             await asyncio.sleep(3)
         if a.endswith('no'):
             raise TxBroadcastServerReturnedError('refused by the cell')
-        wallet.adb.receive_tx_callback(Transaction(tx.serialize()), tx_height=TX_HEIGHT_UNCONFIRMED)   # the server tells the wallet
+        if a != 'untold':   # else the server took it and has not told the wallet yet
+            wallet.adb.receive_tx_callback(Transaction(tx.serialize()), tx_height=TX_HEIGHT_UNCONFIRMED)
 wallet.network = Net()
+def synced():   # the methods, not the flag: a sync event queued while the wallet was loaded would write the flag again
+    wallet.is_up_to_date = wallet.adb.is_up_to_date = lambda: True
 if args.get('synced', True):
-    wallet._up_to_date = True
-    wallet.adb.is_up_to_date = lambda: True
+    synced()
 from electrum.invoices import BaseInvoice
 CLOCK = [0]   # every link comes 7 s later than the one before: two on-chain invoices of one URI have two ids
 BaseInvoice._get_cur_time = staticmethod(lambda: time.time() + CLOCK[0])
@@ -415,12 +431,15 @@ def typed(name, text):
 ADDR = {n: bitcoin.script_to_address(bytes.fromhex('0014' + b * 20)) for n, b in (('A', '22'), ('B', '33'))}
 b11 = {'A': bolt11(amount_msat=50_000_000), 'B': bolt11(amount_msat=70_000_000),
        'Afb': bolt11(amount_msat=50_000_000, fallback=ADDR['A']), 'Bfb': bolt11(amount_msat=70_000_000, fallback=ADDR['B']),
-       'A0': bolt11(amount_msat=None)}
+       'A0': bolt11(amount_msat=None), 'A0fb': bolt11(amount_msat=None, fallback=ADDR['A'])}
 LINKS = {'bad': 'bitcoin:nonsense', 'A': 'bitcoin:%s?amount=0.0005&message=coffee&label=beans' % ADDR['A'],
          'A0': 'bitcoin:%s?message=coffee' % ADDR['A'],
          'A40': 'bitcoin:%s?amount=0.0004&message=tea' % ADDR['A'], 'A60': 'bitcoin:%s?amount=0.0006&message=tea' % ADDR['A'],
+         'B30': 'bitcoin:%s?amount=0.0003&message=book&label=shelf' % ADDR['B'],
          'Abig': 'bitcoin:%s?amount=0.009&message=coffee' % ADDR['A'], 'B0': 'bitcoin:%s' % ADDR['B'],
          'B': 'bitcoin:%s?amount=0.0007&message=book&label=shelf' % ADDR['B']}
+# the time in the link: two taps of it make two invoices with ONE id
+LINKS['At'] = LINKS['A'] + '&time=%d&exp=86400' % int(time.time())
 LINKS.update({'ln' + n: 'lightning:' + t for n, t in b11.items()})
 def names(h):
     for n, t in b11.items():
@@ -440,6 +459,8 @@ def look():
     r['money'] = money()
     r['halves'] = sum(1 for a in ALIVE if a() is not None)
     r['shells'] = json.loads(w.shells())
+    r['typing'] = json.loads(w.typing())
+    r['made'] = [len(ALIVE), json.loads(w.made())]
     r['pay'] = json.loads(w.payState())
     # the ids of the on-chain invoices the pages hold (the wallet's id: outputs and the time the link was read)
     r['ids'] = [a()._effectiveInvoice.get_id() for a in ALIVE if a() is not None and a()._effectiveInvoice is not None]
@@ -528,6 +549,12 @@ try:
       elif op == 'deferred':   # what QML's destroy() has asked for is done
           from PyQt6.QtCore import QCoreApplication, QEvent
           QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value); settle(0.2); r = None
+      elif op == 'quote': keep[3].fx.quotesUpdated.emit(); settle(0.3); r = None   # a fiat quote comes
+      elif op == 'now back':   # a click, and the back button before the window has opened
+          p = json.loads(w.at(arg)); QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(round(p[0]), round(p[1]))); settle(0.03); r = json.loads(w.opening())
+          w.close(); settle(1.2)
+      elif op == 'synced': synced(); util.trigger_callback('wallet_updated', wallet); settle(0.5); r = None
+      elif op == 'new root': w.newRoot(); settle(0.8); r = None
       elif op == 'unfold': w.unfold(arg); settle(0.3); r = None
       elif op == 'settle': settle(arg); r = None
       out.append([step, r, look()])
@@ -704,14 +731,14 @@ class TestConfirmPayment(Stories):
                                   ('lnaddr', 'Home > Invoice > Lnurl', '-')):
             with self.subTest(link=link):
                 self.assertEqual(([WIN_A], pages, page, [], []), self.after(link, 2))
-                self.assertEqual(([SENT_A], pages, page, [STORED_A], [PAID_A]), self.after(link, 5))
-                self.assertEqual(([], pages, page, [STORED_A], [PAID_A]), self.after(link, 6))
+                paid = pages.replace('Invoice >', 'Invoice* >')   # the page that paid leaves when it is reached
+                self.assertEqual(([SENT_A], paid, page, [STORED_A], [PAID_A]), self.after(link, 5))
+                self.assertEqual(([], paid, page, [STORED_A], [PAID_A]), self.after(link, 6))
 
-    def test_c1_the_page_of_a_under_a_page_without_an_invoice(self):
+    def test_c1_the_paid_page_leaves_when_reached(self):
         for link in ('offer', 'lnaddr'):
             with self.subTest(link=link):
-                self.assertEqual(([], 'Home > Invoice', f'A | 50 000 sat | coffee | {WAITING} | Pay... off', [STORED_A],
-                                  [PAID_A]), self.after(link, 7))
+                self.assertEqual(([], 'Home', '-', [STORED_A], [PAID_A]), self.after(link, 7))
 
     def test_c1_an_unreadable_link(self):
         self.assertEqual(([WIN_A, 'Error: Unknown invoice'], 'Home > Invoice', PAGE_A, [], []), self.after('bad', 2))
@@ -824,7 +851,8 @@ class TestPayOnChainInstead(Stories):
                 self.assertEqual(([INSTEAD], pages, page, [], []), self.after(link, 2))
                 self.assertEqual((['A 50 000 sat 5.00 EUR explain-next Pay...'], pages, page, [], []), self.after(link, 3))
                 after = self.after(link, -1)
-                self.assertEqual(([], pages, page, [('lnAfb', 50_000, 'explain-next')]), after[:4])
+                paid = pages.replace('Invoice >', 'Invoice* >')
+                self.assertEqual(([], paid, page, [('lnAfb', 50_000, 'explain-next')]), after[:4])
                 # (the text of this transaction is BR-832's, not this track's)
                 self.assertEqual([('A', 50_000)], [p[:2] for p in after[4]])
 
@@ -898,9 +926,8 @@ class TestFromTheList(Stories):
         self.assertEqual(([], 'Home > List', '-', [STORED_A], []), self.after(name, 1))
         self.assertEqual((['A 50 000 sat 5.00 EUR coffee Pay...'], self.PAGES, PAGE_B, [STORED_A], []), self.after(name, 4))
         paid = ('A', 50_000, 'coffee')
-        self.assertEqual(([], self.PAGES, PAGE_B, [STORED_A], [paid]), self.after(name, 8))
-        self.assertEqual(([], 'Home > List > Invoice', f'A | 50 000 sat | coffee | {WAITING} | Pay... off', [STORED_A],
-                          [paid]), self.after(name, 9))
+        self.assertEqual(([], 'Home > List > Invoice* > Invoice', PAGE_B, [STORED_A], [paid]), self.after(name, 8))
+        self.assertEqual(([], 'Home > List', '-', [STORED_A], [paid]), self.after(name, 9))
 
     def test_c7_lightning(self):
         name = 'lightning'
@@ -930,7 +957,14 @@ class TestNoWindow(Stories):
         'lnaddr': dict(LN, steps=[['link', 'A'], ['link', 'lnaddr'], ['back']]),
         'typed': dict(steps=[['link', 'A0'], ['type', 'amount', '50000'], ['link', 'A0']]),
         'superseded': onchain(['link', 'B'], ['close'], ['back']),
+        'co-signer, window closed': onchain(['close'], ['link', 'B'], wallet='multi'),
+        'co-signer, No': onchain(['click', 'Finalize...'], ['click', 'No'], ['link', 'B'], wallet='multi'),
     }
+
+    def test_c8_a_closed_window_holds_the_page_no_longer(self):
+        # (the window of a wallet that does not send by itself is closed, not destroyed)
+        self.assertEqual(([], 'Home > Invoice', PAGE_B, [], []), self.after('co-signer, window closed', 3))
+        self.assertEqual(([], 'Home > Invoice', PAGE_B, [STORED_A], []), self.after('co-signer, No', 4))
 
     def test_c8_the_page_of_b_takes_the_place(self):
         self.assertEqual(([], 'Home > Invoice', PAGE_B, [], []), self.after('B', 1))
@@ -976,10 +1010,23 @@ class TestWhileTheWindowOpens(Stories):
     STORIES = {
         'confirm': dict(steps=[['link', 'A'], ['now', 'Pay...', 'B'], *SEND, ['click', 'Close']]),
         'instead': dict(steps=[['link', 'lnAfb'], ['now', 'Pay...', 'B'], ['click', 'Yes'], *SEND, ['click', 'Close']]),
+        'confirm, back': dict(steps=[['link', 'A'], ['now back', 'Pay...']]),
+        'instead, back': dict(steps=[['link', 'lnAfb'], ['now back', 'Pay...']]),
+        'co-signer, back': dict(wallet='multi', steps=[['link', 'A'], ['now back', 'Pay...']]),
+        'new root': onchain(['link', 'B'], ['new root']),
     }
 
+    def test_c10_back_takes_the_window_with_the_page(self):
+        for name in ('confirm, back', 'instead, back', 'co-signer, back'):
+            with self.subTest(name):
+                self.assertEqual([True, 0], self.answer(name, 1))   # the premise
+                self.assertEqual(([], 'Home', '-', [], []), self.after(name, 1))
+
+    def test_c10_a_new_root_takes_the_window_with_a_covered_page(self):
+        self.assertEqual(([], 'Home', '-', [], []), self.after('new root', 3))
+
     def test_c10_the_premise(self):
-        for name in self.STORIES:
+        for name in ('confirm', 'instead'):
             with self.subTest(name):
                 self.assertEqual([True, 0], self.answer(name, 1))   # a window's shade is there, no active dialog yet
 
@@ -992,6 +1039,152 @@ class TestWhileTheWindowOpens(Stories):
         after = self.after('instead', -1)
         self.assertEqual(([], A_UNDER_B, PAGE_B, [('lnAfb', 50_000, 'explain-next')]), after[:4])
         self.assertEqual([('A', 50_000)], [p[:2] for p in after[4]])
+
+
+
+UNDER = (('offer', 'Offer'), ('lnaddr', 'Lnurl'))
+STORED_LN_AFB = ('lnAfb', 50_000, 'explain-next')
+
+
+class TestThePagePaidFromIsReachedAgain(Stories):
+    """C13 (fix round 1, items 1, 2): A paid from its window under a page without an invoice, then «back»: the page that
+    paid leaves, whatever the wallet knows; one that did not pay stays whole; another page of a Lightning invoice paid
+    on-chain follows the wallet"""
+    STORIES = {
+        'A, lnaddr, A': dict(steps=[['link', 'lnAfb'], ['link', 'lnaddr'], ['link', 'lnAfb'], ['click', 'Pay...'],
+                                    ['click', 'Yes'], *SEND, ['click', 'Close'], ['back']]),
+        'A, lnaddr, A, syncing': dict(synced=False, steps=[
+            ['link', 'lnAfb'], ['link', 'lnaddr'], ['link', 'lnAfb'], ['click', 'Pay...'], ['click', 'Yes'], *SEND,
+            ['click', 'Close'], ['back'], ['synced']]),
+        'co-signer': cosigner(['link', 'lnaddr'], ['click', 'Yes'], *SAVE, ['close'], ['back'], first='lnAfb'),
+        'watch-only': watchonly(['link', 'lnaddr'], ['click', 'Yes'], *SAVE_WATCH, ['close'], ['back'], first='lnAfb'),
+    }
+    for _link, _page in UNDER:
+        STORIES['instead, ' + _link] = onchain(['link', _link], ['click', 'Yes'], *SEND, ['click', 'Close'], ['back'],
+                                               first='lnAfb')
+        STORIES['untold, ' + _link] = onchain(['link', _link], *SEND, ['click', 'Close'], ['back'], broadcast=['untold'], **LN)
+        STORIES['closed, ' + _link] = onchain(['link', _link], ['close'], ['back'], **LN)
+        STORIES['No, ' + _link] = onchain(['link', _link], ['click', 'Pay...'], ['click', 'No'], ['close'], ['back'], **LN)
+        STORIES['refused, ' + _link] = onchain(['link', _link], ['click', 'Pay...'], ['click', 'Yes'], ['click', 'Ok'],
+                                               ['close'], ['back'], broadcast=['no'], **LN)
+
+    def test_c13_a_lightning_invoice_paid_on_chain(self):
+        for link, _page in UNDER:
+            with self.subTest(link=link):
+                after = self.after('instead, ' + link, -1)
+                self.assertEqual(([], 'Home', '-', [STORED_LN_AFB]), after[:4])
+                self.assertEqual([('A', 50_000)], [p[:2] for p in after[4]])
+
+    def test_c13_a_wallet_that_does_not_send(self):
+        for name in ('co-signer', 'watch-only'):
+            with self.subTest(name):
+                self.assertEqual(([], 'Home', '-', [STORED_LN_AFB], []), self.after(name, -1))
+
+    def test_c13_the_wallet_was_not_told_yet(self):
+        for link, _page in UNDER:
+            with self.subTest(link=link):
+                self.assertEqual(([], 'Home', '-', [STORED_A]), self.after('untold, ' + link, -1)[:4])
+
+    def test_c13_the_first_page_of_a_paid_from_the_second(self):
+        # (while the wallet synchronizes nothing tells its balance: the page follows once that has ended)
+        for name in ('A, lnaddr, A', 'A, lnaddr, A, syncing'):
+            with self.subTest(name):
+                after = self.after(name, -1)
+                self.assertEqual(([], 'Home > Invoice', f'- | 50 000 sat | - | {WAITING} | Pay... off', [STORED_LN_AFB]),
+                                 after[:4])
+                self.assertEqual([('A', 50_000)], [p[:2] for p in after[4]])
+
+    def test_c13_a_page_that_did_not_pay_stays_whole(self):
+        for link, _page in UNDER:
+            for name, stored, sent in (('closed, ', [], []), ('No, ', [STORED_A], []), ('refused, ', [STORED_A], [PAID_A])):
+                with self.subTest(name + link):
+                    self.assertEqual(([], 'Home > Invoice', PAGE_A, stored, sent), self.after(name + link, -1))
+
+
+def typed(*steps, first='A0', **kw):
+    """an invoice without an amount, 50 000 typed, the window open (steps 0-2), then the steps"""
+    return dict(kw, steps=[['link', first], ['type', 'amount', '50000'], ['click', 'Pay...'], *steps])
+
+
+LABEL = ['type', 'invoiceLabelField', '7305']
+
+
+class TestTheTypedAmountIsThePagesOwn(Stories):
+    """C14 (fix round 1, item 3): an amount typed on A's page while another page's field parses its own — the fiat quote
+    makes A's field hold a fresh amount again, which that parse deletes (Config.unitsToSats)"""
+    STORIES = {
+        'quote, B': typed(['quote'], ['link', 'B'], *SEND, ['click', 'Close']),
+        'B, quote': typed(['link', 'B'], ['quote'], *SEND, ['click', 'Close']),
+        'co-signer': typed(['quote'], ['link', 'B'], *SAVE, wallet='multi'),
+        'instead': typed(['quote'], ['link', 'B'], ['click', 'Yes'], *SEND, ['click', 'Close'], first='lnA0fb'),
+        'offer, back': dict(LN, steps=[['link', 'A0'], ['type', 'amount', '50000'], LABEL, ['link', 'offer'], ['back']]),
+        'lnaddr, back': dict(LN, steps=[['link', 'A0'], ['type', 'amount', '50000'], LABEL, ['link', 'lnaddr'], ['back']]),
+        'from the list, B, back': dict(steps=[['link', 'A0'], ['click', 'Save'], ['row'], ['type', 'amount', '50000'], LABEL,
+                                              ['link', 'B'], ['back']]),
+        'paid under an offer': typed(['quote'], ['link', 'offer'], *SEND, ['click', 'Close'], ['back'], **LN),
+    }
+    WHOLE = 'A | [50\u00a0000] | coffee | Unpaid | Pay... ON'
+
+    def test_c14_what_is_stored_and_sent(self):
+        for name in ('quote, B', 'B, quote'):
+            with self.subTest(name):
+                self.assertEqual((['A 50 000 sat 5.00 EUR coffee Pay...'], A_UNDER_B, PAGE_B, [], []), self.after(name, 4))
+                self.assertEqual(([], A_UNDER_B, PAGE_B, [STORED_A], [('A', 50_000, 'coffee')]), self.after(name, -1))
+
+    def test_c14_a_co_signer(self):
+        self.assertEqual(([SHARE], A_UNDER_B, PAGE_B, [STORED_A], []), self.after('co-signer', -1))
+
+    def test_c14_pay_on_chain_instead(self):
+        self.assertEqual((['A 50 000 sat 5.00 EUR explain-next Pay...'], A_UNDER_B, PAGE_B, [], []), self.after('instead', 5))
+        after = self.after('instead', -1)
+        self.assertEqual(([], A_UNDER_B, PAGE_B, [('lnA0fb', 50_000, 'explain-next')]), after[:4])
+        self.assertEqual([('A', 50_000)], [p[:2] for p in after[4]])
+
+    def test_c14_back_to_the_page_the_amount_is_there(self):
+        for name in ('offer, back', 'lnaddr, back'):
+            with self.subTest(name):
+                self.assertEqual(([], 'Home > Invoice', self.WHOLE, [], []), self.after(name, -1))
+        self.assertEqual(([], 'Home > List > Invoice', self.WHOLE), self.after('from the list, B, back', -1)[:3])
+
+    def test_c14_paid_it_is_not_offered_again(self):
+        self.assertEqual(([], 'Home', '-', [STORED_A], [('A', 50_000, 'coffee')]), self.after('paid under an offer', -1))
+
+
+
+def left_typing(first, amount, link, *steps, **kw):
+    """an amount typed on the page of X, the cursor still in its field, no window; then the link of Y"""
+    return dict(kw, steps=[['link', first], ['type', 'amount', amount], ['link', link], *steps])
+
+
+class TestTheAmountTypedForXIsNotOfferedForY(Stories):
+    """C15 (fix round 1, item 8; seen on the released 1.4.13): no window open, the page of X (no amount) leaves for the page
+    of Y with the cursor in its field: Y is asked for, drawn and paid with its own amount, X is stored nowhere"""
+    STORIES = {
+        'less': left_typing('A0', '7000', 'B30', ['click', 'Pay...'], *SEND, ['click', 'Close']),
+        'more': left_typing('A0', '500000', 'B30', ['click', 'Pay...'], *SEND, ['click', 'Close']),
+        'X is Lightning': left_typing('lnA0', '7000', 'B30', ['click', 'Pay...'], *SEND, ['click', 'Close'], **LN),
+        'Y without an amount': left_typing('A0', '7000', 'B0'),
+    }
+
+    def test_c15_the_premise(self):
+        for name, amount in (('less', '7000'), ('more', '500000'), ('X is Lightning', '7000'),
+                             ('Y without an amount', '7000')):
+            with self.subTest(name):
+                self.assertEqual(f'[{amount}]', self.after(name, 1)[2].split(' | ')[1])
+                self.assertIs(True, self.out[name]['out'][1][2]['typing'])
+
+    def test_c15_y_has_its_own_amount(self):
+        page = 'B | 30 000 sat | book | Unpaid | Pay... ON'
+        for name in ('less', 'more', 'X is Lightning'):
+            with self.subTest(name):
+                self.assertEqual(([], 'Home > Invoice', page, [], []), self.after(name, 2))
+                self.assertEqual((['B 30 000 sat 3.00 EUR [shelf] Pay...'], 'Home > Invoice', page, [], []),
+                                 self.after(name, 3))
+                self.assertEqual(([], 'Home', '-', [('B', 30_000, 'book')], [('B', 30_000, 'shelf')]), self.after(name, -1))
+
+    def test_c15_y_without_an_amount_asks_for_it(self):
+        self.assertEqual(([], 'Home > Invoice', 'B | [] | - | Enter the amount you want to send | Pay... off', [], []),
+                         self.after('Y without an amount', 2))
 
 
 if __name__ == '__main__':

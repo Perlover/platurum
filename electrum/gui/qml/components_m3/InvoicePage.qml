@@ -172,25 +172,29 @@ M3Page {
     // LN_EXPIRY_NEVER of invoices.py (100 years)
     readonly property real _lnExpiryNever: 100 * 365 * 24 * 60 * 60
 
-    // takes only this page off the stack, and only when it is on top
+    // takes only this page off the stack: at once when it is on top; under another page it leaves when it is reached again
+    // (BR-822, fix round 1: its payment was sent or saved — it never offers its invoice once more, also while the server
+    // has not told the wallet of the transaction yet)
     function close() {
         if (app.stack.currentItem === root)
             app.stack.pop()
         else
-            console.log('M3: InvoicePage.close(): the page is not on top, left on the stack')
+            root.superseded = true
     }
 
     // A payment started from this page may still report to it: a dialog is open over the page (confirmation,
     // "Pay on-chain instead?", authentication; `paymentWindow`: also while it is still opening), its transaction is
     // being broadcast, or a Lightning payment is in flight. PaymentFlow then does not replace this page by a link to
-    // another invoice (it pushes the new page and sets `superseded`).
+    // another invoice (it pushes the new page and sets `superseded`). Accepted (review B-3): a page that is only «in
+    // progress», with no window open, is covered too, so the way back from the new page shows it empty for a moment.
     function paymentUnderway() {
         return (paymentWindow !== null && paymentWindow.visible)
             || app.activeDialogs.length > 0 || broadcastTxid !== '' || _inProgress
     }
 
     // set by PaymentFlow when the page of a later link was pushed over this one, whose payment is under way: that page
-    // took its place, so this one shows nothing and leaves the stack when the user comes back to it
+    // took its place; and by close() when the page was paid under another page. It shows nothing and leaves the stack when
+    // the user comes back to it
     property bool superseded: false
     StackView.onActivated: {
         if (superseded)
@@ -201,6 +205,14 @@ M3Page {
     StackView.onDeactivating: {
         if (app._explainSheet && app._explainSheet.invoice === root.invoice)
             app._explainSheet.closeNow()
+    }
+    // Platurum (BR-822, fix round 1): the page left the stack — Back while its payment window is still opening (it is not in
+    // app.activeDialogs yet, so main.qml's goBack takes the page), or a new root: the window goes with it as long as nothing
+    // was sent. The invoice goes with the page, and the window would pay what nobody stores. `broadcastTxid` is set as the
+    // sending starts: that window stays and tells the outcome
+    StackView.onRemoved: {
+        if (paymentWindow && paymentWindow.visible && broadcastTxid === '')
+            paymentWindow.doClose()
     }
 
     // Platurum (BR-193, design lnurl-success v2 §4, plan D8): when the invoice becomes paid while this page is shown, the
@@ -485,7 +497,9 @@ M3Page {
                             readOnly: amountMax.checked
                             msatPrecision: root._isLightning
                             onTextAsSatsChanged: {
-                                if (!amountMax.checked && root._isOwnInvoice())
+                                // an amount another field's parse deleted comes as null (BR-822: the page of a later
+                                // link parses while this one lives on): it is no 0 typed here
+                                if (textAsSats && !amountMax.checked && root._isOwnInvoice())
                                     invoice.amountOverride.copyFrom(textAsSats)
                             }
                             belowShown: root._limitShown
@@ -1004,7 +1018,7 @@ M3Page {
     }
 
     // Platurum (BR-164, design 4.5; BR-287): the page calls the re-check on EVERY balanceChanged, and
-    // QEInvoice.recheckOnBalance decides: while it shows the refusal, for an on-chain invoice, and for an unpaid
+    // QEInvoice.recheckOnBalance decides: while it shows the refusal, for an on-chain invoice, and for a
     // Lightning invoice it can pay (the routing fee setting lowers «Can send» without a channel event); a «Payment
     // failed: ...» line stays; then the page's «Can send» is read anew. Never call it only while refused or on-chain:
     // a payable page would stay payable until «Pay».

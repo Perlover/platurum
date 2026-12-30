@@ -437,6 +437,10 @@ Item {
         dialog.open()
     }
 
+    // Platurum (BR-847): `page` starts to send its payment to `address` (each press of «Pay...» in its window), `finalizer`
+    // tells what becomes of it: another page with an amount typed for that address follows it (InvoicePage)
+    signal paymentStarted(var page, string address, var finalizer)
+
     function payOnchain(invoicedialog, invoice) {
         // Platurum (BR-665, track send-outcome plan v2 D5 + check v1 N12): a wallet that signs and broadcasts by itself
         // (2FA included) gets the window that shows the outcome; known before the window is made
@@ -488,6 +492,7 @@ Item {
             // store txid in invoicedialog: its paymentUnderway() while the payment is under way (no more than that: empty
             // when the txid is known only after signing, still set after «No» — what was sent is the finalizer's sendState)
             invoicedialog.broadcastTxid = dialog.finalizer.finalizedTxid
+            paymentStarted(invoicedialog, invoice.address, dialog.finalizer)
             dialog.finalizer.signAndSend()
         })
         // BR-665 (D5, check v1 N3, check-2 N6): the payment's page leaves when the tx was broadcast (under the window,

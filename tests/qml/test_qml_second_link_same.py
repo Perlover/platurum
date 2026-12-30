@@ -6,9 +6,12 @@ Behaviour: the scene and the stand-ins of test_qml_second_link.py (its docstring
 link moves the clock of the invoices, so the two invoices of one on-chain link have two ids; a link that carries its time
 gives one id to both (both asserted). Expected values:
 literals by hand from the plan's table; the row of a transaction the wallet has not heard of yet is BR-831, not here.
+The second class (BR-847): the same link without an amount, the amount typed on each of its pages.
 """
+from electrum.invoices import PR_PAID, PR_UNPAID
+
 from .test_qml_second_link import (Stories, onchain, cosigner, watchonly, SEND, SAVE, SAVE_WATCH, LN, BROADCASTING, WAITING,
-                                   WIN_A, SENT_A, PAGE_A, PAGE_B, STORED_A, STORED_LN_A, PAID_A, PAID_LN_A, SHARE,
+                                   WIN_A, SENT_A, PAGE_A, PAGE_B, STORED_A, STORED_B, STORED_LN_A, PAID_A, PAID_LN_A, SHARE,
                                    A_UNDER_B)
 
 TWO = A_UNDER_B                                  # the page of A, superseded, and the page of the same link over it
@@ -131,3 +134,218 @@ class TestTheSameLink(Stories):
                                   [PAID_LN_A]), self.after(name, n))
                 self.assertEqual(([], pages, '- | 50 000 sat | - | This invoice was already paid | Done ON', [STORED_LN_A],
                                   [PAID_LN_A]), self.after(name, n + 1))
+
+
+# --- BR-847 ---
+LOWER = (['link', 'A0'], ['type', 'amount', '700'], ['about'])                      # steps 0-2: a page of A, 700, «About» over it
+UPPER = (['link', 'A0'], ['type', 'amount', '700'], ['click', 'Pay...'])            # steps 3-5: A again, 700, its window
+BACK_WHILE_SENDING = (['click', 'Pay...'], ['click', 'Yes'], ['close'], ['back'], ['back'])   # steps 6-10
+ANSWERED = ['settle', 8]                                                            # («holdlong»: 8 s from «Yes»)
+BARE = 'A | [700] | coffee | Unpaid | Pay... ON'
+BARE_BROADCASTING = f'A | [700] | coffee | {BROADCASTING} | Pay... off'
+A700 = ('A', 700, 'coffee')
+LN700 = ('lnA0fb', 700, 'explain-next')
+
+
+def bare(*steps, lower=LOWER, upper=UPPER, **kw):
+    return dict(kw, steps=[*lower, *upper, *steps])
+
+
+def typed(amount):
+    return (['link', 'A0'], ['type', 'amount', amount])
+
+
+def ln_typed(link, then):
+    return (['link', link], ['type', 'amount', '700'], then)
+
+
+def instead(*steps, **kw):
+    """the same with a Lightning invoice without an amount, paid on-chain from the upper page"""
+    return bare(['click', 'Yes'], *steps, lower=ln_typed('lnA0fb', ['about']), upper=ln_typed('lnA0fb', ['click', 'Pay...']), **kw)
+
+
+class TestTheSameLinkWithoutAnAmount(Stories):
+    """BR-847. The amount typed on the lower page is offered no more once the upper one has sent its payment to the same
+    address (it leaves when it is reached), is off while that payment is being sent, and is there again after a refusal.
+    Nothing else touches a page with a typed amount: no older payment or invoice of the address, no payment made before it
+    was opened. (Payments are compared by whom and how much: the wallet's text of a transaction joins the messages of all
+    the invoices of its address.)"""
+    PAID = (*SEND, ['click', 'Close'], ['back'])   # steps 6-10
+    STORIES = {
+        # sent
+        'sent': bare(*PAID),
+        'sent, the server silent': bare(*PAID, broadcast=['untold']),
+        'sent, p2pkh': bare(*PAID, wallet='legacy'),
+        'less below': bare(*PAID, lower=(*typed('500'), ['about'])),
+        'more below': bare(*PAID, lower=(*typed('900'), ['about'])),
+        'Max below': bare(*PAID, lower=(['link', 'A0'], ['click', 'Max'], ['settle', 1], ['about'])),
+        'Max paid': bare(*PAID, upper=(['link', 'A0'], ['click', 'Max'], ['settle', 1], ['click', 'Pay...'])),
+        'an amount in the second link': bare(*PAID, upper=(['link', 'A'], ['click', 'Pay...'])),
+        'No, then sent from the second': bare(*PAID, lower=(*typed('900'), ['click', 'Pay...'], ['click', 'Pay...'],
+                                                            ['click', 'No'], ['close'], ['about'])),
+        'saved without an amount': dict(steps=[['link', 'A0'], ['click', 'Save'], ['row'], ['type', 'amount', '700'], *UPPER,
+                                               *SEND, ['click', 'Close']]),
+        'two at once': bare(['click', 'Pay...'], ['click', 'Yes'], ['close'], *typed('900'), ['click', 'Pay...'],
+                            ['click', 'Pay...'], ['click', 'Yes'], ['click', 'Ok'], ['close'], ANSWERED, ['back'], ['back'],
+                            broadcast=['holdlong', 'no']),
+        # being sent, refused
+        'while sending, sent': bare(*BACK_WHILE_SENDING, ANSWERED, broadcast=['holdlong']),
+        'while sending, refused': bare(*BACK_WHILE_SENDING, ANSWERED, ['click', 'Ok'], ['click', 'Pay...'], *SEND,
+                                       ['click', 'Close'], broadcast=['holdlongno']),
+        'refused': bare(['click', 'Pay...'], ['click', 'Yes'], ['click', 'Ok'], ['close'], ['back'], ['back'], broadcast=['no']),
+        'No': bare(['click', 'Pay...'], ['click', 'No'], ['close'], ['back'], ['back']),
+        'left before the answer': bare(*BACK_WHILE_SENDING, ['back'], ANSWERED, broadcast=['holdlong']),
+        # a new payment, and what must not matter
+        'again': bare(*PAID, *typed('700'), ['click', 'Pay...'], *SEND, ['click', 'Close']),
+        'again while sending': bare(['click', 'Pay...'], ['click', 'Yes'], ['close'], *typed('700'), ANSWERED,
+                                    broadcast=['holdlong']),
+        'older ones': dict(steps=[*UPPER, *SEND, ['click', 'Close'], *typed('900'), ['click', 'Save'], ['back'], *LOWER, ['back'],
+                                  ['mined'], ['click', 'Pay...'], *SEND, ['click', 'Close']]),
+        'another address': bare(*PAID, upper=(['link', 'B'], ['click', 'Pay...'])),
+        'nothing typed below': bare(*PAID, lower=(['link', 'A0'], ['about'])),
+        'an amount in the first link': bare(*PAID, lower=(['link', 'A'], ['about']), upper=(*typed('50000'), ['click', 'Pay...'])),
+        # a wallet that does not send by itself
+        'co-signer': bare(*SAVE, ['close'], ['back'], wallet='multi'),
+        'watch-only': bare(*SAVE_WATCH, ['close'], ['back'], wallet='watch'),
+        'co-signer, again': bare(*SAVE, ['close'], ['back'], *typed('700'), ['click', 'Pay...'], *SAVE, wallet='multi'),
+        'co-signer, another address': bare(*SAVE, ['close'], ['back'], upper=(['link', 'B'], ['click', 'Pay...']), wallet='multi'),
+        # Lightning without an amount: paid by Lightning; then its fallback address is paid on-chain from another link
+        'lnA0': bare(['click', 'Yes'], ['settle', 0.6], ['back'], ['back'], lower=ln_typed('lnA0', ['about']),
+                     upper=ln_typed('lnA0', ['click', 'Pay...']), **LN),
+        'lnA0fb paid, its address': dict(LN, steps=[*ln_typed('lnA0fb', ['click', 'Pay...']), ['click', 'Yes'], ['settle', 0.6],
+                                                    ['about'], *UPPER, *SEND, ['click', 'Close'], ['back']]),
+        # ... and paid on-chain through its fallback address: «Pay on-chain instead?» is step 6
+        'instead, sent': instead(*PAID),
+        'instead, sent, the server silent': instead(*PAID, broadcast=['untold']),
+        'instead, while sending': instead(*BACK_WHILE_SENDING, ANSWERED, broadcast=['holdlong']),
+        'instead, while sending, refused': instead(*BACK_WHILE_SENDING, ANSWERED, ['click', 'Ok'], broadcast=['holdlongno']),
+        'instead, co-signer': instead(*SAVE, ['close'], ['back'], wallet='multi'),
+    }
+
+    LEFT = ([], 'Home', '-')
+    WHOLE = ([], 'Home > Invoice')
+    P700 = [A700]
+    TO_A = ('A', 700)
+
+    def paid(self, name, n=-1):
+        return [p[:2] for p in self.after(name, n)[4]]
+
+    # --- sent from the upper page ---
+    def test_sent_the_lower_page_leaves_when_reached(self):
+        # the steps of the defect; the same when the server has told the wallet nothing yet, and without a txid before signing
+        for name in ('sent', 'sent, the server silent', 'sent, p2pkh'):
+            with self.subTest(name):
+                self.assertEqual((*self.LEFT, self.P700), self.after(name, -1)[:4])
+                self.assertEqual(([], 'Home > Invoice* > About', '-', self.P700), self.after(name, -2)[:4])
+                self.assertEqual([self.TO_A], self.paid(name))
+
+    def test_sent_whatever_amount_either_page_holds(self):
+        for name in ('less below', 'more below', 'Max below', 'Max paid', 'an amount in the second link'):
+            with self.subTest(name):
+                self.assertEqual(self.LEFT, self.after(name, -1)[:3])
+                self.assertEqual(1, len(self.after(name, -1)[4]))
+
+    def test_sent_the_lower_page_was_saved(self):
+        # its own payment was refused by the person at the question, which saved the invoice; or «Save» with an empty field:
+        # the page opened from the list lies directly under the upper one
+        self.assertEqual((*self.LEFT, [('A', 900, 'coffee'), A700]), self.after('No, then sent from the second', -1)[:4])
+        self.assertEqual(([], 'Home > List', '-', [('A', 0, 'coffee'), A700]), self.after('saved without an amount', -1)[:4])
+
+    def test_two_payments_at_once_the_first_is_sent_the_second_refused(self):
+        name = 'two at once'
+        self.assertEqual(('Home > Invoice* > About > Invoice* > Invoice', 'A | [900] | coffee | Unpaid | Pay... ON'),
+                         self.after(name, -3)[1:3])
+        self.assertEqual(self.LEFT, self.after(name, -1)[:3])
+
+    # --- while it is being sent; refused ---
+    def test_while_sending_the_lower_page_is_off(self):
+        for name in ('while sending, sent', 'while sending, refused'):
+            with self.subTest(name):
+                self.assertEqual((*self.WHOLE, BARE_BROADCASTING, self.P700), self.after(name, 10)[:4])
+                self.assertEqual([self.TO_A], self.paid(name, 10))
+
+    def test_while_sending_then_sent_it_leaves(self):
+        self.assertEqual((*self.LEFT, self.P700, self.P700), self.after('while sending, sent', 11))
+
+    def test_while_sending_then_refused_it_is_paid_from(self):
+        name = 'while sending, refused'
+        self.assertEqual((*self.WHOLE, BARE), self.after(name, 12)[:3])
+        self.assertEqual((self.LEFT, [self.TO_A, self.TO_A]), (self.after(name, -1)[:3], self.paid(name)))
+
+    def test_nothing_was_sent_the_lower_page_is_whole(self):
+        for name in ('refused', 'No'):
+            with self.subTest(name):
+                self.assertEqual((*self.WHOLE, BARE), self.after(name, -1)[:3])
+
+    def test_the_lower_page_is_gone_before_the_answer(self):
+        name = 'left before the answer'
+        self.assertEqual((*self.LEFT, self.P700, self.P700), self.after(name, -1))
+        self.assertEqual([], [x for x in self.out[name]['said'] if 'Error' in x and ('Invoice' in x or 'PaymentFlow' in x)])
+
+    # --- a new payment, and what must not matter ---
+    def test_the_same_link_after_the_payment_is_a_new_payment(self):
+        self.assertEqual(['A', '[]', 'coffee'], self.after('again', 11)[2].split(' | ')[:3])
+        self.assertEqual(['A', '[700]', 'Pay... ON'], self.page('again', 12))
+        self.assertEqual((*self.LEFT, [A700, A700]), self.after('again', -1)[:4])
+        self.assertEqual([self.TO_A, self.TO_A], self.paid('again'))
+
+    def test_the_same_link_while_the_closed_window_still_sends(self):
+        # (a page opened after the press is not the one that lay there: as in 1.4.13 it can be paid, before and after)
+        name = 'again while sending'
+        for n in (10, 11):
+            self.assertEqual(['A', '[700]', 'Pay... ON'], self.page(name, n))
+
+    def test_older_payments_and_invoices_of_the_address(self):
+        # one paid before, one saved and not paid; the older payment is mined while the person stands on the page
+        name = 'older ones'
+        self.assertEqual([PR_PAID, PR_UNPAID], self.answer(name, 15))   # the premise: the stored 700 and 900, after the block
+        for n in (14, 15):
+            self.assertEqual(self.WHOLE, self.after(name, n)[:2])
+            self.assertEqual(['A', '[700]', 'Pay... ON'], self.page(name, n))
+        self.assertEqual((*self.LEFT, [A700, ('A', 900, 'coffee'), A700]), self.after(name, -1)[:4])
+        self.assertEqual([self.TO_A, self.TO_A], self.paid(name))
+
+    def test_a_payment_to_another_address(self):
+        self.assertEqual((*self.WHOLE, BARE, [STORED_B], [('B', 70_000, 'shelf')]), self.after('another address', -1))
+        self.assertEqual((*self.WHOLE, BARE, [STORED_B], []), self.after('co-signer, another address', -1))
+
+    def test_nothing_typed_below_it_asks_for_its_own(self):
+        self.assertEqual((*self.WHOLE, 'A | [] | coffee | Enter the amount you want to send | Pay... off'),
+                         self.after('nothing typed below', -1)[:3])
+
+    def test_an_amount_in_the_first_link_follows_the_wallet(self):
+        self.assertEqual((*self.WHOLE, A_WAITING), self.after('an amount in the first link', -1)[:3])
+
+    def page(self, name, n):
+        """the page on top without its line of the status (the address's own history may be named there)"""
+        who, amount, *_, pay = self.after(name, n)[2].split(' | ')
+        return [who, amount, pay]
+
+    # --- a wallet that does not send by itself; Lightning without an amount ---
+    def test_a_wallet_that_does_not_send(self):
+        for name in ('co-signer', 'watch-only'):
+            with self.subTest(name):
+                self.assertEqual((*self.LEFT, self.P700, []), self.after(name, -1))
+
+    def test_a_wallet_that_does_not_send_a_new_payment(self):
+        self.assertEqual(([SHARE], 'Home', '-', [A700, A700], []), self.after('co-signer, again', -1))
+
+    def test_lightning_paid_on_chain_instead(self):
+        for name in ('instead, sent', 'instead, sent, the server silent'):
+            with self.subTest(name):
+                self.assertEqual((*self.LEFT, [LN700]), self.after(name, -1)[:4])
+                self.assertEqual([self.TO_A], self.paid(name))
+        self.assertEqual((*self.LEFT, [LN700], []), self.after('instead, co-signer', -1))
+
+    def test_lightning_paid_on_chain_instead_while_sending(self):
+        for name in ('instead, while sending', 'instead, while sending, refused'):
+            with self.subTest(name):
+                self.assertEqual((*self.WHOLE, f'- | [700] | - | {BROADCASTING} | Pay... off'), self.after(name, 11)[:3])
+        self.assertEqual(self.LEFT, self.after('instead, while sending', 12)[:3])
+        self.assertEqual(self.WHOLE, self.after('instead, while sending, refused', 13)[:2])
+        self.assertEqual(['-', '[700]', 'Pay... ON'], self.page('instead, while sending, refused', 13))
+
+    def test_lightning_paid_by_lightning_its_page_says_so(self):
+        paid = (*self.WHOLE, '- | [700] | - | This invoice was already paid | Done ON')
+        self.assertEqual((*paid, [('lnA0', 700, 'explain-next')], [('lnA0', 700_000)]), self.after('lnA0', -1))
+        self.assertEqual((*self.WHOLE, '- | [700] | - | Paid! | Done ON'), self.after('lnA0fb paid, its address', -1)[:3])

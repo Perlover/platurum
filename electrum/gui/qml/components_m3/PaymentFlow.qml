@@ -485,12 +485,14 @@ Item {
             if (invoice.canSave)
                 if (!invoice.saveInvoice())
                     return
-            // store txid in invoicedialog: its paymentUnderway() while the payment is under way
+            // store txid in invoicedialog: its paymentUnderway() while the payment is under way (no more than that: empty
+            // when the txid is known only after signing, still set after «No» — what was sent is the finalizer's sendState)
             invoicedialog.broadcastTxid = dialog.finalizer.finalizedTxid
             dialog.finalizer.signAndSend()
         })
         // BR-665 (D5, check v1 N3, check-2 N6): the payment's page leaves when the tx was broadcast (under the window,
-        // so «Close» lands where «Ok» of the old «Payment sent.» did) — a page still there and on top only
+        // so «Close» lands where «Ok» of the old «Payment sent.» did) — a page still there; under another page it leaves
+        // when it is reached (InvoicePage.close)
         dialog.finalizer.sendSucceeded.connect(function(txid) {
             try {
                 if (invoicedialog && invoicedialog.m3InvoicePage === true)

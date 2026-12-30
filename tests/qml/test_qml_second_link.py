@@ -1,12 +1,12 @@
 """Platurum, track second-link (BR-822, plan v2 + check edits E1-E5): a second payment link while an invoice page, its payment
 window or its payment is there. This file: the scene of the track's cells and the cells C1-C10,
-C13-C15 (fix round 1); the same link twice (C12) —
+C13-C15 (fix round 1), C16 (fix round 2); the same link twice (C12) —
 test_qml_second_link_same.py; the lifetime of a page's invoice object (C11) — test_qml_second_link_lifetime.py.
 
 Behaviour (offscreen Qt, one subprocess per story, Material style): the REAL WalletMainView, PaymentFlow, InvoicePage,
 InvoicesPage, ConfirmTxDialog, OfferPayPage, LnurlPayPage, MessageDialog, ExplainMoneySheet, NotificationPopup over the
-REAL QEPIResolver, QEInvoiceParser, QEInvoice, QETxFinalizer, QEWallet and a real testnet wallet with two coins of
-300 000 sat; links come through app.pendingIntent, «click», «type», «now», «row» are real mouse clicks and keys; «back»,
+REAL QEPIResolver, QEInvoiceParser, QEInvoice, QETxFinalizer, QEWallet and a real testnet wallet (segwit, unless the
+story says p2pkh, a co-signer's or watch-only) with two coins of 300 000 sat; links come through app.pendingIntent, «click», «type», «now», «row» are real mouse clicks and keys; «back»,
 «close» (a window), «unfold» and the steps of the lifetime cells call the scene. The window's page
 functions (loadPage ... _dropMadePages), its authentication (handleAuthRequired ...), its Back (onClosing, goBack) and
 explainMoney are cut out of the shipped main.qml (linter in that part: nothing is asserted on the text).
@@ -178,6 +178,7 @@ ApplicationWindow {
             if (d.finalizer) {
                 r.to = d.finalizer.address
                 r.state = d.finalizer.sendState
+                r.txid = d.finalizer.finalizedTxid
                 r.amount = Number(d.finalizer.amount.satsInt)   // what the next build of the transaction would pay
             }
             return r })
@@ -337,6 +338,8 @@ kind = args.get('wallet', 'alone')
 restore = lambda text: restore_wallet_from_text__for_unittest(text, path=None, config=config)['wallet']
 if kind == 'alone':
     wallet = restore(args['seed'])
+elif kind == 'legacy':   # p2pkh: the txid is known only when the transaction is signed
+    wallet = restore('cycle rocket west magnet parrot shuffle foot correct salt library feed song')
 elif kind == 'watch':
     wallet = restore(restore(args['seed']).get_master_public_key())
 else:
@@ -439,6 +442,7 @@ LINKS = {'bad': 'bitcoin:nonsense', 'A': 'bitcoin:%s?amount=0.0005&message=coffe
          'Abig': 'bitcoin:%s?amount=0.009&message=coffee' % ADDR['A'], 'B0': 'bitcoin:%s' % ADDR['B'],
          'B': 'bitcoin:%s?amount=0.0007&message=book&label=shelf' % ADDR['B']}
 # the time in the link: two taps of it make two invoices with ONE id
+LINKS['mainnet'] = 'bitcoin:' + bitcoin.script_to_address(bytes.fromhex('0014' + '33' * 20), net=constants.BitcoinMainnet)
 LINKS['At'] = LINKS['A'] + '&time=%d&exp=86400' % int(time.time())
 LINKS.update({'ln' + n: 'lightning:' + t for n, t in b11.items()})
 def names(h):
@@ -544,6 +548,10 @@ try:
           settle(0.3); r = None
       elif op == 'close': w.closeTop(); settle(); r = None
       elif op == 'back': w.back(); settle(); r = None
+      elif op == 'back at once': w.back(); settle(0.05); r = None   # looked at while the page still comes in
+      elif op == 'compose':   # letters the keyboard has not committed yet
+          from PyQt6.QtGui import QInputMethodEvent
+          app.sendEvent(app.focusObject(), QInputMethodEvent(arg, [])); settle(0.2); r = None
       elif op == 'lose amount': w.loseAmount(); settle(0.3); r = None
       elif op == 'busy': w.openWhileBusy(wallet.get_invoices()[0].get_id()); settle(0.9); r = None
       elif op == 'deferred':   # what QML's destroy() has asked for is done
@@ -623,7 +631,7 @@ def _screen(k):
     amount = t[1] if t[1].startswith('[') else '[]' if t[1] == 'Amount' else ' '.join(t[1:3])
     who = [x[5:] for x in t if x.startswith('ADDR_')]
     return ' | '.join([who[0] if who else '-', amount, ''.join(x for x in t if x in ('coffee', 'book', 'tea')) or '-',
-                       ''.join(x for x in t if x.startswith(_STATUS)) or '-', k['pay']])
+                       ''.join(x for x in t if x.startswith(_STATUS)) or '-', k['pay'] or '-'])
 
 
 def state(k):
@@ -957,9 +965,16 @@ class TestNoWindow(Stories):
         'lnaddr': dict(LN, steps=[['link', 'A'], ['link', 'lnaddr'], ['back']]),
         'typed': dict(steps=[['link', 'A0'], ['type', 'amount', '50000'], ['link', 'A0']]),
         'superseded': onchain(['link', 'B'], ['close'], ['back']),
+        'superseded, coming in': onchain(['link', 'B'], ['close'], ['back at once'], ['settle', 0.8]),
         'co-signer, window closed': onchain(['close'], ['link', 'B'], wallet='multi'),
         'co-signer, No': onchain(['click', 'Finalize...'], ['click', 'No'], ['link', 'B'], wallet='multi'),
     }
+
+    def test_c8_the_superseded_page_draws_nothing_as_it_comes_in(self):
+        k = self.out['superseded, coming in']['out'][4][2]
+        self.assertEqual([['InvoicePage', True]], k['pages'][1:])   # the premise: it is the page on top
+        self.assertEqual([], [x for x in k['top'] if 'ADDR' in x or x in ('50 000', 'coffee', 'Unpaid', 'Pay...', 'Save')])
+        self.assertEqual(([], 'Home', '-', [], []), self.after('superseded, coming in', 5))
 
     def test_c8_a_closed_window_holds_the_page_no_longer(self):
         # (the window of a wallet that does not send by itself is closed, not destroyed)
@@ -1164,7 +1179,35 @@ class TestTheAmountTypedForXIsNotOfferedForY(Stories):
         'more': left_typing('A0', '500000', 'B30', ['click', 'Pay...'], *SEND, ['click', 'Close']),
         'X is Lightning': left_typing('lnA0', '7000', 'B30', ['click', 'Pay...'], *SEND, ['click', 'Close'], **LN),
         'Y without an amount': left_typing('A0', '7000', 'B0'),
+        # letters the keyboard still composes in X's field when the link comes: 7 typed, 000 not committed
+        'composing': dict(steps=[['link', 'A0'], ['type', 'amount', '7'], ['compose', '000'], ['link', 'B30'],
+                                 ['click', 'Pay...'], *SEND, ['click', 'Close']]),
+        'composing, Y without an amount': dict(steps=[['link', 'A0'], ['type', 'amount', '7'], ['compose', '000'],
+                                                      ['link', 'B0']]),
+        'garbage': left_typing('A0', '7000', 'bad', ['click', 'Ok'], ['retype', 'amount', '9000'], ['click', 'Pay...'],
+                               *SEND, ['click', 'Close']),
+        'another network': left_typing('A0', '7000', 'mainnet', ['click', 'Ok'], ['retype', 'amount', '9000'],
+                                       ['click', 'Pay...'], *SEND, ['click', 'Close']),
     }
+
+    def test_c15_a_refused_link_leaves_the_typed_amount(self):
+        for name in ('garbage', 'another network'):
+            with self.subTest(name):
+                self.assertEqual(['Error: Unknown invoice'], self.after(name, 2)[0])
+                windows, pages, page, stored, sent = self.after(name, 3)
+                who, amount, *rest = page.split(' | ')
+                self.assertEqual(([], 'Home > Invoice', 'A', '7000', ['coffee', 'Unpaid', 'Pay... ON'], [], []),
+                                 (windows, pages, who, ''.join(c for c in amount if c.isdigit()), rest, stored, sent))
+                self.assertEqual(['A 9 000 sat 0.90 EUR coffee Pay...'], self.after(name, 5)[0])
+                self.assertEqual(([], 'Home', '-', [('A', 9_000, 'coffee')], [('A', 9_000, 'coffee')]), self.after(name, -1))
+
+    def test_c15_an_amount_still_composing(self):
+        page = 'B | 30 000 sat | book | Unpaid | Pay... ON'
+        self.assertEqual((['B 30 000 sat 3.00 EUR [shelf] Pay...'], 'Home > Invoice', page, [], []),
+                         self.after('composing', 4))
+        self.assertEqual(([], 'Home', '-', [('B', 30_000, 'book')], [('B', 30_000, 'shelf')]), self.after('composing', -1))
+        self.assertEqual(([], 'Home > Invoice', 'B | [] | - | Enter the amount you want to send | Pay... off', [], []),
+                         self.after('composing, Y without an amount', 3))
 
     def test_c15_the_premise(self):
         for name, amount in (('less', '7000'), ('more', '500000'), ('X is Lightning', '7000'),
@@ -1185,6 +1228,69 @@ class TestTheAmountTypedForXIsNotOfferedForY(Stories):
     def test_c15_y_without_an_amount_asks_for_it(self):
         self.assertEqual(([], 'Home > Invoice', 'B | [] | - | Enter the amount you want to send | Pay... off', [], []),
                          self.after('Y without an amount', 2))
+
+
+
+ASK = ['click', 'Pay...']   # in the payment window: the question «Sign and send?»
+
+
+class TestTheWindowTellsTheOutcome(Stories):
+    """C16 (fix round 2, items 1, 2): the payment window goes with its page only while nothing is being sent, whatever is
+    known of the txid: a p2pkh wallet has none before signing. No second link in the first four."""
+    STORIES = {
+        'sent': onchain(*SEND, ['click', 'Close'], wallet='legacy'),
+        'slow': onchain(ASK, ['click', 'Yes'], ['settle', 3.2], ['click', 'Close'], wallet='legacy', broadcast=['hold']),
+        'refused, sent': onchain(ASK, ['click', 'Yes'], ['click', 'Ok'], ASK, ['settle', 0.6], ['click', 'Close'],
+                                 wallet='legacy', broadcast=['no']),
+        'closed while sending': onchain(ASK, ['click', 'Yes'], ['close'], ['settle', 3.2], wallet='legacy',
+                                        broadcast=['hold']),
+        'closed while sending, B': onchain(ASK, ['click', 'Yes'], ['close'], ['link', 'B'], ['settle', 3.2],
+                                           wallet='legacy', broadcast=['hold']),
+        'segwit, closed while sending, B': onchain(ASK, ['click', 'Yes'], ['close'], ['link', 'B'], ['settle', 3.2],
+                                                   broadcast=['hold']),
+        'segwit, No, closed, B': onchain(ASK, ['click', 'No'], ['close'], ['link', 'B'], ['back']),
+    }
+    for _kind, _wallet in (('p2pkh', 'legacy'), ('segwit', 'alone')):
+        STORIES[_kind + ', question, new root'] = onchain(ASK, ['new root'], ['click', 'Yes'], ['settle', 0.6], wallet=_wallet)
+        STORIES[_kind + ', No, new root'] = onchain(ASK, ['click', 'No'], ['new root'], wallet=_wallet)
+        STORIES[_kind + ', refused, new root'] = onchain(ASK, ['click', 'Yes'], ['click', 'Ok'], ['new root'], wallet=_wallet,
+                                                         broadcast=['no'])
+
+    def test_c16_the_premise(self):
+        self.after('sent', 1)
+        self.assertEqual('', self.out['sent']['out'][1][2]['dialogs'][0]['txid'])
+
+    def test_c16_sent(self):
+        for name, n in (('sent', 4), ('slow', 4)):
+            with self.subTest(name):
+                self.assertEqual(([SENT_A], 'Home', '-', [STORED_A], [PAID_A]), self.after(name, n))
+                self.assertEqual(([], 'Home', '-', [STORED_A], [PAID_A]), self.after(name, n + 1))
+
+    def test_c16_refused_then_sent(self):
+        self.assertEqual(([WIN_A], 'Home > Invoice', PAGE_A, [STORED_A], [PAID_A]), self.after('refused, sent', 4))
+        self.assertEqual(([SENT_A], 'Home', '-', [STORED_A], [PAID_A, PAID_A]), self.after('refused, sent', 6))
+        self.assertEqual(([], 'Home', '-', [STORED_A], [PAID_A, PAID_A]), self.after('refused, sent', 7))
+
+    def test_c16_closed_while_sending(self):
+        self.assertEqual(([], 'Home', '-', [STORED_A], [PAID_A]), self.after('closed while sending', -1))
+
+    def test_c16_a_link_after_the_sending_window_was_closed(self):
+        # (the page of the p2pkh wallet, without a txid, is replaced; the other one is covered: A is sent either way)
+        for name, pages in (('closed while sending, B', 'Home > Invoice'), ('segwit, closed while sending, B', A_UNDER_B)):
+            with self.subTest(name):
+                self.assertEqual(([], pages, PAGE_B, [STORED_A], [PAID_A]), self.after(name, -1))
+
+    def test_c16_after_no_and_a_closed_window_a_link(self):
+        self.assertEqual(([], A_UNDER_B, PAGE_B, [STORED_A], []), self.after('segwit, No, closed, B', 5))
+        self.assertEqual(([], 'Home', '-', [STORED_A], []), self.after('segwit, No, closed, B', 6))
+
+    def test_c16_a_new_root(self):
+        for kind in ('p2pkh', 'segwit'):
+            with self.subTest(kind):
+                self.assertEqual(([SENT_A], 'Home', '-', [STORED_A], [PAID_A]),
+                                 self.after(kind + ', question, new root', -1))
+                self.assertEqual(([], 'Home', '-', [STORED_A], []), self.after(kind + ', No, new root', -1))
+                self.assertEqual(([WIN_A], 'Home', '-', [STORED_A], [PAID_A]), self.after(kind + ', refused, new root', -1))
 
 
 if __name__ == '__main__':

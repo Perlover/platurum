@@ -19,7 +19,7 @@ Python reads of the invoice's amount refresh the object the page binds (QEInvoic
 that measure the page before such a refresh (C4, C4f, C6b, C10) read the QML state only until the step that refreshes.
 QML messages: every message of level warning or above, from any file, is recorded over the whole run (BR-409); none is
 allowed (C4's binding loop on `_amountTaken` went with the page's null guard, BR-822 fix round 1), except the one the
-driver makes QML say after the last job, which shows that the record is not blind; C4 reads its own job's messages that
+driver makes the QML engine say after the last job, which shows that the record is not blind; C4 reads its own job's messages that
 name InvoicePage.qml.
 C9's `press` step clicks «Pay...» as it stands and records what was sent and what a slot raised.
 C12's `clock` step (BR-425) moves the invoices' clock — BaseInvoice._get_cur_time, the core's own seam «for unit tests»,
@@ -374,7 +374,10 @@ for job in args['jobs']:
     from PyQt6.QtCore import QCoreApplication, QEvent
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
     settle(0.1)
-engine.evaluate("console.warn('the recorder sees a warning')")
+# the engine's own complaint, by the way its binding loops and TypeErrors take
+seen = QQmlComponent(engine)
+seen.setData(b'import QtQuick\nQtObject { property var x: nothingIsCalledThis }', QUrl('file:///seen.qml'))
+seen_object = seen.create()
 out['pythonErrors'] = python_errors
 out['qmlMessages'] = qml_messages
 print('JSON ' + json.dumps(out))
@@ -474,7 +477,7 @@ ApplicationWindow {
 '''
 
 LOOP = 'Binding loop detected for property "_amountTaken"'
-SEEN = 'the recorder sees a warning'
+SEEN = 'ReferenceError: nothingIsCalledThis is not defined'
 # BR-425 (track texts-batch-3): the line under the locked field (typed by hand from brief item 2)
 NOTE = ('The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay '
         'another amount, paste the invoice again.')
@@ -627,13 +630,13 @@ class TestRetryAmount(unittest.TestCase):
     def test_no_page_messages(self):
         """no QML message of level warning or above, from any file, over the whole run (the scene's load and the gaps
         between jobs included), but the driver's own (below)"""
-        self.assertEqual([], [m for m in self.out['qmlMessages'] if m[2] != SEEN])
+        self.assertEqual([], [m for m in self.out['qmlMessages'] if not m[2].endswith(SEEN)])
 
     def test_whole_run_messages_are_seen(self):
-        """the record is not blind: the warning the driver makes QML say after the last job is in it, as a warning, last;
+        """the record is not blind: the complaint the driver makes the QML engine say after the last job is in it, last;
         C4's binding loop is not"""
         self.assertEqual([], [m[0] for m in self._loops()])
-        self.assertEqual(['warning', SEEN], self.out['qmlMessages'][-1][::2])
+        self.assertEqual([('warning', SEEN)], [(m[0], m[2][-len(SEEN):]) for m in self.out['qmlMessages'][-1:]])
 
     def test_c1_typed_smaller(self):
         """C1: after the failed 100 000 the field is locked and shows 100 000; the typing changes nothing; every check

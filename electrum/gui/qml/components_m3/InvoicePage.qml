@@ -16,7 +16,7 @@ import "controls"
 // an on-chain payment has the optional label of the transaction (labelFieldShown, takeLabel()); BR-673: «Save» keeps it
 // with the invoice (saveInvoiceWithLabel), and the saved invoice opened again shows it (_savedLabelShown).
 // Contract = the contract of InvoiceDialog used by PaymentFlow and Invoices.qml: invoice, payImmediately,
-// broadcastTxid, doPay, invoiceAmountChanged, close() (takes this page off the stack, only when it is on top);
+// broadcastTxid, doPay, invoiceAmountChanged, close() (takes this page off the stack; under another page it leaves when it is reached);
 // plus `flow` (PaymentFlow, set on creation: the page is loaded by URL, PaymentFlow.doPay() pays).
 // Strings carried over from InvoiceDialog.qml keep its translation context (qsTranslate('InvoiceDialog', ...)).
 M3Page {
@@ -208,10 +208,14 @@ M3Page {
     }
     // Platurum (BR-822, fix round 1): the page left the stack — Back while its payment window is still opening (it is not in
     // app.activeDialogs yet, so main.qml's goBack takes the page), or a new root: the window goes with it as long as nothing
-    // was sent. The invoice goes with the page, and the window would pay what nobody stores. `broadcastTxid` is set as the
-    // sending starts: that window stays and tells the outcome
+    // was sent: the invoice goes with the page, and the window would pay what nobody stores. The finalizer says it
+    // (QETxFinalizer.sendState: '' before the sending and again after «No»; 'sending' from the question «Sign and send?» on,
+    // then 'failed' or 'sent'): such a window stays and tells the outcome — also when this page leaves because the
+    // transaction was sent. Not `broadcastTxid`: it is empty for a wallet whose txid is known only when signed (p2pkh)
+    // and stays set after «No». «Pay on-chain instead?» has no finalizer; a wallet that does not send has no state
     StackView.onRemoved: {
-        if (paymentWindow && paymentWindow.visible && broadcastTxid === '')
+        var finalizer = paymentWindow ? paymentWindow.finalizer : null
+        if (paymentWindow && paymentWindow.visible && !(finalizer && finalizer.sendState))
             paymentWindow.doClose()
     }
 

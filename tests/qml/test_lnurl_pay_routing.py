@@ -29,7 +29,7 @@ _STUB_PAGE = 'import QtQuick\nItem { objectName: "stubInvoicePage"; property var
 assert _wn._WALLET.endswith('}\n')
 _SCENE = _wn._WALLET[:-2] + r'''
     Component { id: invoicePageComponent; InvoicePage {} }
-    // an invoice page over the view: of the flow's shared parser, or of another object
+    // an invoice page over the view
     function pushPage() {
         stackView.push(invoicePageComponent, { invoice: view.paymentFlow.invoiceParser }, StackView.Immediate)
         return state()

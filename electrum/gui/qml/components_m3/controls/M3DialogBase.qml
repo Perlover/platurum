@@ -97,6 +97,9 @@ Dialog {
         }
     }
 
+    // Platurum: on a computer the window under it takes no second click of a double one (desktop/DesktopShell.qml)
+    onAboutToHide: if (app.shell) app.shell.viewChanged()
+
     onOpenedChanged: {
         if (opened) {
             app.activeDialogs.push(abstractdialog)

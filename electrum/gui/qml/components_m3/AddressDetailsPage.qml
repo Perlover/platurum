@@ -31,6 +31,8 @@ M3Page {
 
     title: qsTranslate('AddressDetails', 'Address details')
 
+    holdsInput: labelEditRow.editmode && labelEdit.text !== addressdetails.label
+
     // AddressDetails.qml:321-341 (Delete): the overflow menu of the top app bar (as WalletDetailsPage)
     property list<Item> m3Actions: [
         M3IconButton {

@@ -23,6 +23,8 @@ M3Page {
 
     title: qsTranslate('ChannelBackup', 'Get your Lightning funds back')
 
+    stays: true  // Platurum: gone, the step counts as skipped: only the person closes it
+
     ChannelBackupRestore {
         id: restore
         // no binding (fix round 1, review A N3): the visit stays with the wallet it was opened for, whatever wallet

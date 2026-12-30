@@ -226,6 +226,10 @@ class TestPlaces(unittest.TestCase):
                                          'anchors.fill: parent']),
         (C + 'controls/M3ProxyConfig.qml', ['id: spinner', 'Layout.preferredWidth: 40', 'Layout.preferredHeight: 40',
                                             'running: visible', 'visible: _probing']),
+        # the scanner of a computer, until the camera gives its first picture
+        (C + 'controls/M3ScanDesk.qml', ["objectName: 'waiting'", 'anchors.centerIn: parent',
+                                         'visible: camera.item !== null && camera.item.active && !camera.item.picture',
+                                         'running: visible']),
         (C + 'wizard/WCCreateSeed.qml', ['anchors.centerIn: parent', "visible: seedtext.text == ''",
                                          'running: visible']),
         (T + 'ShowConfirmOTP.qml', ['anchors.centerIn: parent', 'visible: plugin ? plugin.busy : false',

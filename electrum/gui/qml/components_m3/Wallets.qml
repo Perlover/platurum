@@ -29,14 +29,38 @@ M3Page {
 
     title: qsTranslate('Wallets', 'Wallets')
 
+    // Platurum: the root of a wide window while no wallet is open: the list is its section, and these its navigation
+    // (desktop/DesktopShell.qml)
+    listBody: rootLayout
+    readonly property int currentTab: 0
+    readonly property var navModel: [
+        { iconName: 'account_balance_wallet', text: qsTranslate('Wallets', 'Wallets') },
+        { iconName: 'settings', text: qsTranslate('WalletMainView', 'Settings'), atBottom: true }
+    ]
+    function openSection(index) {
+        if (index === 1)
+            app.pushPageOnRoot(app.routes.preferences)
+    }
+
+    // Platurum: `load` opens another wallet; on a computer the pages of this one may hold what was typed there
+    function leaveWallet(load) {
+        if (app.shell)
+            app.shell.leaveWallet(load)
+        else
+            load()
+    }
+
     // Platurum (BR-402, audit A-14): the current wallet tapped (or its exact name searched): back to the wallet screen;
     // when the wallet was loaded while another page stood over this root page (onWalletLoaded below acts only with this
     // page on top), the root is still a Wallets page — the wallet screen becomes the root, as after a load
     function showCurrentWallet() {
         if (app.stack.getRoot().objectName == 'Wallets')
             app.stack.replaceRoot('WalletMainView.qml')
-        else
+        else {
+            if (m3.wide === true)  // the list stood beside a section
+                app.stack.getRoot().currentTab = 0
             app.stack.pop()
+        }
     }
 
     function createWallet() {
@@ -45,7 +69,9 @@ M3Page {
         dialog.walletCreated.connect(function() {
             Daemon.availableWallets.reload()
             // and load the new wallet
-            Daemon.loadWallet(dialog.path, dialog.wizard_data['password'])
+            var path = dialog.path
+            var password = dialog.wizard_data['password']
+            rootItem.leaveWallet(function() { Daemon.loadWallet(path, password) })
         })
     }
 
@@ -56,7 +82,7 @@ M3Page {
 
         ColumnLayout {
             id: column
-            readonly property int margin: m3.screenMargin(rootItem.width)
+            readonly property int margin: m3.screenMargin(rootLayout.width)
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.maximumWidth: m3.maxContentWidth
@@ -79,7 +105,7 @@ M3Page {
                     var path = Daemon.availableWallets.pathForName(text)
                     if (path && !Daemon.loading) {
                         if (!Daemon.currentWallet || Daemon.currentWallet.name != text) {
-                            Daemon.loadWallet(path)
+                            rootItem.leaveWallet(function() { Daemon.loadWallet(path) })
                         } else {
                             rootItem.showCurrentWallet()
                         }
@@ -130,8 +156,10 @@ M3Page {
 
                             onClicked: {
                                 if (!Daemon.currentWallet || Daemon.currentWallet.name != model.name) {
-                                    if (!Daemon.loading) // wallet load in progress
-                                        Daemon.loadWallet(model.path)
+                                    if (!Daemon.loading) { // wallet load in progress
+                                        var path = model.path
+                                        rootItem.leaveWallet(function() { Daemon.loadWallet(path) })
+                                    }
                                 } else {
                                     rootItem.showCurrentWallet()
                                 }
@@ -176,7 +204,7 @@ M3Page {
 
             RowLayout {
                 id: actions
-                readonly property int margin: m3.screenMargin(rootItem.width)
+                readonly property int margin: m3.screenMargin(rootLayout.width)
                 x: Math.max(margin, (parent.width - width) / 2)
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)

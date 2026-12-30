@@ -27,6 +27,8 @@ M3Page {
 
     title: qsTranslate('WalletMainView', 'Send')
 
+    holdsInput: recipient.text.trim() !== ''
+
     // after a parse error (PaymentFlow.restartSendDialog): the entered text stays for correction
     function restart() {
         clipboardMessage.text = ''
@@ -39,6 +41,13 @@ M3Page {
         root.forceActiveFocus()
         Qt.inputMethod.hide()
         flow.dispatch(text)
+    }
+
+    // Platurum: in a wide window a page may have come over this one from beside it (then PaymentFlow has let go of this
+    // page): on top again, it is the page of the recipient again
+    StackView.onActivated: {
+        if (m3.desktop === true && flow)
+            flow._sendDialog = root
     }
 
     StackView.onRemoved: {
@@ -104,6 +113,9 @@ M3Page {
                             if (recipient.text.trim())
                                 root.submit(recipient.text)
                         }
+                        // Platurum: on a computer Tab goes on to the next control; an address holds no tab character
+                        KeyNavigation.priority: KeyNavigation.BeforeItem
+                        KeyNavigation.tab: m3.desktop === true ? pasteButton : null
                         onTextChanged: clipboardMessage.text = ''
                     }
                 }
@@ -116,6 +128,7 @@ M3Page {
                     spacing: m3.space8
 
                     M3Button {
+                        id: pasteButton
                         // whole pixels, as the RowLayout before laid them out; never wider than the column
                         width: Math.min(Math.ceil(implicitWidth), parent.width)
                         variant: 'tonal'

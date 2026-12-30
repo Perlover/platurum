@@ -569,9 +569,12 @@ class TestTheWindow(unittest.TestCase):
 
     def test_the_two_words(self):
         pane = {width: [0, 0, width, 700] for width in (480, 839, 840, 1000, 1259, 1260)}
+        # (a wide window: beside the navigation, 80, and the section)
         self.assertEqual({'100 480': [True, True, False, pane[480]], '100 839': [True, True, False, pane[839]],
-                          '100 840': [True, True, True, pane[840]], '100 1000': [True, True, True, pane[1000]],
-                          '150 1259': [True, True, False, pane[1259]], '150 1260': [True, True, True, pane[1260]]},
+                          '100 840': [True, True, True, [440, 0, 400, 700]],
+                          '100 1000': [True, True, True, [485, 0, 515, 700]],
+                          '150 1259': [True, True, False, pane[1259]],
+                          '150 1260': [True, True, True, [599, 0, 661, 700]]},
                          self.computer['widths'])
         # the real ElectrumGui without the option, on the computer that runs this cell
         self.assertIs(False, self.phone['android'])

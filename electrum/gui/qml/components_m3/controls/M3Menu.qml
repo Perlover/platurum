@@ -38,6 +38,11 @@ Menu {
         _widest = w
     }
     onAboutToShow: _updateWidth()
+    // Platurum: as M3DialogBase
+    onAboutToHide: if (typeof app !== 'undefined' && app.shell) app.shell.viewChanged()
+    // on a computer it is gone at once: shrinking, it would take the second click of a double one, with another entry
+    // under the pointer already
+    Component.onCompleted: if (m3.desktop === true) exit = null
 
     FontMetrics {
         id: fontMetrics

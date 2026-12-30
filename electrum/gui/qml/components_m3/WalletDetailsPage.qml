@@ -31,6 +31,8 @@ M3Page {
 
     title: qsTranslate('WalletDetails', 'Wallet details')
 
+    holdsInput: walletNameContent.editmode && Daemon.currentWallet !== null && walletNameEdit.text !== Daemon.currentWallet.name
+
     property bool _is2fa: Daemon.currentWallet && Daemon.currentWallet.walletType == '2fa'
     // the seed is shown (WalletDetails.qml:205-231: seedText.visible)
     property bool _seedShown: false
@@ -183,8 +185,15 @@ M3Page {
                                 icon.color: enabled ? m3.primary : m3.surfaceVariantOn
                                 enabled: Daemon.isValidWalletName(walletNameEdit.text)
                                 onClicked: {
-                                    walletNameContent.editmode = false
-                                    Daemon.renameWallet(walletNameEdit.text)
+                                    var rename = function() {
+                                        walletNameContent.editmode = false
+                                        Daemon.renameWallet(walletNameEdit.text)
+                                    }
+                                    // Platurum: this closes the wallet; on a computer other pages of it may hold what was typed
+                                    if (app.shell)
+                                        app.shell.leaveWallet(rename, rootItem)
+                                    else
+                                        rename()
                                 }
                             }
                             M3IconButton {

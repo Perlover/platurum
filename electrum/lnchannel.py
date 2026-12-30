@@ -55,6 +55,7 @@ from .lnutil import (Outpoint, ChannelConfig, ChannelKeys, OnlyPubkeyKeypair, Ch
 from .lnsweep import sweep_our_ctx, sweep_their_ctx
 from .lnsweep import sweep_their_htlctx_justice, sweep_our_htlctx, SweepInfo, MaybeSweepInfo, WatchSpenderTXO
 from .lnsweep import sweep_their_ctx_to_remote_backup, sweep_their_ctx_justice
+from .lnsweep import the_two_sides_share_a_key, is_our_ctx
 from .lnhtlc import HTLCManager
 from .lnmsg import encode_msg, decode_msg
 from .address_synchronizer import TX_HEIGHT_LOCAL, TX_HEIGHT_UNCONFIRMED
@@ -308,7 +309,8 @@ class AbstractChannel(Logger, ABC):
     def get_ctx_sweep_info(self, ctx: Transaction) -> Tuple[bool, Dict[str, MaybeSweepInfo]]:
         our_sweep_info = self.create_sweeptxs_for_our_ctx(ctx)
         their_sweep_info = self.create_sweeptxs_for_their_ctx(ctx)
-        if our_sweep_info:
+        # Platurum (BR-742): where the two sides share a key, our commitment is ours even with nothing of ours to sweep
+        if our_sweep_info or (the_two_sides_share_a_key(self) and is_our_ctx(chan=self, ctx=ctx)):
             sweep_info = our_sweep_info
             who_closed = LOCAL
         elif their_sweep_info:

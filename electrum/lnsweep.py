@@ -16,7 +16,7 @@ from .lnutil import (make_commitment_output_to_remote_address, make_commitment_o
                      make_commitment_output_to_local_witness_script,
                      derive_privkey, derive_pubkey, derive_blinded_pubkey, derive_blinded_privkey,
                      make_htlc_tx_witness, make_htlc_tx_with_open_channel, UpdateAddHtlc,
-                     LOCAL, REMOTE, make_htlc_output_witness_script,
+                     LOCAL, REMOTE, HTLCOwner, make_htlc_output_witness_script,
                      get_ordered_channel_configs,
                      extract_ctn_from_tx_and_chan, UnableToDeriveSecret, SENT, RECEIVED,
                      map_htlcs_to_ctx_output_idxs, Direction, make_commitment_output_to_remote_witness_script,
@@ -51,6 +51,10 @@ class SweepInfo(NamedTuple):
 
     def is_anchor(self):
         return self.name in ['local_anchor', 'remote_anchor']
+
+    def is_our_first_stage_htlc(self) -> bool:
+        """Whether it takes a payment from a ctx of ours (see sweep_our_ctx)."""
+        return self.name in ['offered-htlc', 'received-htlc']
 
     def is_expired(self, local_height: int) -> bool:
         """If this is True, we must not add the input to a new tx.
@@ -302,7 +306,14 @@ def sweep_our_ctx(
         if not is_our_ctx(chan=chan, ctx=ctx, found_to_local=found_to_local):
             return {}
     elif not found_to_local and not found_to_remote:
-        return {}
+        # Platurum (BR-856): both can be below the dust limit, in a ctx that has only htlc outputs (and anchors).
+        if actual_htlc_tx is not None and not actual_htlc_tx.get_output_idxs_from_address(to_local_address):
+            return {}  # not a second stage of ours, which pays to the script of to_local. (asked for each spender: be quick)
+        # note: not asked for a ctx that we have revoked: there is nothing to claim in it, and our anchor must not help it
+        #       to get mined
+        if ctn < chan.get_oldest_unrevoked_ctn(LOCAL) or not _has_htlc_outputs(
+                chan=chan, ctx=ctx, pcp=our_pcp, subject=LOCAL, ctn=ctn):
+            return {}
     #chan.logger.debug(f'(lnsweep) found our ctx: {to_local_address} {to_remote_address}')
     # other outputs are htlcs
     # if they are spent, we need to generate the script
@@ -703,6 +714,14 @@ def is_commitment_tx(tx: Transaction) -> bool:
     return tx.inputs()[0].nsequence >> 24 == 0x80 and tx.locktime >> 24 == 0x20
 
 
+def _has_htlc_outputs(*, chan: 'AbstractChannel', ctx: Transaction, pcp: bytes, subject: HTLCOwner, ctn: int) -> bool:
+    """Platurum (BR-856): whether ctx is a commitment tx with an output for an htlc that we know to be in the commitment of
+    subject with that number. The scripts have the keys of both sides, each in its place, so this also tells whose it is.
+    note: a collaborative close is not one, whatever scripts it pays to."""
+    return is_commitment_tx(ctx) and bool(map_htlcs_to_ctx_output_idxs(
+        chan=chan, ctx=ctx, pcp=pcp, subject=subject, ctn=ctn))
+
+
 def sweep_their_ctx_without_pcp(
         *, chan: 'Channel',
         ctx: Transaction) -> Optional[Dict[str, SweepInfo]]:
@@ -813,7 +832,9 @@ def sweep_their_ctx(
     else:
         found_to_remote = False
     if not found_to_local and not found_to_remote:
-        return
+        # Platurum (BR-856): both can be below the dust limit, in a ctx that has only htlc outputs (and anchors)
+        if not _has_htlc_outputs(chan=chan, ctx=ctx, pcp=their_pcp, subject=REMOTE, ctn=ctn):
+            return
     chan.logger.debug(f'(lnsweep) found their ctx: {to_local_address} {to_remote_address}')
 
     # remote anchor

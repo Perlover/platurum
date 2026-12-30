@@ -247,7 +247,9 @@ class LNWatcher(Logger, EventListener):
                 # in case a single sweep crashes we keep sweeping the other outputs
                 self.logger.exception(f"failed to sweep {prevout=}")
                 keep_watching = True
-        if not is_local_ctx or any(isinstance(info, WatchSpenderTXO) for info in sweep_info_dict.values()):
+        if not is_local_ctx or any(
+                isinstance(info, WatchSpenderTXO) or (isinstance(info, SweepInfo) and info.is_our_first_stage_htlc())
+                for info in sweep_info_dict.values()):
             self.lnworker.reopen_redeemed_channel(chan, closing_tx, sweep_info_dict)
         if not is_local_ctx and not chan.is_backup():
             if msg := describe_ctx_without_pcp(chan=chan, ctx=closing_tx):

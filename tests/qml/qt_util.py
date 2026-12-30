@@ -1,4 +1,5 @@
 import locale
+import sys
 import threading
 import traceback
 import unittest
@@ -68,6 +69,7 @@ class QETestCase(unittest.TestCase):
         self.app.exit()
         if self._qt_thread.is_alive():
             self._qt_thread.join()
+        forget_the_hubs()
 
 
 def qt_test(func):
@@ -107,6 +109,14 @@ def qt_test(func):
     return decorator
 
 
+def forget_the_hubs() -> None:
+    """The product has one QApplication for its whole life, and so one hub of qelnurlpay and one of qeofferpay. Here a test
+    class deletes its app when it ends, and PyQt the hubs with it: the next class in this process must not find a deleted one."""
+    for name in ('qelnurlpay', 'qeofferpay'):
+        if (module := sys.modules.get(f'electrum.gui.qml.{name}')) is not None:
+            module._the_hub = None
+
+
 def create_qcoreapplication(testcase_cls: type[unittest.TestCase]) -> None:
     """Creates a QCoreApplication for a test class that uses QObjects without
     running a Qt event loop, unless there is one already.
@@ -116,6 +126,7 @@ def create_qcoreapplication(testcase_cls: type[unittest.TestCase]) -> None:
         saved_locale = locale.setlocale(locale.LC_ALL)
         app = QCoreApplication([])
         locale.setlocale(locale.LC_ALL, saved_locale)  # changed by QCoreApplication
+        testcase_cls.addClassCleanup(forget_the_hubs)  # (runs after the next one)
         testcase_cls.addClassCleanup(sip.delete, app)
 
 

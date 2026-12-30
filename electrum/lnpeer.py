@@ -2828,14 +2828,20 @@ class Peer(Logger, EventListener):
         # it is our responsibility to update the fee
         chan_fee = chan.get_next_feerate(REMOTE)
         if does_chan_fee_need_update(chan_fee):
-            self.logger.info(f"({chan.get_id_for_log()}) onchain fees have changed considerably. updating fee.")
+            reason = "onchain fees have changed considerably. updating fee."
         elif chan.get_latest_ctn(REMOTE) == 0:
             # workaround eclair issue https://github.com/ACINQ/eclair/issues/1730 (fixed in 2022)
-            self.logger.info(f"({chan.get_id_for_log()}) updating fee to bump remote ctn")
+            reason = "updating fee to bump remote ctn"
             if current_feerate_per_kw == chan_fee:
                 update_feerate_per_kw += 1
         else:
             return
+        if not chan.can_afford_feerate(update_feerate_per_kw):
+            # Platurum (BR-857): the channel keeps its feerate. update_fee would raise, and that ends the connection, again
+            # after each reconnection. We come back here when the fees change, and at each pass of lnwatcher.
+            chan.logger.info("cannot afford the feerate that the channel should have now. keeping the current one", only_once=True)
+            return
+        self.logger.info(f"({chan.get_id_for_log()}) {reason}")
         self.logger.info(f"({chan.get_id_for_log()}) current pending feerate {chan_fee}. "
                          f"new feerate {update_feerate_per_kw}")
         assert update_feerate_per_kw >= FEERATE_PER_KW_MIN_RELAY_LIGHTNING, f"fee below minimum: {update_feerate_per_kw}"

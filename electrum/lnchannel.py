@@ -2122,13 +2122,9 @@ class Channel(AbstractChannel):
     def get_latest_fee(self, subject: HTLCOwner) -> int:
         return self.constraints.capacity - sum(x.value for x in self.get_latest_commitment(subject).outputs())
 
-    def update_fee(self, feerate: int, from_us: bool) -> None:
-        # feerate uses sat/kw
-        if self.constraints.is_initiator != from_us:
-            raise Exception(f"Cannot update_fee: wrong initiator. us: {from_us}")
-        if feerate < FEERATE_PER_KW_MIN_RELAY_LIGHTNING:
-            raise Exception(f"Cannot update_fee: feerate lower than min relay fee. {feerate} sat/kw. us: {from_us}")
-        sender = LOCAL if from_us else REMOTE
+    def _left_after_update_fee(self, feerate: int, *, sender: HTLCOwner) -> int:
+        """What sender, who pays the fees, has above its reserve in the next ctx of the other side at that feerate, in msat.
+        Negative if it cannot afford it."""
         ctx_owner = -sender
         ctn = self.get_next_ctn(ctx_owner)
         sender_balance_msat = self.balance_minus_outgoing_htlcs(whose=sender, ctx_owner=ctx_owner, ctn=ctn)
@@ -2142,6 +2138,25 @@ class Channel(AbstractChannel):
             has_anchors=self.has_anchors()
         )
         remainder = sender_balance_msat - sender_reserve_msat - ctx_fees_msat[sender]
+        # Platurum (BR-857): the initiator also pays for the two anchors.
+        # note: only a raise is held to that. The versions before let the feerate go up without counting them, and a channel
+        #       that is below the limit because of it must be able to lower its feerate again
+        if self.has_anchors() and feerate > self.get_next_feerate(ctx_owner):
+            remainder -= 2 * FIXED_ANCHOR_SAT * 1000
+        return remainder
+
+    def can_afford_feerate(self, feerate: int) -> bool:
+        """Whether we, who pay the fees, can propose this feerate: if not, update_fee raises."""
+        return self._left_after_update_fee(feerate, sender=LOCAL) >= 0
+
+    def update_fee(self, feerate: int, from_us: bool) -> None:
+        # feerate uses sat/kw
+        if self.constraints.is_initiator != from_us:
+            raise Exception(f"Cannot update_fee: wrong initiator. us: {from_us}")
+        if feerate < FEERATE_PER_KW_MIN_RELAY_LIGHTNING:
+            raise Exception(f"Cannot update_fee: feerate lower than min relay fee. {feerate} sat/kw. us: {from_us}")
+        sender = LOCAL if from_us else REMOTE
+        remainder = self._left_after_update_fee(feerate, sender=sender)
         if remainder < 0:
             raise Exception(f"Cannot update_fee. {sender} tried to update fee but they cannot afford it. "
                             f"Their balance would go below reserve: {remainder} msat missing.")

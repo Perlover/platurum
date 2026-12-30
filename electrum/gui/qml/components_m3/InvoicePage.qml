@@ -69,6 +69,36 @@ M3Page {
         }
     }
 
+    // Platurum (BR-847): this page holds a TYPED amount, and ANOTHER page starts a payment to the same address (the same link
+    // opened again over a page that covered this one). While that payment is being sent «Pay...» is off here; refused — it is
+    // on again, the amount intact; sent — this page leaves as the one that paid does (close()). It follows the payments
+    // started while it is there, each by its own finalizer (two can be on their way): a page opened later is a new payment,
+    // and no older one of the address counts
+    property int _sendingElsewhere: 0
+    on_SendingElsewhereChanged: invoice.setSendingElsewhere(_sendingElsewhere > 0)
+    Connections {
+        target: root.flow
+        ignoreUnknownSignals: true
+        function onPaymentStarted(page, address, finalizer) {
+            if (page !== root && root.invoice.typedFor(address))
+                otherPayment.createObject(root, { target: finalizer })
+        }
+    }
+    Component {
+        id: otherPayment
+        Connections {
+            property bool underway: false
+            function onSendStateChanged() {
+                var now = target.sendState === 'sending' || target.sendState === 'sent'
+                if (now !== underway) {
+                    underway = now
+                    root._sendingElsewhere += now ? 1 : -1
+                }
+            }
+            function onSendSucceeded(txid) { root.close() }
+        }
+    }
+
     title: invoice.invoiceType == Invoice.OnchainInvoice
         ? qsTranslate('InvoiceDialog', 'On-chain Invoice')
         : qsTranslate('InvoiceDialog', 'Lightning Invoice')

@@ -108,6 +108,7 @@ class QEInvoice(QObject, QtEventListener):
 
         # Platurum (BR-822, track second-link plan v2 D4): the wallet's stored invoices that pay the same as this one
         self._same_payments = []  # type: List[Invoice]
+        self._sending_elsewhere = False   # BR-847
 
         self.register_callbacks()
         self.undo_when_gone()
@@ -335,10 +336,28 @@ class QEInvoice(QObject, QtEventListener):
                 return broadcasting
         return status
 
+    # --- Platurum (BR-847): a page whose amount is TYPED (a bare address, a Lightning invoice without an amount paid to its
+    # fallback address: the invoice itself asks for nothing) cannot be told by its outputs that another page pays the same
+    # recipient. InvoicePage follows that very payment instead; what the wallet knows of the address (older invoices, older
+    # or mined transactions) never decides here ---
+    @pyqtSlot(str, result=bool)
+    def typedFor(self, address: str) -> bool:
+        """does this page hold an amount typed for `address`? (a Lightning invoice paid already keeps its page)"""
+        return bool(address) and self.address == address and not self.amountOverride.isEmpty and self.status != PR_PAID
+
+    @pyqtSlot(bool)
+    def setSendingElsewhere(self, sending: bool) -> None:
+        """a payment to this recipient is being sent from another page: «Pay...» is off meanwhile, the amount stays"""
+        if self._sending_elsewhere != sending:
+            self._sending_elsewhere = sending
+            self.update_status()
+            self.statusChanged.emit()
+
     @pyqtSlot(str, result=bool)
     def paidBy(self, txid: str) -> bool:
         """Platurum (BR-822, plan v2 D5, edit E1): does the wallet's transaction `txid` pay this invoice — each of its
-        scripts exactly what it asks («!»: anything)? False for an invoice without an amount or without an address."""
+        scripts exactly what it asks («!»: anything)? False for an invoice without an amount or without an address.
+        BR-847: with an amount typed on the page — does it pay the address of the page, whatever the amount."""
         if not self._wallet or not self._effectiveInvoice or not txid:
             return False
         tx = self._wallet.wallet.db.get_transaction(txid)
@@ -348,6 +367,8 @@ class QEInvoice(QObject, QtEventListener):
         for o in self._effectiveInvoice.get_outputs():
             before = asked.get(o.scriptpubkey, 0)
             asked[o.scriptpubkey] = None if before is None or parse_max_spend(o.value) else before + o.value
+        if self.typedFor(self.address):
+            asked = {address_to_script(self.address): None}
         paid = {}  # type: Dict[bytes, int]
         for o in tx.outputs():
             paid[o.scriptpubkey] = paid.get(o.scriptpubkey, 0) + o.value
@@ -359,6 +380,8 @@ class QEInvoice(QObject, QtEventListener):
     def status(self):
         if not self._effectiveInvoice:
             return PR_UNKNOWN
+        if self._sending_elsewhere:  # BR-847
+            return PR_BROADCASTING
         if self.invoiceType == QEInvoice.Type.OnchainInvoice and self._effectiveInvoice.get_amount_sat() == 0:
             # no amount set, not a final invoice, get_invoice_status would be wrong
             return PR_UNPAID

@@ -10,7 +10,7 @@ story says p2pkh, a co-signer's or watch-only) with two coins of 300 000 sat; li
 «close» (a window), «unfold» and the steps of the lifetime cells call the scene. The window's page
 functions (loadPage ... _dropMadePages), its authentication (handleAuthRequired ...), its Back (onClosing, goBack) and
 explainMoney are cut out of the shipped main.qml (linter in that part: nothing is asserted on the text).
-Stand-ins: the four tabs; the network (records the tx, then the wallet hears of it — or refuses, or answers after 3 s, or
+Stand-ins: the four tabs; the network (records the tx, then the wallet hears of it — or refuses, or answers after 3 s or 8 s, or
 mines it first, or takes it and tells the wallet nothing); lnworker.pay_to_node (records, then paid / no path / paid after 3 s); «Can send» 1 000 000 sat and «there
 are channels» in the Lightning stories; the LNURL-pay request (made by hand, handed to the resolver's signal); fiat:
 one sat = 0.0001 EUR, a quote comes when the story says so; the clock of invoices, moved 7 s on by every link, so two taps of one link never make one id.
@@ -138,6 +138,7 @@ ApplicationWindow {
     function newRoot() { mainStackView.clear(); return open() }
     function closeTop() { activeDialogs[activeDialogs.length - 1].doClose(); return '1' }
     function back() { mainStackView.pop(); return '1' }
+    function about() { pushPage(routes.about); return '1' }   // the real «About» over the page on top (BR-847)
     function _kids(item) {
         var kids = []
         var c = item.children || []
@@ -371,7 +372,7 @@ class Net:
             await asyncio.sleep(2)
             return
         if a.startswith('hold'):
-            await asyncio.sleep(3)
+            await asyncio.sleep(8 if a.startswith('holdlong') else 3)
         if a.endswith('no'):
             raise TxBroadcastServerReturnedError('refused by the cell')
         if a != 'untold':   # else the server took it and has not told the wallet yet
@@ -548,6 +549,12 @@ try:
           settle(0.3); r = None
       elif op == 'close': w.closeTop(); settle(); r = None
       elif op == 'back': w.back(); settle(); r = None
+      elif op == 'about': w.about(); settle(0.8); r = None
+      elif op == 'mined':   # every transaction sent so far is in a block now
+          wallet.db.put('stored_height', 1012)
+          for b in broadcast: mine(wallet, b[-1], 1012)
+          util.trigger_callback('wallet_updated', wallet); settle(0.5)
+          r = [wallet.get_invoice_status(i) for i in wallet.get_invoices()]
       elif op == 'back at once': w.back(); settle(0.05); r = None   # looked at while the page still comes in
       elif op == 'compose':   # letters the keyboard has not committed yet
           from PyQt6.QtGui import QInputMethodEvent

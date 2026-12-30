@@ -165,7 +165,7 @@ class World(QObject):
 
     def __init__(self):
         super().__init__()
-        self._cameras, self.log, self.on, self.item, self.sink, self.refusing = [], [], '', None, None, False
+        self._cameras, self.log, self.on, self.item, self.sink, self.refusing = [], [], '', None, None, ()
 
     @pyqtProperty('QVariantList', notify=camerasChanged)
     def cameras(self):
@@ -180,7 +180,7 @@ class World(QObject):
         """what the log keeps: '/dev/a' when that camera went on, '' when none is on any more"""
         self.on = device
         self.log.append(device)
-        if device and self.refusing:   # it says so at once, while it is being switched on
+        if device in self.refusing:   # it says so at once, while it is being switched on
             self.broke.emit()
         if not device and self.sink is not None:
             self.sink.setVideoFrame(QVideoFrame())
@@ -250,7 +250,8 @@ def shown(name):
     return found[0] if found else None
 
 
-NAMES = ('pasteOnPicture', 'cameraChoice', 'waiting', 'why', 'field', 'next', 'pasteInForm', 'toCamera')
+NAMES = ('pasteOnPicture', 'cameraChoice', 'waiting', 'why', 'field', 'next', 'pasteInForm', 'toCamera',
+         'cameraChoiceInForm')
 
 
 def names():
@@ -462,11 +463,11 @@ def no_picture():
     out['silent'] = [names(), why(), world.on]
     close_scanner()
     # it refuses while it is being switched on
-    world.refusing = True
+    world.refusing = ['/dev/a']
     open_scanner()
     pump(0.1)
     out['refuses at once'] = [names(), world.on, focused(), [x for x in logged if 'inding loop' in x]]
-    world.refusing = False
+    world.refusing = ()
     click('toCamera')
     out['and works later'] = [names(), world.on]
     close_scanner()
@@ -518,13 +519,11 @@ def radio(n):
     """presses the n-th line of the choice of a camera; the lines as they were"""
     click('cameraChoice')
     pump(0.5)
-    rows = [i for i in everything() if i.inherits('QQuickRadioDelegate') and i.isVisible()]
-    lines = [[i.property('text'), i.property('checked')] for i in rows]
+    offered = [[i.property('text'), i.property('checked')] for i in lines()]
     shot('choice of a camera')
-    at = rows[n].mapRectToScene(QRectF(0, 0, rows[n].width(), rows[n].height())).center()
-    QTest.mouseClick(window, Qt.MouseButton.LeftButton, NONE, QPoint(round(at.x()), round(at.y())))
+    take(n)
     assert pump(5, lambda: js('app.activeDialogs.length') == 1), 'the choice is still open'
-    return lines
+    return offered
 
 
 def several():
@@ -551,6 +550,346 @@ def several():
     return out
 
 
+def lines():
+    """the lines of a choice that are on the screen"""
+    return [i for i in everything() if i.inherits('QQuickRadioDelegate') and i.isVisible()]
+
+
+def windows():
+    """the open windows the app knows of, by their titles, and how many lines of a choice are on the screen"""
+    return [js('app.activeDialogs.map(function(d) { return d.title })'), len(lines())]
+
+
+def back_works():
+    """the step back of the whole app, twice: its question about closing comes, and goes; or what was in the way"""
+    try:
+        js('app.goBack()')
+        pump(0.5)
+        asked = windows()[0]
+        js('app.goBack()')
+    except Exception as e:
+        return str(e)[-60:]
+    pump(0.5)
+    return [asked, windows()]
+
+
+def put_away():
+    """what one part left open is not in the way of the next one"""
+    js('app.activeDialogs.splice(0).forEach(function(d) { d.close() })')
+    for line in lines():
+        while not line.inherits('QQuickPopupItem'):
+            line = line.parentItem()
+        line.parent().close()
+    world.refusing = ()
+    pump(0.5)
+
+
+def with_choice(patience=8000):
+    """the scanner with two cameras, and the choice of one open over it"""
+    world.plug('a', 'b')
+    open_scanner()
+    desk().setProperty('patience', patience)
+    world.show(picture())
+    pump(0.1)
+    click('cameraChoice')
+    assert pump(5, lambda: js('app.activeDialogs.length') == 2), 'no choice'
+    return windows()
+
+
+def take(n):
+    """a click on the n-th line of the choice, if it is there"""
+    for line in lines()[n:n + 1]:
+        at = line.mapRectToScene(QRectF(0, 0, line.width(), line.height())).center()
+        QTest.mouseClick(window, Qt.MouseButton.LeftButton, NONE, QPoint(round(at.x()), round(at.y())))
+
+
+def escape():
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    pump(0.5)
+
+
+def type_(text):
+    """the keys, wherever the focus is; the text of the field then"""
+    for c in text:
+        QTest.keyClick(window, c)
+    return shown('field').property('text') if shown('field') is not None else None
+
+
+def outcome():
+    """as ends(), where the scanner may not close: found, the camera, how many scanners are open"""
+    pump(5, lambda: scan_dialogs() == 0)
+    pump(0.3)
+    return [list(window.found), world.on, scan_dialogs()]
+
+
+def listen():
+    """the codes the reader tells the scanner from now on"""
+    told = []
+    qr = [o for o in desk().findChildren(QObject) if o.property('wholeFrame') is not None][0]
+    qr.dataChanged.connect(lambda: qr.property('data') and told.append(qr.property('data')))
+    return told
+
+
+def while_it_is_read(act):
+    """a frame with a code is being read, `act` is done, then the reading ends; what the reader told"""
+    import threading
+    read, begun, end, told = Reader.read_qr_code, threading.Event(), threading.Event(), listen()
+
+    def long_read(*a, **k):
+        found = read(*a, **k)
+        begun.set()
+        end.wait(20)
+        return found
+    Reader.read_qr_code = long_read
+    try:
+        world.show(picture(SECRET, 540, 260))
+        assert begun.wait(20), 'the frame is not read'
+        act()
+    finally:
+        end.set()
+        Reader.read_qr_code = read
+    pump(1, lambda: told)
+    return list(told)   # (up to now)
+
+
+def choice_open():
+    """the choice of a camera is open, and something happens under it"""
+    out = {}
+
+    def then_a_code():
+        """the choice is closed, and the next code counts"""
+        escape()
+        seen = [windows(), names()]
+        if scan_dialogs():
+            world.show(picture(SECRET, 30, 30))
+            seen.append(outcome())
+        return seen
+
+    out['open'] = with_choice()
+    told = listen()
+    world.show(picture(SECRET, 30, 30))
+    pump(5, lambda: told)
+    pump(0.7)
+    out['a code'] = [list(told), windows(), list(window.found)]
+    out['a code, Esc, a code'] = [then_a_code(), back_works()]
+    put_away()
+
+    world.plug('a', 'b')
+    open_scanner()
+    world.show(picture())
+    pump(0.5)
+    told = while_it_is_read(lambda: js_of(shown('cameraChoice'), 'clicked()'))
+    pump(0.7)
+    out['a frame being read'] = [told, windows(), list(window.found)]
+    out['a frame being read, Esc, a code'] = [then_a_code(), back_works()]
+    put_away()
+
+    with_choice()
+    world.plug()
+    pump(0.05)
+    out['unplugged'] = [names(), focused(), type_('q')]
+    pump(0.7)
+    out['unplugged, later'] = [windows(), focused(), type_('w')]
+    escape()
+    out['unplugged, Esc'] = [windows(), back_works()]
+    put_away()
+
+    with_choice(patience=1500)
+    pump(0.8)
+    world.show(picture())   # its last one: the other camera is not made to answer for the time since
+    pump(1.2)
+    out['silent'] = [windows(), names()]
+    take(1)
+    pump(0.6)
+    out['silent, the other one'] = [windows(), names(), world.on]
+    pump(3, lambda: shown('field') is not None)
+    out['silent as well'] = [windows(), names()]
+    put_away()
+    with_choice(patience=300)
+    pump(1)
+    escape()
+    pump(3, lambda: shown('field') is not None)
+    out['silent, Esc'] = [windows(), names(), type_('q')]
+    escape()
+    out['silent, Esc, Esc'] = [windows(), back_works()]
+    put_away()
+
+    with_choice()
+    world.broke.emit()
+    pump(0.7)
+    out['broken'] = [windows(), names()]
+    world.refusing = ['/dev/b']
+    take(1)
+    pump(0.7)
+    out['broken, the other one refuses at once'] = [windows(), names(), focused(), world.on]
+    put_away()
+    out['broken: back'] = back_works()
+    put_away()
+    return out
+
+
+def choice_left():
+    """the scanner closes while the choice of a camera is open, comes or goes"""
+    out = {}
+
+    def leave(how, act):
+        with_choice()
+        act()
+        pump(0.7)
+        out[how] = [windows(), world.on, back_works()]
+        put_away()
+
+    def back_and_a_code():
+        js('app.goBack()')
+        world.show(picture(SECRET, 30, 30))
+        pump(1, lambda: window.found)
+
+    def back_and_the_choice():
+        js('app.goBack()')
+        js_of(shown('cameraChoice'), 'clicked()')
+        pump(0.7)
+        window.scanner.close()
+
+    leave('close()', lambda: window.scanner.close())
+    leave('back, back', lambda: (js('app.goBack()'), js('app.goBack()')))
+    leave('Esc, Esc', lambda: (escape(), escape()))
+    leave('back, a code', back_and_a_code)
+    out['found'] = list(window.found)
+    leave('back, the choice again, close()', back_and_the_choice)
+    world.plug('a', 'b')
+    open_scanner()
+    world.show(picture())
+    pump(0.1)
+    js_of(shown('cameraChoice'), 'clicked()')
+    js('app.goBack()')   # (the choice is on its way: the app does not know of it yet)
+    pump(0.7)
+    out['back while it comes'] = [windows(), world.on, back_works()]
+    put_away()
+    # destroyed as it is, by an event of the loop (one from outside of it is not done here)
+    with_choice()
+    js('Qt.callLater(function() { app.activeDialogs[0].destroy() })')
+    pump(0.7)
+    out['destroyed'] = [js('app.activeDialogs.length'), len(lines())]
+    js('app.activeDialogs.splice(0)')
+    out['destroyed: back'] = back_works()
+    put_away()
+    return out
+
+
+def over_the_field():
+    """two cameras, and the first one refuses at once: the picture and its buttons are gone before anybody can press them"""
+    out = {}
+
+    def choose(n=None):
+        """opens the choice from the field, if there is a button for it, and takes the n-th line; the lines as they were"""
+        if shown('cameraChoiceInForm') is not None:
+            click('cameraChoiceInForm')
+            pump(0.5)
+        offered = [[i.property('text'), i.property('checked')] for i in lines()]
+        if n is not None:
+            take(n)
+            pump(0.5)
+        return offered
+
+    world.plug('a', 'b')
+    world.refusing = ['/dev/a']
+    clipboard.setText('')
+    open_scanner()
+    pump(0.3)
+    out['refused'] = [names(), why(), focused()]
+    type_('abc')
+    order = []
+    for _ in range(5):
+        press(TAB)
+        order.append(focused())
+    out['Tab'] = order
+    out['offered'] = [choose(), windows()]
+    if lines():   # (else it would be the scanner that closes)
+        escape()
+    out['Esc'] = [windows(), names(), focused(), type_('')]
+    choose(1)
+    out['the other one'] = [windows(), names(), focused(), world.on, desk().property('why')]
+    if world.on:
+        world.show(picture())
+    pump(0.1)
+    out['its picture'] = names()
+    paste_key()
+    out['the field again'] = [names(), why(), type_('d')]
+    out['the same one'] = [choose(1), names(), world.on]
+    if world.on:
+        world.show(picture(SECRET, 30, 30))
+    out['a code'] = [outcome(), back_works()]
+    put_away()
+
+    world.refusing = ['/dev/a']
+    open_scanner()
+    pump(0.3)
+    world.log.clear()
+    choose(0)
+    out['the one that refuses'] = [list(world.log), windows(), names(), focused()]
+    choose()
+    world.plug()
+    pump(0.7)
+    out['unplugged'] = [windows(), names(), why(), focused(), type_('q')]
+    put_away()
+
+    world.plug('a', 'b')
+    world.refusing = ['/dev/a']
+    open_scanner()
+    pump(0.3)
+    choose()
+    out['close()'] = windows()
+    window.scanner.close()
+    pump(0.7)
+    out['closed'] = [windows(), world.on, back_works()]
+    put_away()
+    return out
+
+
+def late():
+    """the picture is left while a frame with a code is being read: what the reader told, and what the caller got"""
+    out = {}
+    world.plug('a')
+    clipboard.setText(OTHER)
+    for how, act in (('pasted', paste_key), ('closed', lambda: window.scanner.close())):
+        open_scanner()
+        world.show(picture())
+        pump(0.5)
+        out[how] = [while_it_is_read(act), outcome()]
+    clipboard.setText('')
+    open_scanner()
+    world.show(picture())
+    pump(0.5)
+    out['to the field'] = [while_it_is_read(paste_key), list(window.found), names(), scan_dialogs()]
+    if scan_dialogs():   # (else the line above says so)
+        click('toCamera')
+        pump(0.3)
+        out['the camera again'] = [list(window.found), names()]
+        world.show(picture(SECRET, 540, 260))
+        out['a new frame'] = outcome()
+    return out
+
+
+def several_lines():
+    """a text of several lines typed into the field"""
+    world.plug('a')
+    clipboard.setText('')
+    open_scanner()
+    paste_key()
+    out = {'hints': int(js_of(shown('field').property('textArea'), 'Number(inputMethodHints)'))}
+    type_('a')
+    for what, key, held in (('Shift+Enter', RETURN, SHIFT), ('Shift+Enter of the keypad', ENTER, SHIFT | KEYPAD),
+                            ('Ctrl+Enter', RETURN, CTRL), ('Ctrl+Shift+Enter', RETURN, CTRL | SHIFT)):
+        press(key, held)
+        out[what] = [focused(), type_('b')]
+        shown('field').property('textArea').forceActiveFocus()
+    press(ENTER, KEYPAD)
+    out['Enter of the keypad'] = [focused(), shown('field').property('text'), list(window.found)]
+    press(RETURN)
+    out['Enter on the button'] = outcome()
+    return out
+
+
 def small():
     """the smallest window, the largest text, a long hint: where everything stands"""
     out = {}
@@ -566,15 +905,15 @@ def small():
     apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
 
     def look(*names_):
-        r = [place(n) for n in names_]
+        r = [place(n) for n in names_ if shown(n) is not None]
         return [[inside(x) for x in r], all(apart(a, b) for i, a in enumerate(r) for b in r[:i])]
     out['picture'] = look('hint', 'pasteOnPicture', 'cameraChoice')
     shot('small, large text')
-    paste_key()
+    world.broke.emit()   # (the longest line of all)
     pump(0.3)
-    out['field'] = look('why', 'field', 'next')
-    r = [place(n) for n in ('next', 'pasteInForm', 'toCamera')]
-    out['its buttons'] = [all(x[0] >= 0 and x[2] <= 400 for x in r), apart(r[0], r[1]) and apart(r[1], r[2])]
+    out['field'] = look('why', 'field', 'next', 'pasteInForm', 'toCamera', 'cameraChoiceInForm')
+    out['words cut'] = [n for n in ('next', 'pasteInForm', 'toCamera', 'cameraChoiceInForm')
+                        if shown(n) is None or shown(n).width() < shown(n).property('implicitWidth')]
     shot('small, large text, field')
     close_scanner()
     js('Config.m3TextScale = 100')
@@ -838,8 +1177,8 @@ class TestThePicture(unittest.TestCase):
         self.assertEqual(OFF, seen['closed'])
 
     def test_the_smallest_window_and_the_largest_text(self):
-        self.assertEqual({'picture': [[True, True, True], True], 'field': [[True, True, True], True],
-                          'its buttons': [True, True]}, self.seen['small'])
+        self.assertEqual({'picture': [[True, True, True], True], 'field': [[True] * 6, True], 'words cut': []},
+                         self.seen['small'])
 
     def test_the_places_that_scan(self):
         self.assertEqual({'pay': [OTHER, OFF], 'sweep': [SECRET + '\n']}, self.seen['callers'])
@@ -878,6 +1217,121 @@ class TestTheCamera(unittest.TestCase):
         found, log = self.seen['log_']
         self.assertEqual([[SECRET], [SECRET], [SECRET]], found)
         self.assertEqual({'lines': True, 'control': True, 'secret': False}, log)
+
+
+class TestTheChoiceOfACamera(unittest.TestCase):
+    """A window over the scanner: whatever happens under it, and however the scanner closes, it does not stay behind"""
+
+    maxDiff = None
+    OPEN = [['Scan QR code', 'Camera'], 2]
+    SCANNER = [['Scan QR code'], 0]
+    NONE = [[], 0]
+    BACK_WORKS = [['Close Platurum?'], NONE]
+    PICTURE = ['pasteOnPicture', 'cameraChoice']
+    FORM = [*FIELD, 'toCamera', 'cameraChoiceInForm']
+
+    @classmethod
+    def setUpClass(cls):
+        cls.seen = play('choice_open', 'choice_left', 'over_the_field')
+
+    def test_a_code_under_it(self):
+        seen = self.seen['choice_open']
+        self.assertEqual(self.OPEN, seen['open'])
+        then = [[self.SCANNER, self.PICTURE, [[SECRET], OFF, 0]], self.BACK_WORKS]
+        for how in ('a code', 'a frame being read'):
+            with self.subTest(how=how):
+                self.assertEqual([[SECRET], self.OPEN, []], seen[how])   # read, and not found
+                self.assertEqual(then, seen[how + ', Esc, a code'])
+
+    def test_unplugged_under_it(self):
+        seen = self.seen['choice_open']
+        self.assertEqual([FIELD, 'field', 'q'], seen['unplugged'])
+        self.assertEqual([self.SCANNER, 'field', 'qw'], seen['unplugged, later'])
+        self.assertEqual([self.NONE, self.BACK_WORKS], seen['unplugged, Esc'])
+
+    def test_a_silent_camera_under_it(self):
+        """it is why the choice was opened: that stays, and the other camera has all of its time to answer"""
+        seen = self.seen['choice_open']
+        self.assertEqual([self.OPEN, self.PICTURE], seen['silent'])
+        self.assertEqual([self.SCANNER, [*self.PICTURE, 'waiting'], '/dev/b'], seen['silent, the other one'])
+        self.assertEqual([self.SCANNER, self.FORM], seen['silent as well'])
+        self.assertEqual([self.SCANNER, self.FORM, 'q'], seen['silent, Esc'])
+        self.assertEqual([self.NONE, self.BACK_WORKS], seen['silent, Esc, Esc'])
+
+    def test_a_broken_camera_under_it(self):
+        seen = self.seen['choice_open']
+        self.assertEqual([self.OPEN, self.PICTURE], seen['broken'])
+        self.assertEqual([self.SCANNER, self.FORM, 'field', OFF], seen['broken, the other one refuses at once'])
+        self.assertEqual(self.BACK_WORKS, seen['broken: back'])
+
+    def test_the_first_camera_refuses_at_once(self):
+        """the other one is reached from the field, and what was typed there stays"""
+        seen = self.seen['over_the_field']
+        broken = 'The camera does not work. Another program may be using it. Paste the code instead.'
+        self.assertEqual([self.FORM, broken, 'field'], seen['refused'])
+        self.assertEqual(['next', 'pasteInForm', 'toCamera', 'cameraChoiceInForm', None], seen['Tab'])   # (then the X)
+        self.assertEqual([[['Camera a', True], ['Camera b', False]], self.OPEN], seen['offered'])
+        self.assertEqual([self.SCANNER, self.FORM, 'cameraChoiceInForm', 'abc'], seen['Esc'])
+        self.assertEqual([self.SCANNER, [*self.PICTURE, 'waiting'], 'pasteOnPicture', '/dev/b', ''], seen['the other one'])
+        self.assertEqual(self.PICTURE, seen['its picture'])
+        self.assertEqual([self.FORM, 'Clipboard is empty', 'abcd'], seen['the field again'])
+        self.assertEqual([[['Camera a', False], ['Camera b', True]], [*self.PICTURE, 'waiting'], '/dev/b'],
+                         seen['the same one'])
+        self.assertEqual([[[SECRET], OFF, 0], self.BACK_WORKS], seen['a code'])
+
+    def test_over_the_field(self):
+        """the choice there goes as the one over the picture does"""
+        seen = self.seen['over_the_field']
+        self.assertEqual([['/dev/a', OFF], self.SCANNER, self.FORM, 'field'], seen['the one that refuses'])
+        gone = 'The camera is disconnected. Paste the code instead.'
+        self.assertEqual([self.SCANNER, FIELD, gone, 'field', 'q'], seen['unplugged'])
+        self.assertEqual(self.OPEN, seen['close()'])
+        self.assertEqual([self.NONE, OFF, self.BACK_WORKS], seen['closed'])
+
+    def test_the_scanner_closes_under_it(self):
+        seen = self.seen['choice_left']
+        for how in ('close()', 'back, back', 'Esc, Esc', 'back, a code', 'back, the choice again, close()',
+                    'back while it comes'):
+            with self.subTest(how=how):
+                self.assertEqual([self.NONE, OFF, self.BACK_WORKS], seen[how])
+        self.assertEqual([SECRET], seen['found'])
+
+    def test_the_scanner_is_destroyed_under_it(self):
+        seen = self.seen['choice_left']
+        # (the scanner's own line stays in the list, as that of any window of the app that is destroyed open)
+        self.assertEqual([1, 0], seen['destroyed'])
+        self.assertEqual(self.BACK_WORKS, seen['destroyed: back'])
+
+
+class TestLeavingThePicture(unittest.TestCase):
+
+    maxDiff = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.seen = play('late', 'several_lines')
+
+    def test_a_frame_that_was_being_read(self):
+        """([SECRET] comes first where a frame was being read: the reader did tell its code, after the picture was left)"""
+        seen = self.seen['late']
+        self.assertEqual([[SECRET], [[OTHER], OFF, 0]], seen['pasted'])
+        self.assertEqual([[SECRET], [[], OFF, 0]], seen['closed'])
+        self.assertEqual([[SECRET], [], [*FIELD, 'toCamera'], 1], seen['to the field'])
+        self.assertEqual([[], ['pasteOnPicture', 'waiting']], seen['the camera again'])
+        self.assertEqual([[SECRET], OFF, 0], seen['a new frame'])
+
+    def test_enter_in_the_field(self):
+        seen = self.seen['several_lines']
+        self.assertEqual(['field', 'a\nb'], seen['Shift+Enter'])
+        self.assertEqual(['field', 'a\nb\nb'], seen['Shift+Enter of the keypad'])
+        self.assertEqual(['field', 'a\nb\nbb'], seen['Ctrl+Enter'])
+        self.assertEqual(['field', 'a\nb\nbbb'], seen['Ctrl+Shift+Enter'])
+        self.assertEqual(['next', 'a\nb\nbbb', []], seen['Enter of the keypad'])
+        self.assertEqual([['a\nb\nbbb'], OFF, 0], seen['Enter on the button'])
+
+    def test_a_keyboard_is_told_to_learn_nothing(self):
+        # ImhSensitiveData | ImhNoAutoUppercase | ImhNoPredictiveText
+        self.assertEqual(0x2 | 0x4 | 0x40, self.seen['several_lines']['hints'])
 
 
 class TestWithoutTheParts(unittest.TestCase):

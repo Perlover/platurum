@@ -1,0 +1,2 @@
+• If you open another payment link while you are entering an amount or paying, the recipients and amounts of the two payments no longer get mixed up.
+• After opening a payment link that the app cannot use, you can still pay the invoice that was already open.

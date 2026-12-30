@@ -307,6 +307,12 @@ msgstr "Αυτή η συναλλαγή απαιτεί υψηλότερη χρέ�
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Δοκιμάστε να αυξήσετε τη χρέωση της συναλλαγής σας ή χρησιμοποιήστε διακομιστή με χαμηλότερη χρέωση αναμετάδοσης."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Το Platurum συνδέεται σε έναν μοναδικό διακομιστή για να λάβει το ιστορικό των συναλλαγών σας. Αυτός ο διακομιστής θα μάθει τις διευθύνσεις του πορτοφολιού σας."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Δεν ήταν δυνατός ο έλεγχος του αντιγράφου ασφαλείας αυτή τη στιγμή. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Το αντίγραφο ασφαλείας άλλαξε και δεν έχει γραφτεί ακόμη. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Το πορτοφόλι δεν έχει ξεκλειδωθεί ακόμη: το αντίγραφο ασφαλείας θα γραφτεί μόλις ξεκλειδωθεί."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Οι υπηρεσίες Google Play δεν είναι διαθέσιμες τώρα σε αυτό το τηλέφωνο. Το αντίγραφο ασφαλείας στο Google Drive θα ενημερωθεί μόλις λειτουργήσουν ξανά."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "Αλλαγές σε αναμονή αποθήκευσης"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Το πορτοφόλι δεν έχει ξεκλειδωθεί ακόμη: το αντίγραφο ασφαλείας θα γραφτεί μόλις ξεκλειδωθεί."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Η τοποθεσία του αντιγράφου περιέχει κανάλια που δεν έχει αυτό το πορτοφόλι. Η εγγραφή σταμάτησε για να μη διαγραφούν."
 
@@ -610,10 +620,6 @@ msgstr "Ένα νέο κανάλι δεν είναι ακόμη στο αντί�
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Η πιο πρόσφατη κατάσταση του καναλιού δεν έχει γραφτεί ακόμη. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Το αντίγραφο ασφαλείας άλλαξε και δεν έχει γραφτεί ακόμη. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "Ολοκλήρωση της πληρωμής"
 msgid "Payment requests"
 msgstr "Αιτήσεις πληρωμής"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Δεν ήταν δυνατή η επίλυση της διεύθυνσης"
 
@@ -1708,6 +1711,12 @@ msgstr "Η ανταλλαγή ακυρώθηκε"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Η ανταλλαγή έχει ήδη χρηματοδοτηθεί, η ακύρωση απορρίπτεται"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Το δίκτυο δεν έχει αποδεχτεί ακόμη τη συναλλαγή. Το πορτοφόλι συνεχίζει να προσπαθεί όσο αυτό το παράθυρο είναι ανοιχτό. Μην αφήνετε την εφαρμογή κλειστή για περισσότερο από μία ημέρα: αν στο μεταξύ γίνει η ανταλλαγή, μπορεί να χάσετε το ποσό της ανταλλαγής."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Το δίκτυο δεν αποδέχτηκε τη συναλλαγή. Το πιθανότερο είναι ότι η ανταλλαγή δεν έγινε και ότι τα νομίσματά σας είναι ακόμη στο πορτοφόλι. Αν τελικά το δίκτυο αποδεχτεί τη συναλλαγή, η ανταλλαγή θα συνεχιστεί ως συνήθως. Ανοίξτε ξανά την εφαρμογή σε μία ή δύο ημέρες και αφήστε την ανοιχτή για λίγα λεπτά: μέχρι τότε το κανάλι σας ίσως μπορεί να λάβει μόνο μικρότερο ποσό. Διαφορετικά, ο διακομιστής μπορεί να κλείσει το κανάλι σας και θα χάσετε το ποσό της ανταλλαγής, αν αυτή τελικά έγινε."
 
 msgid "Timeout"
 msgstr "Λήξη χρονικού ορίου"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -12025,6 +12031,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr "Τα δεδομένα είναι πολύ μεγάλα για QR"
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "λέξη"
@@ -12147,6 +12181,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "Εκροή συναλλαγής"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "Η οθόνη δεν είναι διαθέσιμη"
@@ -12177,6 +12223,10 @@ msgstr "Σάρωση κλειδιών"
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

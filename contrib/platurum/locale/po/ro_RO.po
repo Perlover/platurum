@@ -309,6 +309,12 @@ msgstr "Această tranzacție necesită un comision mai mare, altfel nu va fi pro
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Încearcă să mărești comisionul tranzacției sau folosește un server cu un comision de retransmitere mai mic."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum se conectează la un singur server pentru a primi istoricul tranzacțiilor tale. Acest server va afla adresele portofelului tău."
 
@@ -510,6 +516,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Copia de rezervă nu a putut fi verificată acum. Portofelul va reîncerca singur."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Copia de rezervă s-a schimbat și nu este încă scrisă. Portofelul va reîncerca singur."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Portofelul nu este încă deblocat: copia de rezervă se scrie după deblocare."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Serviciile Google Play nu sunt disponibile acum pe acest telefon. Copia de rezervă din Google Drive va fi actualizată când acestea vor funcționa din nou."
 
@@ -589,10 +603,6 @@ msgid "Changes waiting to be saved"
 msgstr "Modificări în așteptarea salvării"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Portofelul nu este încă deblocat: copia de rezervă se scrie după deblocare."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Locul copiei de rezervă conține canale pe care acest portofel nu le are. Scrierea este oprită ca să nu fie șterse."
 
@@ -612,10 +622,6 @@ msgstr "Un canal nou nu este încă în copia de rezervă. Portofelul va reînce
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Cea mai recentă stare a canalului nu este încă scrisă. Portofelul va reîncerca singur."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Copia de rezervă s-a schimbat și nu este încă scrisă. Portofelul va reîncerca singur."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1668,9 +1674,6 @@ msgstr "Se finalizează plata"
 msgid "Payment requests"
 msgstr "Cereri de plată"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Nu s-a putut rezolva adresa"
 
@@ -1728,6 +1731,12 @@ msgstr "Schimb anulat"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Schimbul a fost deja finanțat, anularea este refuzată"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Rețeaua nu a acceptat încă tranzacția. Portofelul continuă să încerce cât timp această fereastră este deschisă. Nu ține aplicația închisă mai mult de o zi: dacă schimbul are loc între timp, ai putea pierde suma schimbului."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Rețeaua nu a acceptat tranzacția. Cel mai probabil schimbul nu a avut loc, iar monedele tale sunt încă în portofel. Dacă tranzacția trece totuși, schimbul continuă ca de obicei. Deschide din nou aplicația peste o zi sau două și las-o deschisă câteva minute: până atunci, suma pe care o poate primi canalul tău ar putea fi mai mică. Altfel, serverul ar putea închide canalul tău, iar atunci vei pierde suma schimbului, dacă acesta a avut totuși loc."
 
 msgid "Timeout"
 msgstr "Timp expirat"
@@ -1894,9 +1903,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -12080,6 +12086,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr "Date prea mari pentru QR"
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "cuvânt"
@@ -12202,6 +12236,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "Ieșire tranzacție"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "Ecran indisponibil"
@@ -12233,6 +12279,10 @@ msgstr "Colectează chei"
 msgctxt "main|"
 msgid "Network"
 msgstr "Rețea"
+
+msgctxt "main|"
+msgid "Quit"
+msgstr ""
 
 msgctxt "main|"
 msgid "Error"

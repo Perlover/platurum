@@ -297,6 +297,12 @@ msgstr "Transaksi ini memerlukan biaya yang lebih tinggi, atau transaksi tidak a
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Coba naikkan biaya transaksi Anda, atau gunakan server dengan biaya relay yang lebih rendah."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum terhubung ke satu server untuk menerima riwayat transaksi Anda. Server ini akan mengetahui alamat dompet Anda."
 
@@ -498,6 +504,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Cadangan tidak dapat diperiksa saat ini. Dompet akan mencoba lagi sendiri."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Cadangan sudah berubah dan belum ditulis. Dompet akan mencoba lagi sendiri."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Dompet belum dibuka kuncinya: cadangan akan ditulis setelah kuncinya dibuka."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Layanan Google Play saat ini tidak tersedia di ponsel ini. Cadangan di Google Drive akan diperbarui setelah layanan itu berfungsi lagi."
 
@@ -577,10 +591,6 @@ msgid "Changes waiting to be saved"
 msgstr "Perubahan menunggu disimpan"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Dompet belum dibuka kuncinya: cadangan akan ditulis setelah kuncinya dibuka."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Tempat cadangan berisi saluran yang tidak dimiliki dompet ini. Penulisan dihentikan agar saluran itu tidak terhapus."
 
@@ -600,10 +610,6 @@ msgstr "Saluran baru belum ada di cadangan. Dompet akan mencoba lagi sendiri."
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Keadaan saluran terbaru belum ditulis. Dompet akan mencoba lagi sendiri."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Cadangan sudah berubah dan belum ditulis. Dompet akan mencoba lagi sendiri."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1620,9 +1626,6 @@ msgstr "Menyelesaikan pembayaran"
 msgid "Payment requests"
 msgstr "Permintaan pembayaran"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Tidak dapat memproses alamat"
 
@@ -1680,6 +1683,12 @@ msgstr "Swap dibatalkan"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Swap sudah didanai, pembatalan ditolak"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Jaringan belum menerima transaksi ini. Dompet terus mencoba selama jendela ini terbuka. Jangan biarkan aplikasi tertutup lebih dari satu hari: jika sementara itu swap terlaksana, Anda bisa kehilangan jumlah swap."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Jaringan tidak menerima transaksi ini. Kemungkinan besar swap tidak terlaksana dan koin Anda masih ada di dompet. Jika jaringan ternyata menerima transaksi ini, swap akan berlanjut seperti biasa. Buka lagi aplikasi setelah satu atau dua hari dan biarkan terbuka selama beberapa menit: sampai saat itu, saluran Anda mungkin hanya dapat menerima lebih sedikit. Jika tidak, server mungkin menutup saluran Anda, dan Anda akan kehilangan jumlah swap jika swap ternyata terlaksana."
 
 msgid "Timeout"
 msgstr "Waktu habis"
@@ -1844,9 +1853,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -11962,6 +11968,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr "Data terlalu besar untuk QR"
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "kata"
@@ -12084,6 +12118,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "Output transaksi"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "Layar tidak tersedia"
@@ -12114,6 +12160,10 @@ msgstr "Sapu kunci"
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

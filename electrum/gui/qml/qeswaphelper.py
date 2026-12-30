@@ -176,6 +176,8 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         self._canCancel = False
         self._swap = None
         self._fut_htlc_wait = None
+        self._resending = False
+        self._window_gone = False
 
         self._service_available = False
         self._send_amount = 0
@@ -204,6 +206,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         transport_task = self.transport_task  # read once: the asyncio thread clears it when the transport ends
         if transport_task is not None:
             transport_task.cancel()
+        self._window_gone = True  # Platurum (BR-836): resend_funding reads it before each send
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)
@@ -375,6 +378,19 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         if self._canCancel != canCancel:
             self._canCancel = canCancel
             self.canCancelChanged.emit()
+
+    resendingChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=resendingChanged)
+    def resending(self):
+        """Platurum (BR-836): the network has not accepted the funding tx yet: the window is left through Cancel only,
+        so that the person sees how the swap ended"""
+        return self._resending
+
+    @resending.setter
+    def resending(self, resending):
+        if self._resending != resending:
+            self._resending = resending
+            self.resendingChanged.emit()
 
     availableSwapServersChanged = pyqtSignal()
     @pyqtProperty(QESwapServerNPubListModel, notify=availableSwapServersChanged)
@@ -624,7 +640,9 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         # if slider is on reverse swap side when timer hits, ignore
         if self.isReverse:
             return
-        self.update_tx(self._send_amount)
+        # Platurum (BR-836): once the swap started, _tx is its own tx, whose fee does not change with the estimates
+        if self._state not in [QESwapHelper.State.Started, QESwapHelper.State.Success, QESwapHelper.State.Cancelled]:
+            self.update_tx(self._send_amount)
         # add lockup fees, but the swap amount is position
         pay_amount = self._send_amount + self._tx.get_fee() if self._tx else 0
         self.miningfee = QEAmount(amount_sat=self._tx.get_fee()) if self._tx else QEAmount()
@@ -663,23 +681,35 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
 
         async def swap_body():
             assert self.swap_transport is not None, "Swap transport not available"
+            swap_manager = self._wallet.wallet.lnworker.swap_manager  # once: the window's wallet might change
             try:
-                dummy_tx = self._create_tx(onchain_amount)
+                dummy_tx = self._tx = self._create_tx(onchain_amount)
+                self.miningfee = QEAmount(amount_sat=dummy_tx.get_fee())
                 self.userinfo = _('Performing swap...')
                 self.state = QESwapHelper.State.Started
-                self._swap, invoice = await self._wallet.wallet.lnworker.swap_manager.request_normal_swap(
+                self._swap, invoice = await swap_manager.request_normal_swap(
                     transport=self.swap_transport,
                     lightning_amount_sat=lightning_amount,
                     expected_onchain_amount_sat=onchain_amount,
                 )
 
-                tx = self._wallet.wallet.lnworker.swap_manager.create_funding_tx(self._swap, dummy_tx, password=self._wallet.password)
-                coro2 = self._wallet.wallet.lnworker.swap_manager.wait_for_htlcs_and_broadcast(
+                tx = swap_manager.create_funding_tx(self._swap, dummy_tx, password=self._wallet.password)
+                coro2 = swap_manager.wait_for_htlcs_and_broadcast(
                     transport=self.swap_transport, swap=self._swap, invoice=invoice, tx=tx)
                 self._fut_htlc_wait = fut = asyncio.create_task(coro2)
 
                 self.canCancel = True
                 txid = await fut
+                if txid and not swap_manager.is_funding_accepted(self._swap):
+                    # Platurum (BR-836): raises if swaphelper is destroyed at this point: then nothing is sent again
+                    self.resending = True
+                    self._fut_htlc_wait = fut = asyncio.create_task(swap_manager.resend_funding(
+                        self._swap, tx, on_not_accepted=self._on_funding_not_accepted,
+                        is_wanted=lambda: not self._window_gone))
+                    self.canCancel = True  # also if Cancel was pressed just before: it must stop this task
+                    if not await fut:
+                        self._set_funding_unknown()
+                        return
                 try:  # swaphelper might be destroyed at this point
                     if txid:
                         self.userinfo = _('Success!')
@@ -690,12 +720,20 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
                 except RuntimeError:
                     pass
             except asyncio.CancelledError:
-                if self._wallet.wallet.lnworker.swap_manager.cancel_normal_swap(self._swap):
+                if self._swap is None or swap_manager.cancel_normal_swap(self._swap):  # None: no swap yet
                     self.userinfo = _('Swap cancelled')
                     self.state = QESwapHelper.State.Cancelled
                 else:
-                    self.userinfo = _('Swap was already funded, refusing to cancel')
-                    self.state = QESwapHelper.State.Success
+                    try:  # swaphelper might be destroyed at this point
+                        self.resending = True
+                        await swap_manager.funding_send_ended(self._swap, timeout=10)
+                        if swap_manager.is_funding_accepted(self._swap):
+                            self.userinfo = _('Swap was already funded, refusing to cancel')
+                            self.state = QESwapHelper.State.Success
+                        else:
+                            self._set_funding_unknown()
+                    except RuntimeError:
+                        pass
             except Exception as e:
                 try:  # swaphelper might be destroyed at this point
                     self.state = QESwapHelper.State.Failed
@@ -706,6 +744,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
             finally:
                 try:  # swaphelper might be destroyed at this point
                     self.canCancel = False
+                    self.resending = False
                     self._swap = None
                     self._fut_htlc_wait = None
                 except RuntimeError:
@@ -716,6 +755,22 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         except BaseException:
             payment_done()  # never scheduled
             raise
+
+    def _on_funding_not_accepted(self):
+        self.userinfo = _('Performing swap...') + '\n\n' + _(
+            "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. "
+            "Do not keep the app closed for more than a day: if the swap goes through meanwhile, "
+            "you could lose the swap amount.")
+
+    def _set_funding_unknown(self):
+        self.userinfo = _(
+            "The network has not accepted the transaction. Most likely the swap did not take place, and your coins "
+            "are still in the wallet. If the transaction does get through, the swap goes on as usual. "
+            "Open the app again in a day or two and leave it open for a few minutes: until then your channel may "
+            "receive less. Otherwise the server may close your channel, and you would lose the amount of a swap "
+            "that did get through.")
+        # not Failed: that would offer Ok again, with the amounts computed before this swap
+        self.state = QESwapHelper.State.Cancelled
 
     def _create_tx(self, onchain_amount: Union[int, str, None]) -> PartialTransaction:
         # TODO: func taken from qt GUI, this should be common code

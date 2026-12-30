@@ -297,6 +297,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum 将连接到一台特定的服务器以获取您的交易记录。该服务器将获知您的钱包地址。"
 
@@ -498,6 +504,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "刚才无法检查备份。钱包将自动重试。"
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "备份已更改，尚未写入。钱包将自动重试。"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "钱包尚未解锁：解锁后将写入备份。"
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "这部手机上的 Google Play 服务目前不可用。待其恢复正常后，Google 云端硬盘中的备份将会更新。"
 
@@ -577,10 +591,6 @@ msgid "Changes waiting to be saved"
 msgstr "有更改等待保存"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "钱包尚未解锁：解锁后将写入备份。"
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "备份位置中有此钱包没有的通道。已停止写入，以免将其删除。"
 
@@ -600,10 +610,6 @@ msgstr "新通道尚未进入备份。钱包将自动重试。"
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "通道的最新状态尚未写入。钱包将自动重试。"
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "备份已更改，尚未写入。钱包将自动重试。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1620,9 +1626,6 @@ msgstr "正在完成付款"
 msgid "Payment requests"
 msgstr "支付请求"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1680,6 +1683,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr ""
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "网络尚未接受此交易。此窗口打开期间，钱包会继续尝试。请不要让应用关闭超过一天：如果互换在此期间进行了，您可能会损失互换金额。"
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "网络未接受此交易。最可能的情况是：互换没有进行，您的币仍在钱包中。如果交易最终还是被接受，互换会照常继续。请在一两天后再次打开应用，并让它保持打开几分钟：在此之前，您的通道可接收的金额可能较少。否则，服务器可能会关闭您的通道，而如果互换其实进行了，您就会损失互换金额。"
 
 msgid "Timeout"
 msgstr ""
@@ -1844,9 +1853,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -11915,6 +11921,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "单词"
@@ -12037,6 +12071,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr ""
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "页面不可用"
@@ -12067,6 +12113,10 @@ msgstr ""
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

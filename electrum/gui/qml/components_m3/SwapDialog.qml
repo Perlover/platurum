@@ -34,6 +34,7 @@ M3FullScreenDialog {
 
     title: qsTranslate('SwapDialog', 'Lightning Swap')
     iconName: 'swap_horiz'
+    allowClose: !swaphelper.resending  // Platurum (BR-836): left through Cancel, which says how the swap ended
 
     readonly property string _lightningIconName: 'bolt'
     readonly property string _onchainIconName: 'account_balance_wallet'
@@ -50,6 +51,8 @@ M3FullScreenDialog {
             contentHeight: content.implicitHeight + 2 * m3.space16
             interactive: height < contentHeight
             boundsBehavior: Flickable.StopAtBounds
+
+            PointHandler { id: finger }
 
             ColumnLayout {
                 id: content
@@ -144,6 +147,7 @@ M3FullScreenDialog {
 
                 M3Button {
                     Layout.alignment: Qt.AlignHCenter
+                    Layout.maximumWidth: content.width  // a wider label would stretch the column, the note with it
                     visible: swaphelper.isNostr()
                     variant: 'tonal'
                     iconName: 'dns'
@@ -211,6 +215,12 @@ M3FullScreenDialog {
         target: swaphelper
         function onSliderPosChanged() {
             swapslider.value = swaphelper.sliderPos
+        }
+        // Platurum (BR-836): what became of the funding transaction is shown from its beginning (a running flick stops);
+        // the list is not taken from under a finger
+        function onUserinfoChanged() {
+            if ((swaphelper.resending || swaphelper.state == SwapHelper.Cancelled) && !finger.active)
+                flickable.contentY = 0
         }
         function onStateChanged() {
             if (swaphelper.state == SwapHelper.Success) {

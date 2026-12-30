@@ -309,6 +309,12 @@ msgstr "Táto transakcia vyžaduje vyšší poplatok, inak ju váš aktuálny se
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum sa pripája k jedinému serveru, aby získal históriu vašich transakcií. Tento server sa dozvie adresy vašej peňaženky."
 
@@ -510,6 +516,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Zálohu sa teraz nepodarilo skontrolovať. Peňaženka to skúsi znova sama."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Záloha sa zmenila a ešte nie je zapísaná. Peňaženka to skúsi znova sama."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Peňaženka ešte nie je odomknutá: záloha sa zapíše po odomknutí."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Služby Google Play teraz nie sú v tomto telefóne dostupné. Záloha na Disku Google sa aktualizuje, keď budú znova fungovať."
 
@@ -589,10 +603,6 @@ msgid "Changes waiting to be saved"
 msgstr "Zmeny čakajú na uloženie"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Peňaženka ešte nie je odomknutá: záloha sa zapíše po odomknutí."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Miesto zálohy obsahuje kanály, ktoré táto peňaženka nemá. Zápis je zastavený, aby sa nevymazali."
 
@@ -612,10 +622,6 @@ msgstr "Nový kanál ešte nie je v zálohe. Peňaženka to skúsi znova sama."
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Najnovší stav kanála ešte nie je zapísaný. Peňaženka to skúsi znova sama."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Záloha sa zmenila a ešte nie je zapísaná. Peňaženka to skúsi znova sama."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1668,9 +1674,6 @@ msgstr "Dokončovanie platby"
 msgid "Payment requests"
 msgstr "Žiadosti o platbu"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Adresu sa nepodarilo vyhodnotiť"
 
@@ -1728,6 +1731,12 @@ msgstr "Swap bol zrušený"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Swap už bol financovaný, zrušenie sa odmieta"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Sieť transakciu zatiaľ neprijala. Peňaženka to skúša ďalej, kým je toto okno otvorené. Nenechávajte aplikáciu zatvorenú dlhšie ako deň: ak sa swap medzitým uskutoční, môžete prísť o sumu swapu."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Sieť transakciu neprijala. S najväčšou pravdepodobnosťou sa swap neuskutočnil a vaše mince sú stále v peňaženke. Ak transakcia predsa len prejde, swap bude pokračovať ako zvyčajne. O deň alebo dva aplikáciu znova otvorte a nechajte ju niekoľko minút otvorenú: dovtedy môže váš kanál prijímať menej. Inak môže server váš kanál zatvoriť, a ak sa swap predsa len uskutočnil, prídete o jeho sumu."
 
 msgid "Timeout"
 msgstr "Časový limit vypršal"
@@ -1894,9 +1903,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -12071,6 +12077,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr "Údaje sú pre QR kód príliš veľké"
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "slovo"
@@ -12193,6 +12227,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "Výstup transakcie"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "Obrazovka nie je dostupná"
@@ -12223,6 +12269,10 @@ msgstr "Zmiesť kľúč(e)"
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

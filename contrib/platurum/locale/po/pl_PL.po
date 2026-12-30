@@ -309,6 +309,12 @@ msgstr "Ta transakcja wymaga wyższej prowizji, w przeciwnym razie twój obecny 
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Spróbuj zwiększyć prowizję transakcyjną lub użyj serwera z niższą minimalną prowizją przekazania."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum łączy się z jednym serwerem, aby pobrać historię twoich transakcji. Ten serwer pozna adresy twojego portfela."
 
@@ -510,6 +516,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Nie udało się teraz sprawdzić kopii zapasowej. Portfel sam spróbuje ponownie."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Kopia zapasowa się zmieniła i nie jest jeszcze zapisana. Portfel sam spróbuje ponownie."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Portfel nie jest jeszcze odblokowany: kopia zapasowa zostanie zapisana po odblokowaniu."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Usługi Google Play są teraz niedostępne na tym telefonie. Kopia zapasowa na Dysku Google zostanie zaktualizowana, gdy znów zaczną działać."
 
@@ -589,10 +603,6 @@ msgid "Changes waiting to be saved"
 msgstr "Zmiany czekają na zapis"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Portfel nie jest jeszcze odblokowany: kopia zapasowa zostanie zapisana po odblokowaniu."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Miejsce kopii zapasowej zawiera kanały, których ten portfel nie ma. Zapis jest zatrzymany, aby ich nie skasować."
 
@@ -612,10 +622,6 @@ msgstr "Nowego kanału nie ma jeszcze w kopii zapasowej. Portfel sam spróbuje p
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Najnowszy stan kanału nie jest jeszcze zapisany. Portfel sam spróbuje ponownie."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Kopia zapasowa się zmieniła i nie jest jeszcze zapisana. Portfel sam spróbuje ponownie."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1668,9 +1674,6 @@ msgstr "Kończenie płatności"
 msgid "Payment requests"
 msgstr "Żądania płatności"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Nie udało się rozwiązać adresu"
 
@@ -1728,6 +1731,12 @@ msgstr "Swap anulowany"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Swap został już sfinansowany, odmowa anulowania"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Sieć jeszcze nie przyjęła transakcji. Portfel ponawia próby, dopóki to okno jest otwarte. Nie zostawiaj aplikacji zamkniętej na dłużej niż dobę: jeśli swap w tym czasie dojdzie do skutku, możesz stracić kwotę swapu."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Sieć nie przyjęła transakcji. Najprawdopodobniej swap nie doszedł do skutku, a twoje monety nadal są w portfelu. Jeśli transakcja jednak przejdzie, swap potoczy się dalej jak zwykle. Otwórz aplikację ponownie za dzień lub dwa i zostaw ją otwartą na kilka minut: do tego czasu kwota, którą twój kanał może odebrać, może być mniejsza. W przeciwnym razie serwer może zamknąć twój kanał, a wtedy stracisz kwotę swapu, jeśli swap jednak doszedł do skutku."
 
 msgid "Timeout"
 msgstr "Przekroczono limit czasu"
@@ -1894,9 +1903,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -12077,6 +12083,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr "Dane zbyt duże dla kodu QR"
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "słowo"
@@ -12199,6 +12233,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "Wyjście transakcji"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "Ekran niedostępny"
@@ -12229,6 +12275,10 @@ msgstr "Opróżnij klucze"
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

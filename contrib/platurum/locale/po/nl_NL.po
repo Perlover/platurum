@@ -299,6 +299,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum maakt verbinding met één unieke server om je transactiegeschiedenis op te halen. Deze server komt je portemonnee-adressen te weten."
 
@@ -500,6 +506,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "De back-up kon zojuist niet worden gecontroleerd. De portemonnee probeert het zelf opnieuw."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "De back-up is gewijzigd en nog niet geschreven. De portemonnee probeert het zelf opnieuw."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "De portemonnee is nog niet ontgrendeld: de back-up wordt geschreven zodra dat zo is."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Google Play-services zijn nu niet beschikbaar op deze telefoon. De back-up in Google Drive wordt bijgewerkt zodra ze weer werken."
 
@@ -579,10 +593,6 @@ msgid "Changes waiting to be saved"
 msgstr "Wijzigingen wachten op opslaan"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "De portemonnee is nog niet ontgrendeld: de back-up wordt geschreven zodra dat zo is."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "De back-upplek bevat kanalen die deze portemonnee niet heeft. Het schrijven is gestopt om ze niet te wissen."
 
@@ -602,10 +612,6 @@ msgstr "Een nieuw kanaal staat nog niet in de back-up. De portemonnee probeert h
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "De nieuwste kanaaltoestand is nog niet geschreven. De portemonnee probeert het zelf opnieuw."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "De back-up is gewijzigd en nog niet geschreven. De portemonnee probeert het zelf opnieuw."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1640,9 +1646,6 @@ msgstr "Betaling wordt afgerond"
 msgid "Payment requests"
 msgstr "Betaalverzoeken"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1700,6 +1703,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "De swap is al gefinancierd, annuleren wordt geweigerd"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Het netwerk heeft de transactie nog niet geaccepteerd. De portemonnee blijft het proberen zolang dit venster open is. Houd de app niet langer dan een dag gesloten: als de swap intussen doorgaat, kun je het swapbedrag verliezen."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Het netwerk heeft de transactie niet geaccepteerd. Hoogstwaarschijnlijk is de swap niet doorgegaan en zitten je munten nog in de portemonnee. Als de transactie toch doorkomt, gaat de swap gewoon verder. Open de app over een dag of twee opnieuw en laat die een paar minuten openstaan: tot die tijd kan je kanaal mogelijk minder ontvangen. Anders kan de server je kanaal sluiten, en dan verlies je het swapbedrag als de swap toch is doorgegaan."
 
 msgid "Timeout"
 msgstr "Time-out"
@@ -1865,9 +1874,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -11969,6 +11975,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "woord"
@@ -12091,6 +12125,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "Tx-output"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "Scherm niet beschikbaar"
@@ -12121,6 +12167,10 @@ msgstr ""
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

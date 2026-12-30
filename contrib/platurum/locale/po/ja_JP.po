@@ -297,6 +297,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "取引手数料を上げるか、リレー手数料がより低いサーバーを使用してください。"
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurumはトランザクション履歴を受け取るために1つのサーバーに接続します。このサーバーにはウォレットのアドレスが知られます。"
 
@@ -498,6 +504,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "今回はバックアップを確認できませんでした。ウォレットが自動で再試行します。"
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "バックアップが変更され、まだ書き込まれていません。ウォレットが自動で再試行します。"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "ウォレットはまだロック解除されていません：解除されるとバックアップが書き込まれます。"
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "現在、このスマートフォンでは Google Play 開発者サービスを利用できません。サービスが再び動作するようになると、Google ドライブのバックアップが更新されます。"
 
@@ -577,10 +591,6 @@ msgid "Changes waiting to be saved"
 msgstr "保存待ちの変更"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "ウォレットはまだロック解除されていません：解除されるとバックアップが書き込まれます。"
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "バックアップの保存先に、このウォレットにないチャネルがあります。それらを消さないよう、書き込みを停止しました。"
 
@@ -600,10 +610,6 @@ msgstr "新しいチャネルはまだバックアップに入っていません
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "最新のチャネル状態はまだ書き込まれていません。ウォレットが自動で再試行します。"
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "バックアップが変更され、まだ書き込まれていません。ウォレットが自動で再試行します。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1620,9 +1626,6 @@ msgstr "支払いを完了しています"
 msgid "Payment requests"
 msgstr "支払い請求"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1680,6 +1683,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "スワップはすでに入金済みのため、キャンセルできません"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "ネットワークはまだトランザクションを受け入れていません。このウィンドウを開いている間、ウォレットは再試行を続けます。1日を超えてアプリを閉じたままにしないでください。その間にスワップが成立すると、スワップ額を失う可能性があります。"
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "ネットワークはトランザクションを受け入れませんでした。スワップが成立しておらず、コインがまだウォレットにある可能性が最も高いです。トランザクションが後から受け入れられた場合は、スワップは通常どおり続きます。1日か2日後にアプリをもう一度開き、数分間開いたままにしてください。それまでは、チャネルで受け取れる額が少なくなる可能性があります。そうしないと、サーバーがチャネルをクローズする可能性があり、スワップが成立していた場合はスワップ額を失います。"
 
 msgid "Timeout"
 msgstr ""
@@ -1844,9 +1853,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -11928,6 +11934,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "単語"
@@ -12050,6 +12084,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr ""
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "画面を利用できません"
@@ -12080,6 +12126,10 @@ msgstr "鍵をスイープ"
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

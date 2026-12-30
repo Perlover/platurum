@@ -305,6 +305,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum เชื่อมต่อกับเซิร์ฟเวอร์หนึ่งเครื่องเพื่อรับประวัติธุรกรรมของคุณ เซิร์ฟเวอร์นี้จะทราบที่อยู่ในกระเป๋าเงินของคุณ"
 
@@ -506,6 +512,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "ตรวจสอบข้อมูลสำรองไม่ได้ในขณะนี้ กระเป๋าเงินจะลองอีกครั้งเอง"
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "ข้อมูลสำรองเปลี่ยนไปและยังไม่ได้เขียน กระเป๋าเงินจะลองอีกครั้งเอง"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "กระเป๋าเงินยังไม่ได้ปลดล็อก: จะเขียนข้อมูลสำรองเมื่อปลดล็อกแล้ว"
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "บริการ Google Play ใช้งานไม่ได้บนโทรศัพท์เครื่องนี้ในขณะนี้ ข้อมูลสำรองใน Google ไดรฟ์จะอัปเดตเมื่อบริการกลับมาทำงานอีกครั้ง"
 
@@ -585,10 +599,6 @@ msgid "Changes waiting to be saved"
 msgstr "การเปลี่ยนแปลงรอการบันทึก"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "กระเป๋าเงินยังไม่ได้ปลดล็อก: จะเขียนข้อมูลสำรองเมื่อปลดล็อกแล้ว"
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "ที่เก็บข้อมูลสำรองมีช่องทางที่กระเป๋าเงินนี้ไม่มี จึงหยุดเขียนเพื่อไม่ให้ช่องทางเหล่านั้นถูกลบ"
 
@@ -608,10 +618,6 @@ msgstr "ช่องทางใหม่ยังไม่อยู่ในข
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "สถานะล่าสุดของช่องทางยังไม่ได้เขียน กระเป๋าเงินจะลองอีกครั้งเอง"
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "ข้อมูลสำรองเปลี่ยนไปและยังไม่ได้เขียน กระเป๋าเงินจะลองอีกครั้งเอง"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1628,9 +1634,6 @@ msgstr "กำลังดำเนินการชำระเงินให
 msgid "Payment requests"
 msgstr "คำขอชำระเงิน"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1688,6 +1691,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "การแลกเปลี่ยนได้รับเงินแล้ว จึงปฏิเสธการยกเลิก"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "เครือข่ายยังไม่ยอมรับธุรกรรม กระเป๋าเงินจะพยายามต่อไปตราบใดที่หน้าต่างนี้ยังเปิดอยู่ อย่าปิดแอปไว้นานเกินหนึ่งวัน: หากการแลกเปลี่ยนเกิดขึ้นในระหว่างนั้น คุณอาจสูญเสียจำนวนเงินของการแลกเปลี่ยน"
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "เครือข่ายไม่ได้ยอมรับธุรกรรม เป็นไปได้มากที่สุดว่าการแลกเปลี่ยนไม่ได้เกิดขึ้นและเหรียญของคุณยังอยู่ในกระเป๋าเงิน หากสุดท้ายแล้วธุรกรรมผ่าน การแลกเปลี่ยนจะดำเนินต่อไปตามปกติ โปรดเปิดแอปอีกครั้งในอีกหนึ่งหรือสองวัน แล้วเปิดทิ้งไว้สองสามนาที: จนกว่าจะถึงตอนนั้น ช่องทางของคุณอาจรับได้น้อยลง หากไม่ทำเช่นนั้น เซิร์ฟเวอร์อาจปิดช่องทางของคุณ และหากการแลกเปลี่ยนเกิดขึ้นจริง คุณจะสูญเสียจำนวนเงินของการแลกเปลี่ยนนั้น"
 
 msgid "Timeout"
 msgstr ""
@@ -1852,9 +1861,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"
@@ -11970,6 +11976,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr "ข้อมูลมีขนาดใหญ่เกินไปสำหรับคิวอาร์โค้ด"
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "คำ"
@@ -12092,6 +12126,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "เอาต์พุตธุรกรรม"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "หน้าจอไม่พร้อมใช้งาน"
@@ -12122,6 +12168,10 @@ msgstr "กวาดเงินจากคีย์"
 
 msgctxt "main|"
 msgid "Network"
+msgstr ""
+
+msgctxt "main|"
+msgid "Quit"
 msgstr ""
 
 msgctxt "main|"

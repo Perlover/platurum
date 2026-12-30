@@ -1268,6 +1268,12 @@ def phone():
     pump(0.6)
     still()
     out['typed, back'] = [titles(), stack()]
+    # another name for the wallet: at once, whatever other pages hold
+    start('send')
+    start('name')
+    click(button('check', 'pane'))   # (the pane is all of the window)
+    pump(5, lambda: stack() == ['Wallets'])
+    out['a new name'] = [titles(), stack(), sorted(f for f in os.listdir(os.path.dirname(path)) if f in ('wallet_1', 'other'))]
     return out
 
 
@@ -1740,6 +1746,7 @@ class TestAWideAndroid(_Cell):
         self.assertEqual(0, seen['settings'])                               # no overflow button there
         self.assertEqual(TestMenu.PHONE, seen['menu'])
         self.assertEqual([[], [ROOT_PAGE]], seen['typed, back'])            # and no question
+        self.assertEqual([[], ['Wallets'], ['other']], seen['a new name'])  # the same, and the file of the wallet has it
 
 
 class TestWallets(_Cell):

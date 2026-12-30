@@ -12031,6 +12031,34 @@ msgctxt "QRImage|"
 msgid "Data too big for QR"
 msgstr "För mycket data för en QR-kod"
 
+msgctxt "ScanDialog|"
+msgid "Camera"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "No camera found. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera cannot be used here. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera is disconnected. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "The camera does not work. Another program may be using it. Paste the code instead."
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Paste or type the code"
+msgstr ""
+
+msgctxt "ScanDialog|"
+msgid "Use the camera"
+msgstr ""
+
 msgctxt "M3SeedKeyboard|"
 msgid "word"
 msgstr "ord"
@@ -12153,6 +12181,18 @@ msgctxt "TxOutput|"
 msgid "Tx Output"
 msgstr "Transaktionsutdata"
 
+msgctxt "DesktopShell|"
+msgid "Close? Changes will not be saved."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Rename the wallet? What you typed on other pages will be lost."
+msgstr ""
+
+msgctxt "DesktopShell|"
+msgid "Open another wallet? What you typed will be lost."
+msgstr ""
+
 msgctxt "main|"
 msgid "Screen unavailable"
 msgstr "Skärmen är inte tillgänglig"
@@ -12184,6 +12224,10 @@ msgstr "Svep nyckel/nycklar"
 msgctxt "main|"
 msgid "Network"
 msgstr "Nätverk"
+
+msgctxt "main|"
+msgid "Quit"
+msgstr ""
 
 msgctxt "main|"
 msgid "Error"

@@ -2012,6 +2012,13 @@ ProxyConfig|	Username	0	agent		proxy auth
 ProxyConfig|	Password	0	agent		proxy auth
 ProxyConfig|	Detect Tor proxy	0	agent		proxy detection
 QRImage|	Data too big for QR	0	agent		QR error
+ScanDialog|	Camera	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+ScanDialog|	No camera found. Paste the code instead.	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+ScanDialog|	The camera cannot be used here. Paste the code instead.	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+ScanDialog|	The camera is disconnected. Paste the code instead.	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+ScanDialog|	The camera does not work. Another program may be using it. Paste the code instead.	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+ScanDialog|	Paste or type the code	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+ScanDialog|	Use the camera	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
 M3SeedKeyboard|	word	0	agent		seed word
 ServerConnectModeComboBox|	Auto-connect	0	agent		server mode
 ServerConnectModeComboBox|	Manual server selection	0	agent		server mode
@@ -2042,6 +2049,9 @@ TxOutput|	mine	1	agent	label	output ownership tag beside amount
 TxOutput|	swap	1	regex		MONEY_RE: swap
 TxOutput|	billing	1	agent	fee	output paying 2FA billing fee
 TxOutput|	Tx Output	0	agent		share title for output address
+DesktopShell|	Close? Changes will not be saved.	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+DesktopShell|	Rename the wallet? What you typed on other pages will be lost.	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
+DesktopShell|	Open another wallet? What you typed will be lost.	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
 main|	Screen unavailable	0	agent		screen error
 main|	This screen could not be opened (details in the log).	0	agent		screen error
 main|	Invoices	1	regex		MONEY_RE: Invoices
@@ -2050,6 +2060,7 @@ WalletMainView|	Verify Message	0	agent		message verification
 WalletMainView|	Sign/Verify Message	0	agent		message signing
 WalletMainView|	Sweep key(s)	1	agent	action	sweep funds from keys
 main|	Network	0	agent		network menu
+main|	Quit	0	agent		the window of a computer: scanner, leaving a page, the menu; no amount
 main|	Error	0	agent		generic error
 main|	The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings.	1	regex		MONEY_RE: payments
 main|	Close Platurum?	0	agent		close app question

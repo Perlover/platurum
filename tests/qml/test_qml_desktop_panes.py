@@ -632,9 +632,9 @@ def second_clicks():
         return menu_item(text)
 
     # a double click is two clicks within DOUBLE of each other; the slow machine that made it longer tries again
-    def double(make, second=None):
+    def double(make, second=None, part=0.75):
         for _ in range(8):
-            took = twice(make(), second() if second else None, 0.75 * DOUBLE)
+            took = twice(make(), second() if second else None, part * DOUBLE)
             if took < DOUBLE - 0.02:
                 return stack()
         raise Exception('no double click in time')
@@ -646,6 +646,10 @@ def second_clicks():
     out['the menu, a row under it'] = double(lambda: entry('About', 2))
     out['the menu, a button under it'] = double(lambda: entry('Network', 0))
     out['the menu, the section'] = [*double(lambda: entry('Settings', 0), at_channels), tab()]
+    # a fast one, while a menu of a phone would still be there, shrinking
+    for text in ('Network', 'Settings', 'About'):
+        out['«%s», at once' % text] = [double(lambda: entry(text, 0), part=0.25), tab(), titles()]
+        close_dialogs()
     # what comes later than a double click works
     for name, make in (('«Yes»', yes), ('the menu', lambda: entry('About', 2))):
         at = center(make())
@@ -835,6 +839,27 @@ def two_invoices(width):
         open_view('about')
         comes(way)
         out[name] = [stack(), back_to_the_section()]
+    # Y comes with its amount: what is typed for X is never sent to it
+    of_300 = lambda: js("app.pendingIntent = 'bitcoin:%s?amount=0.000003'" % ANOTHER_ADDRESS)
+    first()
+    open_view('about')
+    comes(of_300)
+    seen = [offered()]
+    for other in ({1024: 700, 700: 1024}[width], width):
+        size(other)   # (the field of X, under it, is laid out anew)
+        seen.append(offered())
+    out['of 300, the window resized'] = seen
+    first()
+    assert window.activeFocusItem() is field()   # the cursor is in the amount of X when the page of Y takes its place
+    of_300()
+    assert pump(10, lambda: ANOTHER_ADDRESS in words_of(page()))
+    still()
+    out['of 300, over the field of X'] = back_to_the_section()
+    home()
+    start('broadcast')
+    open_view('about')
+    comes(of_300)
+    out['of 300, X is being sent'] = back_to_the_section()
     # the pages of an offer and of an LNURL request keep their own
     for kind in ('offer', 'lnurl'):
         home()
@@ -1261,7 +1286,9 @@ def phone():
     js('app.openM3Menu()')
     pump(0.6)
     out['menu'] = [i.property('text') for i in menu_items()]
-    key(ESC)
+    press(ESC)
+    app.processEvents()
+    out['the menu shrinks away'] = [len(menu_items()), pump(1, lambda: not menu_items())]
     pump(0.4)
     start('send')
     js('app.goBack()')
@@ -1558,6 +1585,9 @@ class TestClosing(_Cell):
             'the menu, a row under it': about,                 # an operation, too
             'the menu, a button under it': network,            # «Send»
             'the menu, the section': [ROOT_PAGE, 3],           # the tab it opened; no page changes
+            # the entry that was pressed, not the next one
+            '«Network», at once': [network, 0, []], '«Settings», at once': [[ROOT_PAGE], 3, []],
+            '«About», at once': [about, 0, []],
             '«Yes», later': operation, 'the menu, later': operation,
             'the word': 'beans',
         }, out['second_clicks'])
@@ -1618,8 +1648,8 @@ class TestStarted(_Cell):
 class TestTwoInvoices(_Cell):
 
     def test_never_the_recipient_of_one_with_the_amount_of_the_other(self):
-        """700 is typed for X, a page is looked at over it, then another payment comes. Of each page on the way back: [whom it
-        pays, the amounts on it, what the window of «Pay...» asks to confirm]"""
+        """700 is typed for X, then another payment comes, over a page that is looked at or over X itself. Of each page on the
+        way back: [whom it pays, the amounts on it, what the window of «Pay...» asks to confirm]"""
         x, y = [['X'], ['700'], ['X', 700]], [['Y'], [], None]
         # an offer and a request ask for an amount: nothing, and the smallest one
         invoice, offer, service = [['an invoice'], [], None], [['the offer'], [], None], [['the service'], ['100'], None]
@@ -1635,6 +1665,14 @@ class TestTwoInvoices(_Cell):
                 with self.subTest(width=width, second=name):
                     # the page of X closes by itself when it is reached
                     self.assertEqual([[ROOT_PAGE, 'InvoicePage', 'AboutPage', page], [new, 'AboutPage', ROOT_PAGE]], seen[name])
+            # Y with an amount of its own, 300: that is what the window asks to confirm, never the 700 of X
+            y_300 = [['Y'], ['300'], ['Y', 300]]
+            with self.subTest(width=width, second='of 300, the window resized and back'):
+                self.assertEqual([y_300, y_300, y_300], seen['of 300, the window resized'])
+            with self.subTest(width=width, second='of 300, the cursor is in the amount of X'):
+                self.assertEqual([y_300, ROOT_PAGE], seen['of 300, over the field of X'])
+            with self.subTest(width=width, second='of 300, X is being sent'):
+                self.assertEqual([y_300, 'AboutPage', ROOT_PAGE], seen['of 300, X is being sent'])
             for name, first in (('offer', [['the offer'], ['7000'], None]), ('lnurl', [['the service'], ['7000'], None])):
                 with self.subTest(width=width, first=name):
                     self.assertEqual([y, 'AboutPage', first, ROOT_PAGE], seen['a link over the ' + name])
@@ -1745,6 +1783,7 @@ class TestAWideAndroid(_Cell):
         self.assertEqual([ROOT_PAGE, 'NetworkPage'], seen['esc'])           # nothing to a phone
         self.assertEqual(0, seen['settings'])                               # no overflow button there
         self.assertEqual(TestMenu.PHONE, seen['menu'])
+        self.assertEqual([10, True], seen['the menu shrinks away'])         # (on a computer it is gone at once)
         self.assertEqual([[], [ROOT_PAGE]], seen['typed, back'])            # and no question
         self.assertEqual([[], ['Wallets'], ['other']], seen['a new name'])  # the same, and the file of the wallet has it
 
@@ -1872,9 +1911,9 @@ class TestTheMapOfPlaces(unittest.TestCase):
             windows = set(more)
             more |= {last(name) for name, root in roots.items() if root in windows}
         placed = {name: place for place, names in PLACES.items() for name in names.split()}
-        # of the parts that pages are made of, only the windows
+        # of the parts that pages are made of, only the windows and what is a page all the same
         screens = [name for name in texts if not name.startswith(('controls/', 'desktop/')) or last(name) in windows
-                   or re.search('Dialog|Sheet', name)]
+                   or roots[name] == 'M3Page' or re.search('Dialog|Sheet', name)]
         self.assertEqual(sorted(placed), sorted(screens))
         bare = windows - {last(name) for name, place in placed.items() if place}
         inside = {}

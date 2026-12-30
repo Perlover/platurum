@@ -81,6 +81,7 @@ Item {
         function onDepthChanged() { shell._place() }
         function onCurrentItemChanged() {
             shell._place()
+            shell._watch(shell.stack.currentItem)
             shell._supersede()
             shell.viewChanged()
         }
@@ -245,9 +246,7 @@ Item {
     function _isUnfinishedPayment(page) {
         if (page.m3InvoicePage === true) {
             var invoice = page.invoice
-            if (page.superseded === true || !invoice || invoice.status == Invoice.Paid || invoice.status == Invoice.Unconfirmed)
-                return false
-            if (invoice.invoiceType == Invoice.Invalid)   // a link that was refused has emptied the shared object
+            if (_lost(page) || !invoice || invoice.status == Invoice.Paid || invoice.status == Invoice.Unconfirmed)
                 return false
             return invoice.shownExpired !== true || page.paymentUnderway()
         }
@@ -295,18 +294,49 @@ Item {
         flow.openSendDialog()
     }
 
-    // PaymentFlow has one object for the invoice of a link, a text or a scan, and one for those of «Invoices»: the page on
-    // top has taken it, and a page of an invoice under it would show the recipient of the new one with the amount typed for
-    // the old one. That page shows nothing any more and closes when it is reached (InvoicePage.superseded). An offer and an
-    // LNURL request go through the first object, too; their pages keep their own.
-    // Needed as long as the pages share the object: once each page of an invoice has its own, this goes.
+    // PaymentFlow has one object for the invoice of a link, a text or a scan, and one for those of «Invoices». It says so
+    // when it takes another invoice, an offer or an LNURL request (invoiceChanged; to save the invoice is no such change).
+    // From then on the pages it had are not of the invoice they were opened for: they would show the recipient of the new
+    // one with the amount typed for the old one, and their field would write that amount into the new one, whenever its
+    // text is laid out again: the focus leaves it, the window is resized. So, wherever they are - on top, under other
+    // pages, on their way out -, they write nothing more (InvoicePage._isOwnInvoice), show nothing once another page is on
+    // top, and close when they are reached (InvoicePage.superseded).
+    // Needed as long as the pages share the object: once each page of an invoice has its own, this goes, with _lost()
+    property QtObject _parsed: null
+    property QtObject _saved: null
+    function _watch(page) {
+        if (!page || page.m3InvoicePage !== true)
+            return
+        if (page.flow && page.invoice === page.flow.invoiceParser)
+            _parsed = page.invoice
+        else
+            _saved = page.invoice
+    }
+    Connections {
+        target: shell._parsed
+        function onInvoiceChanged() { shell._disown(shell._parsed) }
+    }
+    Connections {
+        target: shell._saved
+        function onInvoiceChanged() { shell._disown(shell._saved) }
+    }
+    function _disown(invoice) {
+        for (var i = 0; i < stack.children.length; i++) {
+            var page = stack.children[i]
+            if (page.m3InvoicePage === true && page.invoice === invoice) {
+                page._ownTaken = true
+                page._ownType = -2   // no type of an invoice
+            }
+        }
+        _supersede()
+    }
+    function _lost(page) {
+        return page.m3InvoicePage === true && page._ownType === -2
+    }
     function _supersede() {
-        var top = stack.currentItem
-        var taken = !top ? null : top.m3InvoicePage === true ? top.invoice
-            : (top.m3OfferPayPage === true || top.m3LnurlPayPage === true) && top.flow ? top.flow.invoiceParser : null
-        for (var i = 1; taken && i < stack.depth - 1; i++) {
-            var page = stack.get(i)
-            if (page.m3InvoicePage === true && page.invoice === taken)
+        for (var i = 0; i < stack.children.length; i++) {
+            var page = stack.children[i]
+            if (_lost(page) && page !== stack.currentItem)
                 page.superseded = true
         }
     }

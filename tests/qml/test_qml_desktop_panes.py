@@ -1471,7 +1471,7 @@ def places():
     home()
     # the Tab key in the field of the recipient
     start('send')
-    key(TAB)
+    QTest.keyClick(window, TAB)   # (with its character, as a keyboard sends it: without one the field lets it go)
     out['tab'] = [in_focus(), field().property('text')]
     key(TAB, SHIFT)
     out['tab back'] = window.activeFocusItem() is field()

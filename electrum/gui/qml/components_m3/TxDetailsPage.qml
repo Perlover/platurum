@@ -64,6 +64,17 @@ M3Page {
 
     title: qsTranslate('TxDetails', 'On-chain Transaction')
 
+    // Platurum on a computer (read by desktop/DesktopShell.qml only): the transaction is nowhere but on this page: it was
+    // pasted, scanned or made here (`rawtx`; one of the wallet's own is opened by its id), the wallet has not kept it, or
+    // cannot (no id before it is signed in full), and no server has taken it
+    readonly property bool m3TxDetailsPage: true
+    property string _sentTxid
+    readonly property bool _onlyHere: txdetails.rawtx !== '' && !txdetails.isUnrelated
+        && (!txdetails.txid || (txdetails.canSaveAsLocal && txdetails.txid !== _sentTxid))
+    // signed, as far as this wallet can: the signature is lost with the page. One still to be signed is an unfinished payment
+    holdsInput: _onlyHere && txdetails.isSigned && !txdetails.canSign
+    stays: holdsInput || (_onlyHere && txdetails.canSign)
+
     readonly property bool _wide: root.width >= 600
 
     // the conditions of Share..., Save, Remove... (TxDetails.qml:444, 476, 485); the menu items and the overflow
@@ -459,7 +470,7 @@ M3Page {
                     iconName: 'close'
                     text: qsTranslate('HelpDialog', 'Close')
                     visible: root.openedByPayment
-                    onClicked: root.close()
+                    onClicked: app.shell ? app.shell.closePage() : root.close()  // (a computer may have a question)
                 }
 
                 M3Button {
@@ -598,7 +609,9 @@ M3Page {
             })
             dialog.open()
         }
-        function onBroadcastSucceeded() {
+        function onBroadcastSucceeded(txid) {
+            if (txid === txdetails.txid)
+                root._sentTxid = txid
             root._broadcastText = qsTranslate('TxDetails', 'Transaction was broadcast successfully')
             root._broadcastIconStyle = M3InfoText.IconStyle.Info
         }

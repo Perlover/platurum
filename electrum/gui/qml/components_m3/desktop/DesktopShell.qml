@@ -395,13 +395,22 @@ Item {
     }
 
     // ---------------------------------------------------------------- another wallet
+    // a signed transaction that is nowhere else is on one of the pages. Nobody typed it: the question about it is the one
+    // that is true of all that goes
+    function _signedHere() {
+        for (var i = 1; i < stack.depth; i++)
+            if (stack.get(i).m3TxDetailsPage === true && stack.get(i).holdsInput === true)
+                return true
+        return false
+    }
     // `then` loads it; the pages of this one close when it is there. Or `then` gives this one another name, typed on the page
     // `naming`: that closes it, too, and the name is not lost
     function leaveWallet(then, naming) {
         for (var i = 1; i < stack.depth; i++) {
             var page = stack.get(i)
             if (page.holdsInput === true && page !== naming) {
-                _ask(naming ? qsTr('Rename the wallet? What you typed on other pages will be lost.')
+                _ask(_signedHere() ? qsTr('Close? Changes will not be saved.')
+                    : naming ? qsTr('Rename the wallet? What you typed on other pages will be lost.')
                     : qsTr('Open another wallet? What you typed will be lost.'), then)
                 return
             }

@@ -64,6 +64,7 @@ class QETxDetails(QObject, QtEventListener):
         self._gated = False  # Platurum (BR-259, track open-gate): the funding tx of an opening that waits
         self._is_unrelated = False
         self._is_complete = False
+        self._is_signed = False
         self._is_mined = False
         self._is_rbf_enabled = False
         self._is_removed = False
@@ -403,6 +404,11 @@ class QETxDetails(QObject, QtEventListener):
         return self._is_complete
 
     @pyqtProperty(bool, notify=detailsChanged)
+    def isSigned(self):
+        """Platurum: there is a signature in it, of one input at least"""
+        return self._is_signed
+
+    @pyqtProperty(bool, notify=detailsChanged)
     def isRbfEnabled(self):
         return self._is_rbf_enabled
 
@@ -522,6 +528,8 @@ class QETxDetails(QObject, QtEventListener):
             self._lnamount.satsInt = 0
 
         self._is_complete = self._tx.is_complete()
+        self._is_signed = self._is_complete or any(
+            txin.is_complete() or txin.sigs_ecdsa or txin.tap_key_sig for txin in self._tx.inputs())
         self._is_rbf_enabled = self._tx.is_rbf_enabled()
         self._is_unrelated = txinfo.amount is None and self._lnamount.isEmpty
         self._is_lightning_funding_tx = txinfo.is_lightning_funding_tx

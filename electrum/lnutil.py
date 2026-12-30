@@ -348,7 +348,7 @@ class ChannelConfig(StoredObject):
                 feerate=initial_feerate_per_kw,
                 is_local_initiator=is_local_initiator,
                 has_anchors=has_anchors,
-        )[funder]:
+        )[funder] + (2 * FIXED_ANCHOR_SAT * 1000 if has_anchors else 0):  # Platurum (BR-857): the funder pays for both anchors
             raise Exception(
                 "the funder's amount for the initial commitment transaction "
                 "is not sufficient for full fee payment")

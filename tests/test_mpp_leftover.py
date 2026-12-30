@@ -716,5 +716,5 @@ class TestAPaymentThatIsHeld(test_dust_close._Dust):
     async def test_from_the_commitment_of_the_peer(self):
         await self._can_be_taken(closed_by_us=False, state_after=ChannelState.CLOSED)
 
-    async def test_from_our_commitment(self):  # the channel does not come back, see reopen_redeemed_channel
-        await self._can_be_taken(closed_by_us=True, state_after=ChannelState.REDEEMED)
+    async def test_from_our_commitment(self):  # REDEEMED before BR-856: the channel could be deleted while the payment is swept
+        await self._can_be_taken(closed_by_us=True, state_after=ChannelState.CLOSED)

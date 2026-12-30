@@ -7275,10 +7275,10 @@ class LNWallet(Logger):
         """Platurum (BR-329): a channel the remote closed was REDEEMED while an output of ours was still there: older
         versions did not see it. Back to CLOSED until its sweep is mined: meanwhile the channel cannot be deleted, and
         the backup of the channels carries it. Called by lnwatcher, with what can be swept from a closing_tx that is not
-        our ctx, or (BR-766) is one of ours with payments that only another copy of our wallet could take: then it is the
-        second stage of a payment that counts. Nothing is remembered: once the spender is verified, the condition is false
-        for good. An output that is not worth its sweep at the lowest fee does not count: the channel would stay CLOSED
-        forever."""
+        our ctx, or is one of ours with payments that we can take (BR-856), or that only another copy of our wallet could
+        (BR-766): then it is the second stage of a payment that counts. Nothing is remembered: once the spender is
+        verified, the condition is false for good. An output that is not worth its sweep at the lowest fee does not count:
+        the channel would stay CLOSED forever."""
         if chan.is_backup() or not chan.is_redeemed():
             return False
         adb = self.wallet.adb

@@ -305,6 +305,12 @@ msgstr "此交易需要更高的手續費，否則您目前的伺服器不會轉
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "請嘗試提高交易手續費，或使用中繼手續費較低的伺服器。"
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum 會連線到一個特定的伺服器以接收您的交易紀錄。此伺服器將得知您的錢包位址。"
 
@@ -506,6 +512,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "剛才無法檢查備份。錢包會自行重試。"
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "備份已變更，尚未寫入。錢包會自行重試。"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "錢包尚未解鎖：解鎖後就會寫入備份。"
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "這支手機上的 Google Play 服務目前無法使用。待其恢復運作後，Google 雲端硬碟中的備份就會更新。"
 
@@ -585,10 +599,6 @@ msgid "Changes waiting to be saved"
 msgstr "有變更等待儲存"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "錢包尚未解鎖：解鎖後就會寫入備份。"
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "備份位置中有此錢包沒有的通道。已停止寫入，以免將其清除。"
 
@@ -608,10 +618,6 @@ msgstr "新通道尚未加入備份。錢包會自行重試。"
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "通道的最新狀態尚未寫入。錢包會自行重試。"
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "備份已變更，尚未寫入。錢包會自行重試。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1628,9 +1634,6 @@ msgstr "正在完成付款"
 msgid "Payment requests"
 msgstr "支付請求"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "無法解析位址"
 
@@ -1688,6 +1691,12 @@ msgstr "交換已取消"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "交換已注資，拒絕取消"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "網路尚未接受此交易。此視窗開啟期間，錢包會繼續嘗試。請不要讓應用程式關閉超過一天：如果交換在此期間進行了，您可能會損失交換金額。"
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "網路未接受此交易。最可能的情況是：交換沒有進行，您的錢幣仍在錢包中。如果交易最終還是被接受，交換會照常繼續。請在一兩天後再次開啟應用程式，並讓它保持開啟幾分鐘：在此之前，您的通道可接收的金額可能較少。否則，伺服器可能會關閉您的通道，而如果交換其實進行了，您就會損失交換金額。"
 
 msgid "Timeout"
 msgstr "逾時"
@@ -1852,9 +1861,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

@@ -437,7 +437,8 @@ class TestTheNormalSwapEntry(unittest.TestCase):
         swap_manager = SimpleNamespace(request_normal_swap=request_normal_swap,
                                        create_funding_tx=lambda swap, tx, password: 'tx',
                                        wait_for_htlcs_and_broadcast=wait_for_htlcs_and_broadcast,
-                                       cancel_normal_swap=cancel_normal_swap)
+                                       cancel_normal_swap=cancel_normal_swap,
+                                       is_funding_accepted=lambda swap: True)
         self.abstract_wallet = SimpleNamespace(lnworker=SimpleNamespace(swap_manager=swap_manager))
 
         class Helper:
@@ -446,7 +447,7 @@ class TestTheNormalSwapEntry(unittest.TestCase):
             _tx = 'dummy'
 
             def _create_tx(self, onchain_amount):
-                return 'dummy tx'
+                return SimpleNamespace(get_fee=lambda: 0)
 
             def __setattr__(self, name, value):
                 if gone[0] and name in ('state', 'userinfo', 'canCancel'):  # Qt properties of a deleted object
@@ -463,9 +464,11 @@ class TestTheNormalSwapEntry(unittest.TestCase):
                 asyncio.run(coro)
 
     def test_s12_note_before_the_schedule_done_after_the_swap(self):
-        self.run_it(self.helper())
+        helper = self.helper()
+        self.run_it(helper)
         self.assertEqual([('note_swap', self.abstract_wallet), ('schedule',), ('request', 50_000), ('done', 'token')],
                          self.log)
+        self.assertEqual(6, helper.state)  # Success (BR-836: not by way of an exception)
 
     def test_s12_done_after_a_failing_swap(self):
         self.run_it(self.helper(outcome='raise'))
@@ -499,8 +502,10 @@ class TestTheNormalSwapEntry(unittest.TestCase):
         self.assertEqual([], self.log)
 
     def test_s12_a_failing_hold_still_schedules_the_swap(self):  # check of v1, E6b
-        self.run_it(self.helper(), raises=True)
+        helper = self.helper()
+        self.run_it(helper, raises=True)
         self.assertEqual([('schedule',), ('request', 50_000)], self.log)
+        self.assertEqual(6, helper.state)  # Success (BR-836: not by way of an exception)
 
 
 class TestLinters(unittest.TestCase):

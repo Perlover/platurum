@@ -309,6 +309,12 @@ msgstr "Для этой транзакции нужна более высока�
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Попробуйте повысить комиссию транзакции или используйте сервер с меньшей минимальной комиссией ретрансляции."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum подключается к одному серверу, чтобы получать историю ваших транзакций. Этот сервер узнает адреса вашего кошелька."
 
@@ -510,6 +516,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Копию сейчас не удалось проверить. Кошелёк повторит сам."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Копия изменилась и ещё не записана. Кошелёк повторит сам."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Кошелёк ещё не разблокирован — копия запишется после разблокировки."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Сервисы Google Play на этом телефоне сейчас недоступны. Копия на Google Диске обновится, когда они заработают."
 
@@ -589,10 +603,6 @@ msgid "Changes waiting to be saved"
 msgstr "Изменения ожидают сохранения"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Кошелёк ещё не разблокирован — копия запишется после разблокировки."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "В месте копии — каналы, которых нет в этом кошельке. Запись остановлена, чтобы их не стереть."
 
@@ -612,10 +622,6 @@ msgstr "Нового канала ещё нет в копии. Кошелёк п
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Новое состояние каналов ещё не записано. Кошелёк повторит сам."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Копия изменилась и ещё не записана. Кошелёк повторит сам."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1668,9 +1674,6 @@ msgstr "Завершение платежа"
 msgid "Payment requests"
 msgstr "Запросы на оплату"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Не удалось определить адрес"
 
@@ -1728,6 +1731,12 @@ msgstr "Обмен отменён"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Обмен уже профинансирован, отмена невозможна"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Сеть пока не приняла транзакцию. Кошелёк продолжает попытки, пока открыто это окно. Не держите приложение закрытым дольше суток: если за это время обмен состоится, вы можете потерять сумму обмена."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Сеть не приняла транзакцию. Скорее всего, обмен не состоялся и ваши монеты остались в кошельке. Если транзакция всё же пройдёт, обмен продолжится как обычно. Через день-два снова откройте приложение и не закрывайте его несколько минут: до тех пор ваш канал может принимать меньше обычного. Иначе сервер может закрыть ваш канал, и, если обмен всё же состоялся, вы потеряете сумму обмена."
 
 msgid "Timeout"
 msgstr "Время ожидания истекло"
@@ -1894,9 +1903,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

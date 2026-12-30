@@ -307,6 +307,12 @@ msgstr "Bu işlem daha yüksek bir ücret gerektiriyor, aksi halde mevcut sunucu
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "İşlem ücretinizi artırmayı deneyin veya daha düşük aktarma ücretli bir sunucu kullanın."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum, işlem geçmişinizi almak için tek bir sunucuya bağlanır. Bu sunucu cüzdan adreslerinizi öğrenir."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Yedek şu anda kontrol edilemedi. Cüzdan kendiliğinden yeniden deneyecek."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Yedek değişti ve henüz yazılmadı. Cüzdan kendiliğinden yeniden deneyecek."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Cüzdanın kilidi henüz açılmadı: kilit açılınca yedek yazılacak."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Google Play hizmetleri şu anda bu telefonda kullanılamıyor. Hizmetler yeniden çalıştığında Google Drive'daki yedek güncellenecek."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "Değişiklikler kaydedilmeyi bekliyor"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Cüzdanın kilidi henüz açılmadı: kilit açılınca yedek yazılacak."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Yedek konumunda bu cüzdanda olmayan kanallar var. Onları silmemek için yazma durduruldu."
 
@@ -610,10 +620,6 @@ msgstr "Yeni bir kanal henüz yedekte değil. Cüzdan kendiliğinden yeniden den
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Kanalın en son durumu henüz yazılmadı. Cüzdan kendiliğinden yeniden deneyecek."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Yedek değişti ve henüz yazılmadı. Cüzdan kendiliğinden yeniden deneyecek."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "Ödeme tamamlanıyor"
 msgid "Payment requests"
 msgstr "Ödeme talepleri"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Adres çözümlenemedi"
 
@@ -1708,6 +1711,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Takas zaten fonlandı, iptal reddediliyor"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Ağ, işlemi henüz kabul etmedi. Bu pencere açık olduğu sürece cüzdan denemeye devam eder. Uygulamayı bir günden uzun süre kapalı tutmayın: bu arada takas gerçekleşirse takas miktarını kaybedebilirsiniz."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Ağ, işlemi kabul etmedi. Büyük olasılıkla takas gerçekleşmedi ve paralarınız hâlâ cüzdanda. İşlem yine de kabul edilirse takas her zamanki gibi devam eder. Bir iki gün sonra uygulamayı yeniden açın ve birkaç dakika açık bırakın: o zamana kadar kanalınızın alabileceği miktar daha az olabilir. Aksi halde sunucu kanalınızı kapatabilir ve takas yine de gerçekleştiyse takas miktarını kaybedersiniz."
 
 msgid "Timeout"
 msgstr "Zaman aşımı"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

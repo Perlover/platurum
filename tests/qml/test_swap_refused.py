@@ -1,0 +1,849 @@
+"""Platurum (BR-836, track swap-refused, plan v3 + edits E1-E6 of its check): a normal swap (on-chain to Lightning) whose
+funding transaction the network did not accept. While the swap window is open the same transaction is sent again, only
+over a connection just checked and only while it is safe; the window says Success only when the network has the
+transaction; otherwise the person is told that the swap most likely did not take place, and it ends as it always did.
+
+Behaviour, with a REAL QESwapHelper over a REAL client SwapManager and a real wallet on the toy chain server
+(tests/toyserver): the Electrum protocol, the interface and the swap manager's own request are real. Stand-ins: the swap
+server (Transport: it answers createnormalswap as an honest server, keeps the preimage, and "pays" by putting the
+held payment's HTLC set where lnpeer keeps it and calling the hold invoice callback as lnpeer does), the channel of that
+set, and what the chain server answers to a broadcast. Expected values and texts are written here by hand from the plan
+and its check. The headers of the toy server get the current time: with its own, the chain tip is always stale.
+
+TestTheWindow (Qt offscreen, 360x640, the real SwapDialog.qml over a stand-in helper):
+- Q1: while the wallet tries again there is no X, Escape does nothing and Cancel is there; when it ended the X is back;
+- Q2: no part of the two texts, nor of any other row of the window's list, lies beyond the left or right edge of the
+  window, and the list scrolls to their end: with «Choose swap provider» shown, in English and in the longest
+  translations of the catalog.
+
+TestTheRealWindow (swap_refused_scene.py): the real window over the real helper and swap manager of TestARefusedFunding.
+"""
+import asyncio
+import json
+import os
+import subprocess
+import sys
+import time
+import types
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from aiorpcx import RPCError, ignore_after
+from electrum_ecc import ECPrivkey
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication
+
+from electrum import blockchain, network, wallet
+from electrum.crypto import sha256
+from electrum.bitcoin import script_to_p2wsh
+from electrum.gui.qml.qeswaphelper import QESwapHelper
+from electrum.interface import Interface, RequestTimedOut, ServerAddr
+from electrum.lnutil import ReceivedMPPHtlc, ReceivedMPPStatus, RecvMPPResolution, UpdateAddHtlc
+from electrum.submarine_swaps import SwapFees, SwapServerTransport, _construct_swap_scriptcode
+from electrum.transaction import PartialTxOutput, Transaction
+from electrum.fee_policy import FeePolicy
+
+from ..i18n_fixtures import TOOL
+from ..test_submarine_swaps import random_address
+from ..test_swap_wait_core import _SwapCase
+from ..toyserver.toyserver import ToyServerSession
+from .test_qml_swipe_sliders import ROOT, run
+
+T = ('Performing swap...\n\n'
+     'The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep '
+     'the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount.')
+E = ('The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in '
+     'the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and '
+     'leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your '
+     'channel, and you would lose the amount of a swap that did get through.')
+STARTED, FAILED, SUCCESS, CANCELLED = 4, 5, 6, 7  # QESwapHelper.State, as SwapDialog.qml reads it
+ONCHAIN, LIGHTNING = 100_000, 99_000
+LOCKTIME = 70  # blocks from the request to the swap's locktime, chosen by the server
+CHANNEL = b'\x01' * 32
+
+
+class Transport(SwapServerTransport):
+    """an honest swap server"""
+
+    def __init__(self, case):
+        super().__init__(config=case.alice.config, sm=case.sm)
+        self.case = case
+        self.is_connected.set()
+
+    async def send_request_to_server(self, method, request_data):
+        case = self.case
+        if method == 'createnormalswap':
+            case.preimage = os.urandom(32)
+            case.server_privkey = os.urandom(32)
+            case.locktime = case.server.cur_height + LOCKTIME
+            script = _construct_swap_scriptcode(
+                payment_hash=sha256(case.preimage), locktime=case.locktime,
+                refund_pubkey=bytes.fromhex(request_data['refundPublicKey']),
+                claim_pubkey=ECPrivkey(case.server_privkey).get_public_key_bytes(compressed=True))
+            return {'preimageHash': sha256(case.preimage).hex(), 'expectedAmount': ONCHAIN,
+                    'timeoutBlockHeight': case.locktime, 'address': script_to_p2wsh(script), 'redeemScript': script.hex()}
+        assert method == 'addswapinvoice', method
+        case.payment_arrives(sha256(case.preimage))
+        return {}
+
+
+class RefusedFundingCase(_SwapCase):
+    """the scene, without cells"""
+
+    async def asyncSetUp(self):
+        self._app = QCoreApplication.instance() or QCoreApplication([])
+        now = int(time.time())
+        self.header_time = lambda: now
+        serialize = blockchain.serialize_header
+
+        def with_time(header):
+            if header['timestamp'] == 1_500_000_000:  # the toy server's constant
+                header = dict(header, timestamp=int(self.header_time()))
+            return serialize(header)
+        self.patch(blockchain, 'serialize_header', with_time)
+        self.sent = []  # (height, the connection's name, raw tx) of each broadcast that reached the chain server
+        self.answer = self.refuse
+        accept = ToyServerSession._handle_transaction_broadcast
+
+        async def on_broadcast(session, raw_tx):
+            self.sent.append((self.server.cur_height, session.client_name, raw_tx))
+            return await self.answer(session, lambda: accept(session, raw_tx))
+        self.patch(ToyServerSession, '_handle_transaction_broadcast', on_broadcast)
+        await super().asyncSetUp()
+        self.net = self.alice.network
+        self.connections = [self.net.interface]
+        self.sm.RESEND_POLL_SEC = 0.01
+        self.sm.update_pairs(SwapFees(percentage=0, mining_fee=0, min_amount=1, max_forward=10**8, max_reverse=10**8))
+        self.sm.is_initialized.set()
+        self.channel = SimpleNamespace(is_open=lambda: True)
+        self.patch(self.lnw, 'get_channel_by_id', lambda channel_id: self.channel if channel_id == CHANNEL else None)
+        self.looks = 0  # how many times the loop asked whether it may send again
+        may = self.sm._may_resend_funding
+
+        def counted(*args):
+            self.looks += 1
+            return may(*args)
+        self.sm._may_resend_funding = counted
+        self.coins = self.spendable()
+
+    async def asyncTearDown(self):
+        for interface in self.connections:  # the toy server does not end while a connection it does not list is open
+            if interface is not self.net.interface:
+                await interface.close()
+        await super().asyncTearDown()
+
+    def patch(self, target, name, value):
+        patcher = mock.patch.object(target, name, value)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    async def until(self, predicate):
+        """wait_until as a hang guard only: when the time is up the cell goes on, and its next assertion shows the state"""
+        try:
+            await self.wait_until(predicate, timeout=10)
+        except TimeoutError:
+            pass
+
+    # --- the answers of the chain server ---
+
+    async def refuse(self, session, accept):
+        raise RPCError(1, 'min relay fee not met')
+
+    async def accept(self, session, accept):
+        return await accept()
+
+    async def silent(self, session, accept):
+        await asyncio.sleep(1000)
+
+    async def drop(self, session, accept):
+        session.transport._asyncio_transport.abort()
+        await asyncio.sleep(1000)
+
+    def held(self, answer):
+        """from now on the chain server keeps its answer back until the returned event is set"""
+        gate = asyncio.Event()
+
+        async def answer_later(session, accept):
+            await gate.wait()
+            return await answer(session, accept)
+        self.answer = answer_later
+        return gate
+
+    # --- the swap ---
+
+    def payment_arrives(self, payment_hash):
+        htlc = UpdateAddHtlc(amount_msat=LIGHTNING * 1000, payment_hash=payment_hash,
+                             cltv_abs=self.server.cur_height + 432, htlc_id=0)
+        self.payment_key = self.lnw._get_payment_key(payment_hash).hex()
+        self.lnw.received_mpp_htlcs[self.payment_key] = ReceivedMPPStatus(
+            resolution=RecvMPPResolution.SETTLING,
+            htlcs=frozenset({ReceivedMPPHtlc(channel_id=CHANNEL, htlc=htlc, unprocessed_onion='00')}))
+        self.callback = asyncio.create_task(self.lnw.hold_invoice_callbacks[payment_hash](payment_hash))
+
+    def start(self):
+        """the person confirmed the swap in the window"""
+        helper = QESwapHelper()
+        helper._wallet = SimpleNamespace(wallet=self.wallet, password=None)
+        helper.swap_transport = Transport(self)
+        helper._tx = object()  # the estimate shown in the window
+        self.watch(helper)
+        helper.do_normal_swap(LIGHTNING, ONCHAIN)
+
+    def watch(self, helper):
+        self.helper = helper
+        helper._logger = mock.Mock()
+        self.states = []
+        helper.stateChanged.connect(lambda: self.states.append(int(helper.state)))
+
+    async def start_and_be_refused(self):
+        self.start()
+        await self.until(lambda: self.helper.userinfo == T)
+        self.assertEqual(([STARTED], T), (self.states, self.helper.userinfo))
+        self.assertEqual((True, True), (self.helper.resending, self.helper.canCancel))
+        self.assertEqual(1, len(self.sent))
+
+    async def assert_ended(self, states, userinfo):
+        """the coroutine of the window ended, and this is what the person sees"""
+        await self.until(lambda: self.helper._swap is None and self.states not in ([], [STARTED]))
+        self.assertEqual((states, userinfo), (self.states, self.helper.userinfo))
+        self.assertEqual((False, False), (self.helper.resending, self.helper.canCancel))
+        self.assertEqual([], self.helper._logger.error.call_args_list)
+
+    async def assert_success(self):
+        await self.assert_ended([STARTED, SUCCESS], 'Success!')
+
+    async def assert_unknown(self):
+        await self.assert_ended([STARTED, CANCELLED], E)
+
+    async def looked(self, times=3):
+        """the loop looked again that many times from now on"""
+        wanted = self.looks + times
+        await self.until(lambda: self.looks >= wanted)
+
+    @property
+    def swap(self):
+        return self.sm.get_swap(sha256(self.preimage))
+
+    def heights(self):
+        """blocks from the locktime at which each send reached the server"""
+        return [self.locktime - height for height, _name, _raw in self.sent]
+
+    def names(self):
+        return [name for _height, name, _raw in self.sent]
+
+    def payment(self):
+        return self.lnw.received_mpp_htlcs[self.payment_key].resolution.name
+
+    def spendable(self):
+        return sum(coin.value_sats() for coin in self.wallet.get_spendable_coins())
+
+    async def new_connection(self, name):
+        interface = Interface(network=self.net, server=ServerAddr(host='127.0.0.1', port=self.server.server_port, protocol='t'))
+        interface.client_name = lambda: name
+        await interface.ready
+        self.connections.append(interface)
+        await self.until(lambda: interface._blockchain.height() == self.server.cur_height == interface.tip)
+        return interface
+
+    def lose_the_main_connection(self):
+        """as after every disconnect: Network.interface is None, and the chain is that of the last connection"""
+        self.net._blockchain = self.net.interface._blockchain
+        self.net.blockchain = types.MethodType(network.Network.blockchain, self.net)
+        self.net.default_server = None
+        self.net.interface = None
+
+
+def logged(logs):
+    """(message, the class of the error whose traceback is in the log)"""
+    return [(record.getMessage(), record.exc_info[0] if record.exc_info else None) for record in logs.records]
+
+
+class TestARefusedFunding(RefusedFundingCase):
+
+    # --- sent again ---
+
+    async def test_w1_refused_and_accepted_at_the_next_block(self):
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        await self.mine_blocks(1)
+        await self.assert_success()
+        self.assertEqual([70, 69], self.heights())
+        self.assertEqual(self.sent[0][2], self.sent[1][2])  # the same bytes
+        await self.until(lambda: self.adb_funding() == [Transaction(self.sent[0][2]).txid()])
+        self.assertEqual('SETTLING', self.payment())
+
+    def adb_funding(self):
+        return [prevout.txid.hex() for prevout in self.wallet.adb.get_addr_outputs(self.swap.lockup_address)]
+
+    async def test_w2_a_dropped_connection_and_the_next_one_at_the_same_height(self):
+        self.answer = self.drop
+        with self.assertLogs(self.sm.logger.name, level='ERROR') as logs:
+            await self.start_and_be_refused()
+        self.assertEqual([('failed to broadcast swap funding transaction: CancelledError()', None)], logged(logs))
+        self.answer = self.accept
+        self.net.interface = await self.new_connection('second')
+        await self.assert_success()
+        self.assertEqual(([70, 70], ['alice', 'second']), (self.heights(), self.names()))
+
+    async def test_w2_no_connection_at_all_and_then_a_new_one(self):
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        self.lose_the_main_connection()
+        await self.looked()
+        self.assertEqual(([70], [STARTED], T), (self.heights(), self.states, self.helper.userinfo))
+        self.net.interface = await self.new_connection('second')
+        await self.assert_success()
+        self.assertEqual(([70, 70], ['alice', 'second']), (self.heights(), self.names()))
+
+    async def test_w2_offline_from_the_start(self):
+        """over the real wrapper of Network.broadcast_transaction: it waits ten times for a connection, then gives up"""
+        self.net.default_server_changed_event = asyncio.Event()
+        self.net.broadcast_transaction = types.MethodType(network.Network.broadcast_transaction, self.net)
+        self.patch(network, 'ignore_after', lambda _seconds: ignore_after(0.01))  # not the cell's time
+        payment_arrives = self.payment_arrives
+
+        def arrives_offline(payment_hash):
+            self.lose_the_main_connection()
+            payment_arrives(payment_hash)
+        self.payment_arrives = arrives_offline
+        self.answer = self.accept
+        with self.assertLogs(self.sm.logger.name, level='ERROR') as logs:
+            self.start()
+            await self.until(lambda: self.helper.userinfo == T)
+            await self.looked()
+        self.assertEqual([("failed to broadcast swap funding transaction: "
+                           "BestEffortRequestFailed('cannot establish a connection... gave up.')", None)], logged(logs))
+        self.assertEqual(([], [STARTED], T), (self.sent, self.states, self.helper.userinfo))
+        self.net.interface = await self.new_connection('second')
+        await self.assert_success()
+        self.assertEqual(([70], ['second']), (self.heights(), self.names()))
+
+    async def test_w3_a_server_that_never_answers_gets_one_send_per_height(self):
+        self.answer = self.silent
+        self.net.get_network_timeout_seconds = lambda request_type: 0.2
+        with self.assertLogs(self.sm.logger.name, level='ERROR') as logs:
+            await self.start_and_be_refused()
+            for count in (2, 3):
+                await self.mine_blocks(1)
+                await self.until(lambda: len(self.sent) == count and self.swap._funding_send.done())
+                await self.looked()
+        self.assertEqual([None] * 3, [traceback for _message, traceback in logged(logs)])
+        self.assertEqual(([70, 69, 68], ['alice'] * 3), (self.heights(), self.names()))
+        self.assertEqual((STARTED, T), (self.helper.state, self.helper.userinfo))
+
+    async def test_w4_a_resend_that_raises_does_not_stop_the_next(self):
+        interface = self.net.interface
+        send, calls = interface.broadcast_transaction, []
+
+        async def broadcast(tx, **kwargs):
+            calls.append(self.locktime - self.server.cur_height)
+            if len(calls) == 2:
+                raise RuntimeError('a defect')
+            await send(tx, **kwargs)
+        interface.broadcast_transaction = broadcast
+        with self.assertLogs(self.sm.logger.name, level='ERROR') as logs:
+            await self.start_and_be_refused()
+            self.answer = self.accept
+            await self.mine_blocks(1)
+            await self.until(lambda: len(calls) == 2)
+            await self.looked()
+        # the server's refusal, then the defect: only that one with its traceback
+        self.assertEqual([None, RuntimeError], [traceback for _message, traceback in logged(logs)])
+        self.assertEqual((STARTED, T), (self.helper.state, self.helper.userinfo))
+        await self.mine_blocks(1)
+        await self.assert_success()
+        self.assertEqual([70, 69, 68], calls)
+
+    # --- not sent again when it is not safe ---
+
+    async def test_w5_the_last_send_is_41_blocks_before_the_locktime(self):
+        await self.start_and_be_refused()
+        for count in range(2, 31):
+            await self.mine_blocks(1)
+            await self.until(lambda: len(self.sent) == count)
+        self.assertEqual([STARTED], self.states)
+        await self.mine_blocks(1)
+        await self.assert_unknown()
+        self.assertEqual(list(range(70, 40, -1)), self.heights())
+        self.assertEqual('SETTLING', self.payment())
+
+    async def test_w5_the_servers_tip_is_known_before_our_headers(self):
+        """the state between the two halves of interface.py's new tip, put in by hand: the tip is known, the headers are
+        not here yet"""
+        await self.start_and_be_refused()
+        self.net.interface.tip += 450
+        self.assertEqual(70, self.locktime - self.net.get_local_height())
+        await self.assert_unknown()
+        self.assertEqual([70], self.heights())
+
+    async def test_w5_the_main_connection_is_behind_the_headers_of_another_one(self):
+        """30 blocks came over a connection that is not the main one any more; the new main one still shows the old tip. (No
+        main connection in between: while headers come one by one the wallet may send at the height it knows by then)"""
+        self.net.get_network_timeout_seconds = lambda request_type=None: 10  # (asked without a type for many headers)
+        lagging = await self.new_connection('lagging')
+        await self.start_and_be_refused()
+        self.server.sessions.discard(self.server.get_session_by_name('lagging'))  # it hears of no block from here on
+        self.answer = self.accept
+        self.lose_the_main_connection()
+        await self.mine_blocks(30)
+        self.net.interface = lagging
+        self.assertEqual((40, 70), (self.locktime - self.net.get_local_height(), self.locktime - lagging.tip))
+        await self.assert_unknown()
+        self.assertEqual(([70], ['alice']), (self.heights(), self.names()))
+
+    async def test_w5_a_resend_never_moves_to_a_connection_that_was_not_checked(self):
+        """the app was frozen for days with a resend under way: the old connection is dead, the request on it times out, and
+        there is a new one. Over the real Network method. The moment of the timeout is the cell's"""
+        self.net.default_server_changed_event = asyncio.Event()
+        self.net.get_network_timeout_seconds = lambda request_type=None: 10  # (asked without a type for many headers)
+        self.net.broadcast_transaction = types.MethodType(network.Network.broadcast_transaction, self.net)
+        await self.start_and_be_refused()
+        old, dead = self.net.interface, asyncio.Event()
+        send_request = old.session.send_request
+
+        async def times_out(method, *args, **kwargs):
+            if method != 'blockchain.transaction.broadcast':
+                return await send_request(method, *args, **kwargs)
+            request = asyncio.create_task(send_request(method, *args, **kwargs))
+            await dead.wait()
+            request.cancel()
+            raise RequestTimedOut()
+        old.session.send_request = times_out
+        self.answer = self.silent
+        await self.mine_blocks(1)
+        await self.until(lambda: len(self.sent) == 2)
+        self.server.sessions.discard(self.server.get_session_by_name('alice'))  # it hears nothing from here on
+        for _ in range(450):
+            await self.server.mine_block()
+        self.answer = self.accept
+        self.net.interface = await self.new_connection('second')
+        dead.set()
+        try:
+            await self.assert_unknown()
+            self.assertEqual(([70, 69], ['alice', 'alice']), (self.heights(), self.names()))
+        finally:
+            await old.close()  # the toy server does not end while a connection it does not list is open
+
+    async def test_w5_a_stale_tip_waits_for_a_fresh_one(self):
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        self.header_time = lambda: time.time() - 9 * 3600
+        await self.mine_blocks(1)
+        await self.looked()
+        self.assertEqual(([70], STARTED, T), (self.heights(), self.helper.state, self.helper.userinfo))
+        self.header_time = time.time
+        await self.mine_blocks(1)
+        await self.assert_success()
+        self.assertEqual([70, 68], self.heights())
+
+    async def test_w6_the_channel_is_not_open(self):
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        self.channel = SimpleNamespace(is_open=lambda: False)
+        await self.assert_unknown()
+        await self.mine_blocks(1)
+        self.assertEqual([70], self.heights())
+
+    async def test_w6_the_payment_is_not_held_any_more(self):
+        for gone in ('failed', 'removed'):
+            with self.subTest(gone):
+                self.sent.clear()
+                self.answer = self.refuse
+                await self.start_and_be_refused()
+                self.answer = self.accept
+                if gone == 'failed':  # it is being given back
+                    self.lnw.set_mpp_resolution(self.payment_key, RecvMPPResolution.FAILED)
+                else:
+                    del self.lnw.received_mpp_htlcs[self.payment_key]
+                await self.assert_unknown()
+                await self.mine_blocks(1)
+                self.assertEqual([70], self.heights())
+
+    async def test_w6_another_tx_of_the_wallet_spends_the_coin(self):
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        other = self.wallet.make_unsigned_transaction(
+            outputs=[PartialTxOutput.from_address_and_value(random_address(), 50_000)], fee_policy=FeePolicy('feerate:5000'))
+        self.wallet.sign_transaction(other, None)
+        self.assertTrue(self.wallet.adb.add_transaction(other))
+        await self.assert_unknown()
+        await self.mine_blocks(1)
+        self.assertEqual([70], self.heights())
+        self.assertIsNotNone(self.wallet.db.get_transaction(other.txid()))
+
+    # --- the server answered an error, but the transaction went out ---
+
+    async def test_w7_an_error_and_the_wallet_sees_the_tx_itself(self):
+        async def accept_and_say_no(session, accept):
+            await accept()
+            raise RPCError(1, 'rejected')
+        self.answer = accept_and_say_no
+        self.start()
+        await self.assert_success()
+        self.assertEqual([70], self.heights())
+        self.assertFalse(self.swap._funding_accepted)  # no server said so
+        self.assertEqual('SETTLING', self.payment())
+
+    async def test_w7_an_error_and_the_tx_is_mined_after_the_window_gave_up(self):
+        await self.start_and_be_refused()
+        self.helper.cancelNormalSwap()
+        await self.assert_unknown()
+        swap = self.swap
+        await self.server.mine_block(extra_txs=[Transaction(self.sent[0][2])])
+        await self.sync()
+        self.assertEqual('SETTLING', self.payment())
+        await self.preimage_found(swap)  # the server claims, the wallet learns the preimage: it can take the payment
+        self.assertEqual(self.preimage, self.lnw.get_preimage(sha256(self.preimage)))
+        self.assertEqual('SETTLING', self.payment())  # with the preimage known, lnpeer settles it
+
+    # --- Cancel, and the window gone ---
+
+    async def test_w8_cancel_while_the_wallet_tries_again(self):
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        self.helper.cancelNormalSwap()
+        await self.assert_unknown()
+        await self.mine_blocks(69)
+        self.assertEqual(([70], 'SETTLING'), (self.heights(), self.payment()))
+        await self.mine_blocks(1)
+        await self.until(lambda: self.payment() == 'FAILED')  # given back at the locktime, as always
+        self.assertEqual(([70], 'FAILED', self.coins), (self.heights(), self.payment(), self.spendable()))
+
+    async def cancel_during_the_first_send(self, answer):
+        gate = asyncio.Event()
+
+        async def gated(session, accept):
+            await gate.wait()
+            return await answer(session, accept)
+        self.answer = gated
+        self.start()
+        await self.until(lambda: len(self.sent) == 1)
+        self.helper.cancelNormalSwap()
+        await self.until(lambda: self.helper.resending)
+        self.assertEqual(([STARTED], 'Performing swap...', True),
+                         (self.states, self.helper.userinfo, self.helper.resending))
+        gate.set()
+
+    async def test_w8_cancel_during_the_first_send_that_is_then_refused(self):
+        await self.cancel_during_the_first_send(self.refuse)
+        await self.assert_unknown()
+        await self.mine_blocks(2)
+        self.assertEqual(([70], 0), (self.heights(), self.looks))
+
+    async def test_w8_cancel_during_the_first_send_that_is_then_accepted(self):
+        await self.cancel_during_the_first_send(self.accept)
+        await self.assert_ended([STARTED, SUCCESS], 'Swap was already funded, refusing to cancel')
+        self.assertEqual([70], self.heights())
+
+    async def cancel_during_a_resend(self, answer):
+        await self.start_and_be_refused()
+        gate = self.held(answer)
+        await self.mine_blocks(1)
+        await self.until(lambda: len(self.sent) == 2)
+        loop = self.helper._fut_htlc_wait
+        self.helper.cancelNormalSwap()
+        await self.until(loop.done)
+        await asyncio.sleep(0.1)  # enough for a window that would not wait for the send
+        self.assertEqual(([STARTED], T, True), (self.states, self.helper.userinfo, self.helper.resending))
+        gate.set()
+
+    async def test_w8_cancel_during_a_resend_that_is_then_refused(self):
+        await self.cancel_during_a_resend(self.refuse)
+        await self.assert_unknown()
+        await self.mine_blocks(2)
+        self.assertEqual([70, 69], self.heights())
+
+    async def test_w8_cancel_during_a_resend_that_is_then_accepted(self):
+        await self.cancel_during_a_resend(self.accept)
+        await self.assert_ended([STARTED, SUCCESS], 'Swap was already funded, refusing to cancel')
+        self.assertEqual([70, 69], self.heights())
+
+    async def test_w8_cancelled_before_there_is_a_swap(self):
+        async def cancelled(transport, method, request_data):
+            raise asyncio.CancelledError()
+        self.patch(Transport, 'send_request_to_server', cancelled)
+        self.start()
+        await self.assert_ended([STARTED, CANCELLED], 'Swap cancelled')
+        self.assertEqual([], self.sent)
+
+    async def test_w8_cancel_waits_for_a_silent_server_ten_seconds_at_most(self):
+        wait, seen = self.sm.funding_send_ended, []
+
+        async def ended(swap, *, timeout=None):
+            seen.append(timeout)
+            await wait(swap, timeout=0.05)  # not the cell's time: what the window asks for is read below
+        self.sm.funding_send_ended = ended
+        self.answer = self.silent
+        self.start()
+        await self.until(lambda: len(self.sent) == 1)
+        self.helper.cancelNormalSwap()
+        await self.assert_unknown()
+        self.assertEqual(([10], False, 0), (seen, self.swap._funding_send.done(), self.looks))
+
+    async def test_w9_the_window_is_destroyed_while_the_wallet_tries_again(self):
+        await self.start_and_be_refused()
+        task = self.helper._fut_htlc_wait
+        self.answer = self.accept
+        sip.delete(self.helper)
+        await self.until(task.done)
+        self.assertTrue(task.done() and not task.result())
+        await self.mine_blocks(2)
+        self.assertEqual(([70], [STARTED], 'SETTLING'), (self.heights(), self.states, self.payment()))
+
+    async def test_w9_the_window_is_destroyed_during_the_first_send(self):
+        gate = asyncio.Event()
+
+        async def gated(session, accept):
+            await gate.wait()
+            raise RPCError(1, 'min relay fee not met')
+        self.answer = gated
+        self.start()
+        await self.until(lambda: len(self.sent) == 1)
+        sip.delete(self.helper)
+        gate.set()
+        await self.until(self.callback.done)
+        self.answer = self.accept
+        await self.mine_blocks(2)
+        self.assertEqual(([70], 0, 'SETTLING'), (self.heights(), self.looks, self.payment()))
+
+    async def test_w9_the_wallet_is_stopped(self):
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        await self.sm.stop()
+        await self.assert_unknown()
+        await self.mine_blocks(1)
+        self.assertEqual([70], self.heights())
+
+    async def test_w9_the_wallet_is_stopped_and_its_peers_do_not_end_in_time(self):
+        """Abstract_Wallet.stop then gives up on its Lightning part, whose swap manager was not told yet"""
+        async def never():
+            await asyncio.sleep(1000)
+        self.lnw.lnpeermgr.stop = never
+        self.patch(wallet, 'ignore_after', lambda _seconds: ignore_after(0.1))  # not the cell's time
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        self.alice.wallets.remove(self.wallet)  # (stopped here, not by the end of the cell)
+        await self.wallet.stop()
+        self.assertFalse(self.sm._stopped)
+        await self.server.mine_block()
+        await self.assert_unknown()
+        self.assertEqual([70], self.heights())
+
+    # --- the rest ---
+
+    async def test_w10_nothing_new_in_the_wallet(self):
+        """read from the wallet's db in memory: what is not there cannot be in the file"""
+        def stored():
+            db = json.loads(self.wallet.db.dump())
+            return sorted(db['transactions']), sorted(db['spent_outpoints']), len(self.wallet.get_full_history())
+        before = stored()
+        await self.start_and_be_refused()
+        await self.mine_blocks(1)
+        await self.until(lambda: len(self.sent) == 2)
+        self.helper.cancelNormalSwap()
+        await self.assert_unknown()
+        self.assertEqual((before, self.coins), (stored(), self.spendable()))
+        swap = json.loads(self.wallet.db.dump())['submarine_swaps'][sha256(self.preimage).hex()]
+        self.assertEqual({'is_reverse', 'locktime', 'onchain_amount', 'lightning_amount', 'redeem_script', 'preimage',
+                          'prepay_hash', 'privkey', 'lockup_address', 'claim_to_output', 'funding_txid', 'spending_txid',
+                          'is_redeemed'}, set(swap))
+
+    async def test_w11_accepted_at_once(self):
+        self.answer = self.accept
+        self.start()
+        said, resending = [], []
+        self.helper.userinfoChanged.connect(lambda: said.append(self.helper.userinfo))
+        self.helper.resendingChanged.connect(lambda: resending.append(self.helper.resending))
+        await self.assert_success()
+        self.assertEqual((['Performing swap...', 'Success!'], [], [70], 0), (said, resending, self.heights(), self.looks))
+
+    async def test_w12_the_invoice_expires_during_the_first_send(self):
+        """nothing is sent, and nothing is said, before the first send ended"""
+        gate = asyncio.Event()
+
+        async def gated(session, accept):
+            await gate.wait()
+            return await accept()
+        self.answer = gated
+        later = time.time() + 298.5  # the hold invoice lives 300 s
+        with mock.patch('electrum.submarine_swaps.now', lambda: later):
+            self.start()
+            await self.until(lambda: self.helper.resending)
+        self.assertEqual(('Performing swap...', True, 1, 0),
+                         (self.helper.userinfo, self.helper.resending, len(self.sent), self.looks))
+        gate.set()
+        await self.assert_success()
+        self.assertEqual([70], self.heights())
+
+
+_WINDOW = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 640
+    visible: true
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    property QtObject m3: M3Theme {}
+    TestCase { id: tc; when: false; name: 'window' }
+    QtObject {
+        id: helper
+        property int state: SwapHelper.Started
+        property real rangeMin: -1000
+        property real rangeMax: 1000
+        property real leftVoid: 0
+        property real rightVoid: 0
+        property real sliderPos: 0
+        property bool isReverse: false
+        property bool valid: true
+        property bool canCancel: true
+        property bool resending: false
+        property string userinfo: ''
+        property int tosend: 1000
+        property int toreceive: 900
+        property int serverMiningfee: 50
+        property string serverfeeperc: '0.5%'
+        property int miningfee: 50
+        property var availableSwapServers: ({ count: 0 })
+        function isNostr() { return true }  // as the real helper: «Choose swap provider» is always shown
+        function executeSwap() {}
+        function cancelNormalSwap() {}
+        function setReadyState() {}
+    }
+    SwapDialog { id: dialog; swaphelper: helper; Component.onCompleted: open() }
+    function _find(it, test) {
+        if (test(it)) return it
+        for (var i = 0; i < it.children.length; i++) {
+            var found = _find(it.children[i], test)
+            if (found) return found
+        }
+        return null
+    }
+    function gesture(json) {
+        var g = JSON.parse(json)
+        helper.state = g.state
+        helper.canCancel = g.canCancel
+        helper.resending = g.resending
+        helper.userinfo = g.text
+        tc.wait(100)
+        var info = _find(dialog.contentItem, function (it) { return it.text === g.text && it.lineCount !== undefined })
+        var close = _find(dialog.header, function (it) { return it.iconName === 'close' })
+        var cancel = _find(dialog.contentItem, function (it) { return it.text === 'Cancel' && it.iconName === 'close' })
+        var ok = _find(dialog.contentItem, function (it) { return it.text === 'Ok' && it.iconName === 'check' })
+        var list = _find(dialog.contentItem, function (it) { return it.contentY !== undefined && it.boundsBehavior !== undefined })
+        if (g.provider === undefined) {
+            var out = { close: close.visible, cancel: cancel.visible, ok: ok.visible && ok.enabled,
+                        allowClose: dialog.allowClose, textScale: m3.textScale }
+            tc.keyClick(Qt.Key_Escape)
+            tc.wait(400)
+            out.openAfterEscape = dialog.opened
+            return JSON.stringify(out)
+        }
+        // Q2: the label of the provider button in another language; then what lies beyond the window's edges
+        var provider = _find(dialog.contentItem, function (it) { return it.iconName === 'dns' && it.variant === 'tonal' })
+        provider.text = g.provider
+        tc.wait(100)
+        var beyond = function (it) {
+            var x = it.mapToItem(app.contentItem, 0, 0).x
+            return Math.round(Math.max(0, -x, x + it.width - app.width))
+        }
+        var rows = info.parent
+        while (rows.parent !== list.contentItem)
+            rows = rows.parent
+        return JSON.stringify({
+            textScale: m3.textScale, provider: provider.visible, labelIsWider: provider.implicitWidth > app.width,
+            noteBeyond: beyond(info), rowsBeyond: rows.children.filter(it => it.visible).map(beyond),
+            wrapped: !info.truncated && info.lineCount > 1 && info.contentWidth <= info.width,
+            scrollsToItsEnd: info.mapToItem(list.contentItem, 0, info.contentHeight).y <= list.contentHeight
+        })
+    }
+}
+'''
+
+
+def words(lang):
+    """of the committed catalog: T and E as the helper builds them, the label of the provider button; '' is English"""
+    entries = {}
+    if lang:
+        _header, parsed = TOOL.parse_po(os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po', lang + '.po'))
+        entries = {e.key: e.strs.get(0) for e in parsed if not e.obsolete}
+
+    def _(text, context=None):
+        return entries.get((context, text)) or text
+    performing, trying = T.split('\n\n')
+    return _(performing) + '\n\n' + _(trying), _(E), _('Choose swap provider', 'SwapDialog|')
+
+
+class TestTheWindow(unittest.TestCase):
+    """the phone at its own text size, and at the largest"""
+
+    def look(self, setting, phone, *states):
+        return [{k: v for k, v in r.items() if k not in ('saves', 'sliderPos', 'policy', 'onDisk')}
+                for r in run(_WINDOW, setting, phone, list(states))]
+
+    def test_q1_left_only_through_cancel_while_the_wallet_tries_again(self):
+        for setting, phone, scale in ((100, 1.0, 1), (150, 2.0, 3)):
+            with self.subTest(scale=scale):
+                trying, ended = self.look(
+                    setting, phone,
+                    dict(state=STARTED, canCancel=True, resending=True, text=T),
+                    dict(state=CANCELLED, canCancel=False, resending=False, text=E))
+                self.assertEqual(dict(close=False, cancel=True, ok=False, allowClose=False, textScale=scale,
+                                      openAfterEscape=True), trying)
+                self.assertEqual(dict(close=True, cancel=False, ok=False, allowClose=True, textScale=scale,
+                                      openAfterEscape=False), ended)
+
+    # of the 34 translations, measured in this window at the largest text size: Tamil, Armenian and Latvian have the widest
+    # labels of «Choose swap provider»; Tamil, Armenian and German the longest T and E
+    LONGEST = ('ta_IN', 'hy_AM', 'lv_LV', 'de_DE')
+
+    def test_q2_the_texts_lie_inside_the_window(self):
+        states, names = [], []
+        for lang in ('', *self.LONGEST):
+            trying, ended, provider = words(lang)
+            self.assertEqual([not lang] * 2, [trying == T, ended == E], lang)  # translated, not English again
+            states += [dict(state=STARTED, canCancel=True, resending=True, text=trying, provider=provider),
+                       dict(state=CANCELLED, canCancel=False, resending=False, text=ended, provider=provider)]
+            names += [f'{lang} T', f'{lang} E']
+        # the languages whose label alone is wider than the window
+        for setting, phone, scale, wider in ((100, 1.0, 1, ('ta_IN',)), (150, 2.0, 3, ('', *self.LONGEST))):
+            with self.subTest(scale=scale):
+                expected = {name: dict(textScale=scale, provider=True, labelIsWider=name[:-2] in wider, noteBeyond=0,
+                                       rowsBeyond=[0] * 5, wrapped=True, scrollsToItsEnd=True) for name in names}
+                self.assertEqual(expected, dict(zip(names, self.look(setting, phone, *states), strict=True)))
+
+
+class TestTheRealWindow(unittest.TestCase):
+    """the cells of swap_refused_scene.py, each in a process of its own (one QGuiApplication, and what Qt does at its end)"""
+
+    def run_the_cell(self, name):
+        proc = subprocess.run(
+            [sys.executable, '-m', 'tests.qml.swap_refused_scene', name], capture_output=True, text=True, timeout=120,
+            env=dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material'), cwd=ROOT)
+        if proc.returncode != 0:  # (the report of the cell is in stdout; there is none if it did not come to it)
+            self.fail(f'exit {proc.returncode}: ' + (proc.stdout[-6000:] or proc.stderr[-6000:]))
+
+    def test_r1_left_only_through_cancel(self):
+        self.run_the_cell('r1_left_only_through_cancel')
+
+    def test_r2_cancel_at_the_instant_the_first_send_ends(self):
+        self.run_the_cell('r2_cancel_at_the_instant_the_first_send_ends')
+
+    def test_r3_the_mining_fee_is_the_one_of_the_sent_tx(self):
+        self.run_the_cell('r3_the_mining_fee_is_the_one_of_the_sent_tx')
+
+    def test_r4_a_new_note_is_shown_from_its_beginning(self):
+        self.run_the_cell('r4_a_new_note_is_shown_from_its_beginning')
+
+    def test_r5_the_list_is_not_taken_from_under_a_finger(self):
+        self.run_the_cell('r5_the_list_is_not_taken_from_under_a_finger')
+
+    def test_r6_a_new_note_stops_a_running_flick(self):
+        self.run_the_cell('r6_a_new_note_stops_a_running_flick')
+
+
+if __name__ == '__main__':
+    unittest.main()

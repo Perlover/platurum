@@ -299,6 +299,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "A Platurum egyetlen szerverhez csatlakozik, hogy lekérje a tranzakciós előzményeidet. Ez a szerver megismeri a tárcád címeit."
 
@@ -500,6 +506,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "A biztonsági mentést most nem sikerült ellenőrizni. A tárca magától újrapróbálja."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "A biztonsági mentés megváltozott, és még nincs kiírva. A tárca magától újrapróbálja."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "A tárca még nincs feloldva: a biztonsági mentés a feloldás után íródik ki."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "A Google Play-szolgáltatások most nem érhetők el ezen a telefonon. A Google Drive-on lévő biztonsági mentés frissül, amint újra működnek."
 
@@ -579,10 +593,6 @@ msgid "Changes waiting to be saved"
 msgstr "Mentésre váró változások"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "A tárca még nincs feloldva: a biztonsági mentés a feloldás után íródik ki."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "A biztonsági mentés helyén olyan csatornák vannak, amelyek ebben a tárcában nincsenek. Az írás leállt, hogy ne törlődjenek."
 
@@ -602,10 +612,6 @@ msgstr "Egy új csatorna még nincs a biztonsági mentésben. A tárca magától
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "A csatorna legújabb állapota még nincs kiírva. A tárca magától újrapróbálja."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "A biztonsági mentés megváltozott, és még nincs kiírva. A tárca magától újrapróbálja."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1640,9 +1646,6 @@ msgstr "A fizetés befejezése"
 msgid "Payment requests"
 msgstr "Fizetési kérelmek"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1700,6 +1703,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "A csere már finanszírozva van, a visszavonás elutasítva"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "A hálózat még nem fogadta el a tranzakciót. A tárca tovább próbálkozik, amíg ez az ablak nyitva van. Ne hagyd bezárva az alkalmazást egy napnál tovább: ha közben a csere létrejön, elveszítheted a csere összegét."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "A hálózat nem fogadta el a tranzakciót. Nagy valószínűséggel a csere nem jött létre, és az érméid még a tárcában vannak. Ha a hálózat mégis elfogadja a tranzakciót, a csere a szokásos módon folytatódik. Egy-két nap múlva nyisd meg újra az alkalmazást, és hagyd nyitva néhány percig: addig lehet, hogy a csatornád kevesebbet tud fogadni. Különben a szerver lezárhatja a csatornádat, és elveszíted a csere összegét, ha a csere mégis létrejött."
 
 msgid "Timeout"
 msgstr "Időtúllépés"
@@ -1865,9 +1874,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

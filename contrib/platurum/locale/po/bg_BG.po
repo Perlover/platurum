@@ -307,6 +307,12 @@ msgstr "Тази транзакция изисква по-висока такс�
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Опитайте да увеличите таксата на транзакцията или използвайте сървър с по-ниска такса за препредаване."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum се свързва с един-единствен сървър, за да получи историята на транзакциите ви. Този сървър ще научи адресите на портфейла ви."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Резервното копие не можа да бъде проверено сега. Портфейлът ще опита отново сам."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Резервното копие се промени и още не е записано. Портфейлът ще опита отново сам."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Портфейлът още не е отключен: резервното копие ще се запише, щом бъде отключен."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Услугите за Google Play в момента не са достъпни на този телефон. Резервното копие в Google Диск ще се обнови, когато те отново заработят."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "Промени чакат запазване"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Портфейлът още не е отключен: резервното копие ще се запише, щом бъде отключен."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "В мястото на копието има канали, които този портфейл няма. Записът е спрян, за да не бъдат изтрити."
 
@@ -610,10 +620,6 @@ msgstr "Нов канал още не е в резервното копие. П�
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Най-новото състояние на канала още не е записано. Портфейлът ще опита отново сам."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Резервното копие се промени и още не е записано. Портфейлът ще опита отново сам."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "Завършване на плащането"
 msgid "Payment requests"
 msgstr "Заявки за плащане"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Адресът не можа да бъде разпознат"
 
@@ -1708,6 +1711,12 @@ msgstr "Размяната е отменена"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Размяната вече е финансирана, отмяната е отказана"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Мрежата още не е приела транзакцията. Портфейлът продължава да опитва, докато този прозорец е отворен. Не дръжте приложението затворено повече от един ден: ако междувременно размяната се осъществи, може да загубите сумата на размяната."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Мрежата не прие транзакцията. Най-вероятно размяната не се е осъществила и монетите ви все още са в портфейла. Ако мрежата все пак приеме транзакцията, размяната ще продължи както обикновено. Отворете приложението отново след ден-два и го оставете отворено няколко минути: дотогава е възможно каналът ви да може да получи само по-малка сума. В противен случай сървърът може да затвори канала ви и ще загубите сумата на размяната, ако тя все пак се е осъществила."
 
 msgid "Timeout"
 msgstr "Времето изтече"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

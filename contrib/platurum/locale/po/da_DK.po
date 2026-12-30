@@ -307,6 +307,12 @@ msgstr "Denne transaktion kræver et højere gebyr, ellers bliver den ikke vider
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Prøv at forhøje dit transaktionsgebyr, eller brug en server med et lavere videresendelsesgebyr."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum forbinder til én bestemt server for at modtage din transaktionshistorik. Denne server får kendskab til din tegnebogs adresser."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Backuppen kunne ikke tjekkes lige nu. Tegnebogen prøver selv igen."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Backuppen er ændret og ikke skrevet endnu. Tegnebogen prøver selv igen."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Tegnebogen er ikke låst op endnu: backuppen skrives, når den er det."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Google Play-tjenester er ikke tilgængelige på denne telefon lige nu. Backuppen i Google Drev opdateres, når de fungerer igen."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "Ændringer venter på at blive gemt"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Tegnebogen er ikke låst op endnu: backuppen skrives, når den er det."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Backupstedet indeholder kanaler, som denne tegnebog ikke har. Skrivningen er stoppet for ikke at slette dem."
 
@@ -610,10 +620,6 @@ msgstr "En ny kanal er ikke i backuppen endnu. Tegnebogen prøver selv igen."
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Den seneste kanaltilstand er ikke skrevet endnu. Tegnebogen prøver selv igen."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Backuppen er ændret og ikke skrevet endnu. Tegnebogen prøver selv igen."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "Afslutter betalingen"
 msgid "Payment requests"
 msgstr "Betalingsanmodninger"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Kunne ikke opløse adressen"
 
@@ -1708,6 +1711,12 @@ msgstr "Swap annulleret"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Swappen er allerede finansieret, annullering afvist"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Netværket har endnu ikke accepteret transaktionen. Tegnebogen bliver ved med at prøve, mens dette vindue er åbent. Lad ikke appen være lukket i mere end et døgn: hvis swappen finder sted i mellemtiden, kan du miste swap-beløbet."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Netværket har ikke accepteret transaktionen. Det er højst sandsynligt, at swappen ikke har fundet sted, og at dine coins stadig er i tegnebogen. Hvis transaktionen alligevel går igennem, fortsætter swappen som sædvanlig. Åbn appen igen om en dag eller to, og lad den være åben i nogle minutter: indtil da kan din kanal måske kun modtage et mindre beløb. Ellers kan serveren lukke din kanal, og hvis swappen alligevel har fundet sted, mister du swap-beløbet."
 
 msgid "Timeout"
 msgstr "Tidsgrænse overskredet"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

@@ -94,6 +94,8 @@ msgctxt	msgid	money	by	referent	reason
 	The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead.	1	regex		MONEY_RE: Payments
 	This transaction requires a higher fee, or it will not be propagated by your current server.	1	regex		MONEY_RE: fee
 	Try to raise your transaction fee, or use a server with a lower relay fee.	1	regex		MONEY_RE: fee
+	An error occurred	0	agent		title of a general error window; no amount
+	Close	0	implementer	the action that ends the payment hold (a button label)	no amount, no money word
 	Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses.	1	regex		MONEY_RE: receive
 	In addition to your history server, Platurum will try to maintain connections with ~10 extra servers, in order to download block headers and find out the longest blockchain. These servers are only used for block header notifications and fee estimates; they do not learn your wallet addresses. Getting block headers from multiple sources is useful to detect lagging servers and forks. Fork detection is security-critical for determining number of confirmations.	1	regex		MONEY_RE: fee
 	Platurum will always use a history server that is on the longest blockchain. If your current server is unresponsive or lagging, Platurum will switch to another server.	0	agent		server setting help
@@ -120,7 +122,6 @@ ChannelBackup	Another node opened a channel to your wallet “{}”. Its backup 
 ChannelBackup	Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then.	1	implementer	the wait of closing a channel from its saved state (BR-302)	fix round 1: what the wallet does with the channel by itself, or why not, or which file it depends on
 ChannelBackup	Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened.	1	implementer	the wait of closing a channel from its saved state (BR-302)	fix round 1: what the wallet does with the channel by itself, or why not, or which file it depends on
 ChannelBackup	Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
-	Unknown	1	agent	status	invoice status
 	Withdrawal from {site} failed: {error}	1	regex		MONEY_RE: Withdrawal
 	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	1	regex		MONEY_RE: withdrawal
 	Could not collect the log	0	agent		log export
@@ -147,6 +148,8 @@ ChannelBackup	{} holds a newer state of the channel with {} than this phone has.
 ChannelBackup	{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.	0	agent	the channel state in the channel backup (BR-267 state-write)	card.state_conflict: a fact about the file (two devices); no action on funds
 ChannelBackup	This version of the app has no Google Drive. Save the backup to a file.	0	agent		BR-346: the line of a Google Drive place in the build without a cloud; names no amount
 ChannelBackup	The backup could not be checked just now. The wallet will retry by itself.	0	implementer	the channel backup (BR-726)	a state without a promise about funds
+ChannelBackup	The backup has changed and is not written yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The wallet is not unlocked yet: the backup is written once it is.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again.	0	implementer	the Google Drive place of the channel backup (BR-726)	a state without a promise about funds
 ChannelBackup	{}: the backup file was deleted from it. New changes are only on this phone.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	card line: changes only on this phone (as card.noaccess.file)
 ChannelBackup	{} does not answer. New changes are only on this phone for now.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	card line: changes only on this phone for now (as card.noaccess.file)
@@ -165,13 +168,11 @@ ChannelBackup	The backup is written to {}. {}: no access.	0	agent	the channel ba
 ChannelBackup	One of the places is not reachable	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	View	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Changes waiting to be saved	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup	The wallet is not unlocked yet: the backup is written once it is.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them.	1	agent	the channel backup (BR-259)	card.pending.diverged: writing stopped
 ChannelBackup	Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”.	1	regex		MONEY_RE: funds
 ChannelBackup	Channel backup	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row: a label
 ChannelBackup	A new channel is not in the backup yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The latest channel state is not written yet. The wallet will retry by itself.	1	implementer	the backup card of the channel backup (BR-340)	the channel state that keeps its funds is not in the backup yet (the old text: MONEY_RE payment)
-ChannelBackup	The backup has changed and is not written yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} · last written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} · {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Waiting to be written	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -416,7 +417,6 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Lightning swap in progress	1	regex		MONEY_RE: swap
 	Finishing the payment	1	regex		MONEY_RE: payment
 	Payment requests	1	regex		MONEY_RE: Payment
-	Close	0	implementer	the action that ends the payment hold (a button label)	no amount, no money word
 	Could not resolve address	0	agent		address resolution error
 	Could not resolve LNURL	0	agent		LNURL resolution error
 	Could not resolve	0	agent		resolution error
@@ -436,6 +436,8 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Swap failed!	1	regex		MONEY_RE: Swap
 	Swap cancelled	1	regex		MONEY_RE: Swap
 	Swap was already funded, refusing to cancel	1	regex		MONEY_RE: Swap
+	The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount.	1	regex		MONEY_RE: more
+	The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through.	1	regex		MONEY_RE: swap
 	Timeout	1	agent	status	swap failure reason
 	You are offline.	0	agent		offline notice
 	Confirm Lightning swap?	1	regex		MONEY_RE: swap
@@ -486,6 +488,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Pay to	1	regex		MONEY_RE: Pay
 	Date	0	agent		date column
 	Description	0	agent		description column
+	Unknown	1	agent	status	invoice status
 	History	0	agent		tab name
 	Send	1	regex		MONEY_RE: Send
 	Receive	1	regex		MONEY_RE: Receive

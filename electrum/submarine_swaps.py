@@ -4,7 +4,7 @@ import os
 import ssl
 import threading
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Optional, Dict, Sequence, Tuple, Iterable, List, Callable
+from typing import TYPE_CHECKING, Optional, Dict, Sequence, Tuple, Iterable, List, Callable, Awaitable
 from decimal import Decimal
 import math
 import time
@@ -23,8 +23,9 @@ from collections import defaultdict
 
 
 from .i18n import _
-from .interface import TxBroadcastError
+from .interface import RequestTimedOut, TxBroadcastError
 from .logging import Logger
+from .network import BestEffortRequestFailed
 from .crypto import sha256, ripemd
 from .bitcoin import (script_to_p2wsh, opcodes, dust_threshold, DummyAddress, construct_witness,
                       construct_script, address_to_script)
@@ -39,7 +40,7 @@ from .util import (
     get_nostr_ann_pow_amount, make_aiohttp_proxy_connector, get_running_loop, get_asyncio_loop, wait_for2,
     run_sync_function_on_asyncio_thread, trigger_callback, NoDynamicFeeEstimates, UserFacingException, now
 )
-from .lnutil import hex_to_bytes, Keypair, SENT, RECEIVED, MIN_FINAL_CLTV_DELTA_ACCEPTED, PaymentFailure
+from .lnutil import hex_to_bytes, Keypair, SENT, RECEIVED, MIN_FINAL_CLTV_DELTA_ACCEPTED, PaymentFailure, RecvMPPResolution
 from .bolt11 import decode_bolt11_invoice
 from .stored_dict import StoredObject, stored_at
 from . import constants
@@ -52,6 +53,7 @@ from .lnsweep import SweepInfo
 
 
 if TYPE_CHECKING:
+    from .interface import Interface
     from .network import Network
     from .wallet import Abstract_Wallet
     from .lnwatcher import LNWatcher
@@ -80,6 +82,8 @@ MAX_PREPAY_FEE_MULTIPLIER = 4  # x our own estimate of the provider's mining fee
 MAX_PREPAY_FEE_OFFSET_SAT = 3000  # on top of that: with low fees the estimates of nodes are far apart
 MIN_LOCKTIME_DELTA = 60
 MIN_LOCKTIME_DELTA_FOR_CLAIM = 30  # minimum amt of blocks we want to have left when broadcasting a claim tx
+MIN_LOCKTIME_DELTA_FOR_RESEND = 40  # a refused funding tx is sent again only above it: 10 blocks for it to confirm
+                                    # before the server stops claiming (MIN_LOCKTIME_DELTA_FOR_CLAIM)
 LOCKTIME_DELTA_REFUND = 70
 MAX_LOCKTIME_DELTA = 100
 MIN_FINAL_CLTV_DELTA_FOR_CLIENT = 3 * 144  # note: put in invoice
@@ -233,6 +237,10 @@ class SwapData(StoredObject):
     _payment_hash = None
     _payment_pending = False # for forward swaps
     _is_cancelled = False  # forward swaps: funding must not be broadcast
+    # Platurum (BR-836): the broadcast of our funding tx (forward swaps, client)
+    _funding_accepted = False  # a server answered that it accepted it
+    _funding_send = None  # type: Optional[asyncio.Task]  # the send under way, or the last one
+    _funding_tried = None  # type: Optional[Tuple[int, Optional[Interface]]]  # height and connection of the first send
 
     @property
     def payment_hash(self) -> bytes:
@@ -259,6 +267,8 @@ class SwapManager(Logger):
 
     network: Optional['Network'] = None
     lnwatcher: Optional['LNWatcher'] = None
+    RESEND_POLL_SEC = 1
+    _stopped = False
 
     def __init__(self, *, wallet: 'Abstract_Wallet', lnworker: 'LNWallet'):
         Logger.__init__(self)
@@ -376,6 +386,7 @@ class SwapManager(Logger):
                 self._server_tasks.append(await group.spawn(coro))
 
     async def stop(self):
+        self._stopped = True
         await self.taskgroup.cancel_remaining()
 
     def stop_server(self) -> None:
@@ -1194,10 +1205,9 @@ class SwapManager(Logger):
                         raise OnionRoutingFailure(code=OnionFailureCode.INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS, data=b'')
                     swap._payment_pending = True  # blocks a concurrent cancel from here on
                     swap.funding_txid = tx.txid()  # must happen before first await
-                await self.network.broadcast_transaction(tx)
-            except TxBroadcastError as e:
-                # FIXME: We will never retry the hold-invoice-callback.
-                self.logger.error(f"failed to broadcast swap funding transaction: {e}")
+                swap._funding_tried = self._height_for_resend(), self.network.interface
+                # note: this callback is never called again. Platurum (BR-836): the GUI calls resend_funding
+                await self._send_funding(swap, self.network.broadcast_transaction(tx))
             finally:
                 lightning_payment.set()
 
@@ -1222,6 +1232,89 @@ class SwapManager(Logger):
             # The htlcs never arrived, so we must fail the swap here, the swap must not get funded anymore.
             self.cancel_normal_swap(swap, reason="invoice expired before htlcs arrived")
         return swap.funding_txid
+
+    # --- Platurum (BR-836): a funding tx the network did not accept is sent again while the swap window is open ---
+
+    async def _send_funding(self, swap: SwapData, broadcast: Awaitable[None]) -> None:
+        """Any end but a normal one means "unknown": the tx might be out there. That includes the CancelledError of a
+        connection dropped during the request. If our caller is cancelled, the send goes on (see funding_send_ended).
+        """
+        async def send():
+            try:
+                await broadcast
+                swap._funding_accepted = True
+            except (Exception, asyncio.CancelledError) as e:
+                usual = isinstance(e, (TxBroadcastError, BestEffortRequestFailed, RequestTimedOut, asyncio.TimeoutError,
+                                       asyncio.CancelledError))
+                self.logger.error(f"failed to broadcast swap funding transaction: {e!r}", exc_info=not usual)
+        swap._funding_send = asyncio.create_task(send())
+        await asyncio.wait({swap._funding_send})
+
+    async def funding_send_ended(self, swap: SwapData, *, timeout: Optional[float] = None) -> None:
+        """Waits for the send of the funding tx that is under way, if any."""
+        if swap._funding_send is not None:
+            await asyncio.wait({swap._funding_send}, timeout=timeout)
+
+    def is_funding_accepted(self, swap: SwapData) -> bool:
+        """A server accepted our funding tx, or the wallet itself sees the swap funded in the network."""
+        return swap._funding_accepted or swap._funding_prevout is not None
+
+    def _height_for_resend(self) -> int:
+        # after a start the server's tip is known before our headers are up to date
+        return max(self.network.get_local_height(), self.network.get_server_height())
+
+    def _may_resend_funding(self, swap: SwapData, tx: Transaction) -> bool:
+        if swap.locktime - self._height_for_resend() <= MIN_LOCKTIME_DELTA_FOR_RESEND:
+            return False
+        # we still hold the server's payment
+        if swap._is_cancelled or swap.payment_hash not in self.lnworker.hold_invoice_callbacks:
+            return False
+        payment_key = self.lnworker._get_payment_key(swap.payment_hash).hex()
+        htlc_set = self.lnworker.received_mpp_htlcs.get(payment_key)
+        if htlc_set is None or not htlc_set.htlcs or htlc_set.resolution != RecvMPPResolution.SETTLING:
+            return False
+        for channel_id in {htlc.channel_id for htlc in htlc_set.htlcs}:
+            chan = self.lnworker.get_channel_by_id(channel_id)
+            if chan is None or not chan.is_open():
+                return False
+        # no other tx of the wallet spends the coins: we could displace it
+        for txin in tx.inputs():
+            spender = self.wallet.db.get_spent_outpoint(txin.prevout.txid.hex(), txin.prevout.out_idx)
+            if spender not in (None, tx.txid()):
+                return False
+        return True
+
+    async def resend_funding(
+            self,
+            swap: SwapData,
+            tx: Transaction,
+            *,
+            on_not_accepted: Callable[[], None],
+            is_wanted: Callable[[], bool],
+    ) -> bool:
+        """Sends the same funding tx again, at most once per height and connection, until the network has it (True),
+        or it must not be sent anymore (False). Its caller owns it: cancel it to stop sending.
+        on_not_accepted is called once, if the send under way ends without success; is_wanted before each send.
+        """
+        await self.funding_send_ended(swap)
+        if not self.is_funding_accepted(swap):
+            on_not_accepted()
+        tried = [swap._funding_tried]
+        while not self.is_funding_accepted(swap):
+            # note: a wallet whose Lightning part did not stop in time is stopped without our stop()
+            if (self._stopped or self.wallet._stopped or not is_wanted()
+                    or not self._may_resend_funding(swap, tx)):
+                return False
+            # note: sent over the connection that was checked, and no other. After the checks the request can still wait for
+            # its turn on a busy connection, but no longer than its timeout: a minute at most, the locktime is hours away
+            interface = self.network.interface
+            attempt = self._height_for_resend(), interface
+            if interface and attempt not in tried and not self.network.blockchain().is_tip_stale():
+                tried.append(attempt)
+                await self._send_funding(swap, interface.broadcast_transaction(tx))
+            else:
+                await asyncio.sleep(self.RESEND_POLL_SEC)
+        return True
 
     def create_funding_output(self, swap: SwapData) -> PartialTxOutput:
         return PartialTxOutput.from_address_and_value(swap.lockup_address, swap.onchain_amount)

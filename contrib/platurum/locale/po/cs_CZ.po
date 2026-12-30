@@ -301,6 +301,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum se připojuje k jedinečnému serveru, aby získalo historii vašich transakcí. Tento server se dozví adresy vašich peněženek."
 
@@ -502,6 +508,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Zálohu se teď nepodařilo zkontrolovat. Peněženka to zkusí znovu sama."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Záloha se změnila a ještě není zapsána. Peněženka to zkusí znovu sama."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Peněženka ještě není odemčena: záloha se zapíše, jakmile bude."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Služby Google Play teď nejsou v tomto telefonu dostupné. Záloha na Disku Google se aktualizuje, až budou znovu fungovat."
 
@@ -581,10 +595,6 @@ msgid "Changes waiting to be saved"
 msgstr "Změny čekají na uložení"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Peněženka ještě není odemčena: záloha se zapíše, jakmile bude."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "V místě zálohy jsou kanály, které tato peněženka nemá. Zápis je zastaven, aby se nesmazaly."
 
@@ -604,10 +614,6 @@ msgstr "Nový kanál ještě není v záloze. Peněženka to zkusí znovu sama."
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Nejnovější stav kanálu ještě není zapsán. Peněženka to zkusí znovu sama."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Záloha se změnila a ještě není zapsána. Peněženka to zkusí znovu sama."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1660,9 +1666,6 @@ msgstr "Dokončování platby"
 msgid "Payment requests"
 msgstr "Žádosti o platbu"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1720,6 +1723,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Swap již byl financován, zrušení odmítnuto"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Síť transakci zatím nepřijala. Peněženka to zkouší dál, dokud je toto okno otevřené. Nenechávejte aplikaci zavřenou déle než jeden den: pokud swap mezitím proběhne, mohli byste přijít o částku swapu."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Síť transakci nepřijala. Nejspíše swap neproběhl a vaše mince jsou stále v peněžence. Pokud síť transakci přece jen přijme, swap bude pokračovat jako obvykle. Za den nebo dva aplikaci znovu otevřete a nechte ji několik minut otevřenou: do té doby může váš kanál přijmout méně. Jinak může server váš kanál zavřít, a pokud swap přece jen proběhl, přišli byste o jeho částku."
 
 msgid "Timeout"
 msgstr ""
@@ -1886,9 +1895,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

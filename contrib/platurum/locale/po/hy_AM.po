@@ -307,6 +307,12 @@ msgstr "Այս գործարքը պահանջում է ավելի բարձր վճ
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Փորձեք բարձրացնել գործարքի վճարը կամ օգտագործել ավելի ցածր փոխանցման վճարով սերվեր։"
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum-ը միանում է մեկ սերվերի՝ ձեր գործարքների պատմությունը ստանալու համար։ Այս սերվերը կիմանա ձեր դրամապանակի հասցեները։"
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Պահուստային պատճենն այս պահին չհաջողվեց ստուգել։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Պահուստային պատճենը փոխվել է և դեռ գրված չէ։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Դրամապանակը դեռ ապակողպված չէ: պահուստային պատճենը կգրվի ապակողպվելուն պես։"
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Google Play ծառայություններն այժմ հասանելի չեն այս հեռախոսում։ Google Drive-ի պահուստային պատճենը կթարմացվի, երբ դրանք նորից աշխատեն։"
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "Փոփոխությունները սպասում են պահպանման"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Դրամապանակը դեռ ապակողպված չէ: պահուստային պատճենը կգրվի ապակողպվելուն պես։"
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Պահուստային պատճենի վայրում կան ալիքներ, որոնք այս դրամապանակում չկան։ Գրառումը դադարեցված է, որպեսզի դրանք չջնջվեն։"
 
@@ -610,10 +620,6 @@ msgstr "Նոր ալիքը դեռ պահուստային պատճենում չէ�
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Ալիքի վերջին վիճակը դեռ գրված չէ։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Պահուստային պատճենը փոխվել է և դեռ գրված չէ։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "Վճարման ավարտում"
 msgid "Payment requests"
 msgstr "Վճարման հարցումներ"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Չհաջողվեց պարզել հասցեն"
 
@@ -1708,6 +1711,12 @@ msgstr "Փոխանակումը չեղարկված է"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Փոխանակումն արդեն ֆինանսավորված է, չեղարկումը մերժվում է"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Ցանցը դեռ չի ընդունել գործարքը։ Դրամապանակը շարունակում է փորձել, քանի դեռ այս պատուհանը բաց է։ Հավելվածը մեկ օրից ավելի փակ մի թողեք։ Եթե այդ ընթացքում փոխանակումը տեղի ունենա, կարող եք կորցնել փոխանակման գումարը։"
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Ցանցը չի ընդունել գործարքը։ Ամենայն հավանականությամբ, փոխանակումը տեղի չի ունեցել, և ձեր մետաղադրամները դեռ դրամապանակում են։ Եթե ցանցն այնուամենայնիվ ընդունի գործարքը, փոխանակումը կշարունակվի սովորականի պես։ Մեկ-երկու օրից նորից բացեք հավելվածը և մի քանի րոպե բաց թողեք այն։ Մինչ այդ հնարավոր է, որ ձեր ալիքը կարողանա ստանալ միայն ավելի փոքր գումար։ Հակառակ դեպքում սերվերը կարող է փակել ձեր ալիքը, և դուք կկորցնեք փոխանակման գումարը, եթե փոխանակումն այնուամենայնիվ տեղի է ունեցել։"
 
 msgid "Timeout"
 msgstr "Ժամանակը սպառվեց"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

@@ -299,6 +299,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum verbindet sich mit einem einzigen Server, um Ihren Transaktionsverlauf zu erhalten. Dieser Server erfährt die Adressen Ihrer Geldbörse."
 
@@ -500,6 +506,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Das Backup konnte gerade nicht geprüft werden. Die Geldbörse versucht es selbst erneut."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Das Backup hat sich geändert und ist noch nicht geschrieben. Die Geldbörse versucht es selbst erneut."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Die Geldbörse ist noch nicht entsperrt: Das Backup wird geschrieben, sobald sie es ist."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Die Google Play-Dienste sind auf diesem Telefon derzeit nicht verfügbar. Das Backup in Google Drive wird aktualisiert, sobald sie wieder funktionieren."
 
@@ -579,10 +593,6 @@ msgid "Changes waiting to be saved"
 msgstr "Änderungen warten auf Speicherung"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Die Geldbörse ist noch nicht entsperrt: Das Backup wird geschrieben, sobald sie es ist."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Am Backup-Speicherort liegen Kanäle, die diese Geldbörse nicht hat. Das Schreiben ist gestoppt, um sie nicht zu löschen."
 
@@ -602,10 +612,6 @@ msgstr "Ein neuer Kanal ist noch nicht im Backup. Die Geldbörse versucht es sel
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Der neueste Kanalzustand ist noch nicht geschrieben. Die Geldbörse versucht es selbst erneut."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Das Backup hat sich geändert und ist noch nicht geschrieben. Die Geldbörse versucht es selbst erneut."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1640,9 +1646,6 @@ msgstr "Zahlung wird abgeschlossen"
 msgid "Payment requests"
 msgstr "Zahlungsaufforderungen"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1700,6 +1703,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Swap wurde bereits finanziert, Abbruch wird verweigert"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Das Netzwerk hat die Transaktion noch nicht angenommen. Die Geldbörse versucht es weiter, solange dieses Fenster geöffnet ist. Lassen Sie die App nicht länger als einen Tag geschlossen: Wenn der Swap in der Zwischenzeit zustande kommt, könnten Sie den Swap-Betrag verlieren."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Das Netzwerk hat die Transaktion nicht angenommen. Höchstwahrscheinlich ist der Swap nicht zustande gekommen und Ihre Coins sind noch in der Geldbörse. Nimmt das Netzwerk die Transaktion doch noch an, läuft der Swap wie gewohnt weiter. Öffnen Sie die App in ein bis zwei Tagen wieder und lassen Sie sie einige Minuten geöffnet: Bis dahin kann Ihr Kanal möglicherweise nur weniger empfangen. Andernfalls schließt der Server möglicherweise Ihren Kanal, und Sie würden den Swap-Betrag verlieren, falls der Swap doch zustande gekommen ist."
 
 msgid "Timeout"
 msgstr ""
@@ -1865,9 +1874,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

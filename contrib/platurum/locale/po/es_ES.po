@@ -299,6 +299,12 @@ msgstr ""
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum se conecta a un único servidor para recibir el historial de sus transacciones. Este servidor conocerá las direcciones de su cartera."
 
@@ -500,6 +506,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "No se pudo comprobar la copia de seguridad en este momento. La cartera lo reintentará por sí misma."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "La copia de seguridad ha cambiado y aún no está escrita. La cartera lo reintentará por sí misma."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "La cartera aún no está desbloqueada: la copia de seguridad se escribirá en cuanto lo esté."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Los Servicios de Google Play no están disponibles ahora en este teléfono. La copia de seguridad en Google Drive se actualizará cuando vuelvan a funcionar."
 
@@ -579,10 +593,6 @@ msgid "Changes waiting to be saved"
 msgstr "Cambios pendientes de guardar"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "La cartera aún no está desbloqueada: la copia de seguridad se escribirá en cuanto lo esté."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "El lugar de la copia contiene canales que esta cartera no tiene. La escritura está detenida para no borrarlos."
 
@@ -602,10 +612,6 @@ msgstr "Un canal nuevo aún no está en la copia de seguridad. La cartera lo rei
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "El estado más reciente del canal aún no está escrito. La cartera lo reintentará por sí misma."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "La copia de seguridad ha cambiado y aún no está escrita. La cartera lo reintentará por sí misma."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1640,9 +1646,6 @@ msgstr "Finalizando el pago"
 msgid "Payment requests"
 msgstr "Solicitudes de pago"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr ""
 
@@ -1700,6 +1703,12 @@ msgstr ""
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr ""
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "La red aún no ha aceptado la transacción. La cartera sigue intentándolo mientras esta ventana esté abierta. No deje la aplicación cerrada más de un día: si el swap se realiza entretanto, podría perder la cantidad del swap."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "La red no ha aceptado la transacción. Lo más probable es que el swap no se haya realizado y que sus monedas sigan en la cartera. Si al final la red acepta la transacción, el swap continuará como de costumbre. Vuelva a abrir la aplicación dentro de uno o dos días y déjela abierta unos minutos: hasta entonces, es posible que su canal pueda recibir menos. De lo contrario, el servidor puede cerrar su canal, y usted perdería la cantidad del swap si este llegó a realizarse."
 
 msgid "Timeout"
 msgstr ""
@@ -1865,9 +1874,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

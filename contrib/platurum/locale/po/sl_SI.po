@@ -311,6 +311,12 @@ msgstr "Ta transakcija zahteva višjo provizijo, sicer je vaš trenutni strežni
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Poskusite zvišati provizijo za transakcijo ali uporabite strežnik z nižjo provizijo za posredovanje."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr "Zapri"
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum se poveže z enim strežnikom, da prejme zgodovino vaših transakcij. Ta strežnik bo izvedel naslove vaše denarnice."
 
@@ -512,6 +518,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Varnostne kopije trenutno ni bilo mogoče preveriti. Denarnica bo sama poskusila znova."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Varnostna kopija se je spremenila in še ni zapisana. Denarnica bo sama poskusila znova."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Denarnica še ni odklenjena: varnostna kopija bo zapisana, ko bo odklenjena."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Storitve Google Play na tem telefonu trenutno niso na voljo. Varnostna kopija v Google Drive se bo posodobila, ko bodo spet delovale."
 
@@ -591,10 +605,6 @@ msgid "Changes waiting to be saved"
 msgstr "Spremembe čakajo na shranjevanje"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Denarnica še ni odklenjena: varnostna kopija bo zapisana, ko bo odklenjena."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Na mestu varnostne kopije so kanali, ki jih ta denarnica nima. Zapisovanje je ustavljeno, da jih ne izbriše."
 
@@ -614,10 +624,6 @@ msgstr "Novega kanala še ni v varnostni kopiji. Denarnica bo sama poskusila zno
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Najnovejše stanje kanala še ni zapisano. Denarnica bo sama poskusila znova."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Varnostna kopija se je spremenila in še ni zapisana. Denarnica bo sama poskusila znova."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1688,9 +1694,6 @@ msgstr "Dokončevanje plačila"
 msgid "Payment requests"
 msgstr "Zahtevki za plačilo"
 
-msgid "Close"
-msgstr "Zapri"
-
 msgid "Could not resolve address"
 msgstr "Naslova ni bilo mogoče razrešiti"
 
@@ -1748,6 +1751,12 @@ msgstr "Zamenjava je preklicana"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Zamenjava je že financirana, preklic zavrnjen"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Omrežje transakcije še ni sprejelo. Denarnica še naprej poskuša, dokler je to okno odprto. Ne puščajte aplikacije zaprte več kot en dan: če se zamenjava medtem izvede, lahko izgubite znesek zamenjave."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Omrežje transakcije ni sprejelo. Najverjetneje zamenjava ni bila izvedena in vaši kovanci so še vedno v denarnici. Če omrežje transakcijo vendarle sprejme, se zamenjava nadaljuje kot običajno. Čez dan ali dva znova odprite aplikacijo in jo pustite odprto nekaj minut: do takrat vaš kanal morda lahko prejme manj. V nasprotnem primeru lahko strežnik zapre vaš kanal in, če je bila zamenjava vendarle izvedena, boste izgubili njen znesek."
 
 msgid "Timeout"
 msgstr "Časovna omejitev je potekla"
@@ -1915,9 +1924,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

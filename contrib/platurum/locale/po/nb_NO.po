@@ -307,6 +307,12 @@ msgstr "Denne transaksjonen krever et høyere gebyr, ellers blir den ikke videre
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Prøv å øke transaksjonsgebyret, eller bruk en server med lavere videresendingsgebyr."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum kobler til én bestemt server for å motta transaksjonshistorikken din. Denne serveren får vite lommebokadressene dine."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Sikkerhetskopien kunne ikke sjekkes akkurat nå. Lommeboken prøver igjen selv."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Sikkerhetskopien er endret og ikke skrevet ennå. Lommeboken prøver igjen selv."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Lommeboken er ikke låst opp ennå: sikkerhetskopien skrives når den er det."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Google Play-tjenester er ikke tilgjengelige på denne telefonen nå. Sikkerhetskopien i Google Disk oppdateres når de fungerer igjen."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "Endringer venter på lagring"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Lommeboken er ikke låst opp ennå: sikkerhetskopien skrives når den er det."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Sikkerhetskopistedet inneholder kanaler som denne lommeboken ikke har. Skrivingen er stoppet for ikke å slette dem."
 
@@ -610,10 +620,6 @@ msgstr "En ny kanal er ikke i sikkerhetskopien ennå. Lommeboken prøver igjen s
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Den nyeste kanaltilstanden er ikke skrevet ennå. Lommeboken prøver igjen selv."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Sikkerhetskopien er endret og ikke skrevet ennå. Lommeboken prøver igjen selv."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "Fullfører betalingen"
 msgid "Payment requests"
 msgstr "Betalingsforespørsler"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Kunne ikke slå opp adressen"
 
@@ -1708,6 +1711,12 @@ msgstr "Byttet er avbrutt"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Byttet var allerede finansiert, nekter å avbryte"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Nettverket har ikke godtatt transaksjonen ennå. Lommeboken fortsetter å prøve så lenge dette vinduet er åpent. Ikke hold appen lukket i mer enn et døgn: hvis byttet finner sted i mellomtiden, kan du miste byttebeløpet."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Nettverket har ikke godtatt transaksjonen. Det mest sannsynlige er at byttet ikke fant sted, og at myntene dine fortsatt er i lommeboken. Hvis transaksjonen likevel går gjennom, fortsetter byttet som vanlig. Åpne appen igjen om en dag eller to og la den stå åpen i noen minutter: inntil da kan kanalen din kanskje motta mindre. Ellers kan serveren lukke kanalen din, og da mister du byttebeløpet hvis byttet likevel fant sted."
 
 msgid "Timeout"
 msgstr "Tidsavbrudd"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

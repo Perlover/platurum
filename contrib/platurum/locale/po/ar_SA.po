@@ -313,6 +313,12 @@ msgstr "تتطلب هذه الحوالة رسومًا أعلى، وإلا فلن
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "حاول رفع رسوم حوالتك، أو استخدم خادمًا برسوم ترحيل أقل."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "يتصل Platurum بخادم واحد لاستلام سجل حوالاتك. سيعرف هذا الخادم عناوين محفظتك."
 
@@ -514,6 +520,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "تعذّر التحقق من النسخة الاحتياطية الآن. ستعيد المحفظة المحاولة بنفسها."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "تغيّرت النسخة الاحتياطية ولم تُكتب بعد. ستعيد المحفظة المحاولة بنفسها."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "لم يُلغَ قفل المحفظة بعد: ستُكتب النسخة الاحتياطية بعد إلغاء القفل."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "خدمات Google Play غير متاحة على هذا الهاتف الآن. ستُحدَّث النسخة الاحتياطية في Google Drive عندما تعمل هذه الخدمات من جديد."
 
@@ -593,10 +607,6 @@ msgid "Changes waiting to be saved"
 msgstr "تغييرات في انتظار الحفظ"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "لم يُلغَ قفل المحفظة بعد: ستُكتب النسخة الاحتياطية بعد إلغاء القفل."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "يحتوي مكان النسخة الاحتياطية على قنوات ليست في هذه المحفظة. توقفت الكتابة كي لا تُمحى."
 
@@ -616,10 +626,6 @@ msgstr "لم تُضف قناة جديدة إلى النسخة الاحتياطي
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "لم تُكتب أحدث حالة للقناة بعد. ستعيد المحفظة المحاولة بنفسها."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "تغيّرت النسخة الاحتياطية ولم تُكتب بعد. ستعيد المحفظة المحاولة بنفسها."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1726,9 +1732,6 @@ msgstr "جارٍ إتمام الدفعة"
 msgid "Payment requests"
 msgstr "طلبات الدفع"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "تعذّر تحليل العنوان"
 
@@ -1786,6 +1789,12 @@ msgstr "أُلغيت المبادلة"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "تم تمويل المبادلة بالفعل، لذا رُفض الإلغاء"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "لم تقبل الشبكة الحوالة بعد. تواصل المحفظة المحاولة ما دامت هذه النافذة مفتوحة. لا تترك التطبيق مغلقًا لأكثر من يوم: إذا جرت المبادلة في هذه الأثناء، فقد تخسر مبلغ المبادلة."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "لم تقبل الشبكة الحوالة. الأرجح أن المبادلة لم تجرِ، وأن عملاتك لا تزال في المحفظة. إذا قبلت الشبكة الحوالة رغم ذلك، فستستمر المبادلة كالمعتاد. افتح التطبيق مرة أخرى بعد يوم أو يومين واتركه مفتوحًا لبضع دقائق: حتى ذلك الحين قد تكون قدرة قناتك على الاستلام أقل. وإلا فقد يُغلق الخادم قناتك، وعندها ستخسر مبلغ المبادلة إن كانت قد جرت فعلًا."
 
 msgid "Timeout"
 msgstr "انتهت المهلة"
@@ -1955,9 +1964,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

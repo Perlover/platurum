@@ -307,6 +307,12 @@ msgstr "این تراکنش به کارمزد بالاتری نیاز دارد،
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "کارمزد تراکنش را افزایش دهید یا از سروری با کارمزد رلهٔ پایین‌تر استفاده کنید."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum برای دریافت تاریخچهٔ تراکنش‌های شما به یک سرور واحد متصل می‌شود. این سرور از آدرس‌های کیف پول شما مطلع خواهد شد."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "اکنون بررسی پشتیبان ممکن نشد. کیف پول خودش دوباره تلاش می‌کند."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "پشتیبان تغییر کرده و هنوز نوشته نشده است. کیف پول خودش دوباره تلاش می‌کند."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "قفل کیف پول هنوز باز نشده است: پشتیبان پس از باز شدن قفل نوشته می‌شود."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "خدمات Google Play اکنون روی این گوشی در دسترس نیست. وقتی این خدمات دوباره کار کند، پشتیبان در Google Drive به‌روز می‌شود."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "تغییرات در انتظار ذخیره"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "قفل کیف پول هنوز باز نشده است: پشتیبان پس از باز شدن قفل نوشته می‌شود."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "در مکان پشتیبان کانال‌هایی هست که این کیف پول ندارد. نوشتن متوقف شد تا آن‌ها پاک نشوند."
 
@@ -610,10 +620,6 @@ msgstr "یک کانال جدید هنوز در پشتیبان نیست. کیف �
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "تازه‌ترین وضعیت کانال هنوز نوشته نشده است. کیف پول خودش دوباره تلاش می‌کند."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "پشتیبان تغییر کرده و هنوز نوشته نشده است. کیف پول خودش دوباره تلاش می‌کند."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "در حال تکمیل پرداخت"
 msgid "Payment requests"
 msgstr "درخواست‌های پرداخت"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "شناسایی آدرس ممکن نشد"
 
@@ -1708,6 +1711,12 @@ msgstr "سواپ لغو شد"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "سواپ قبلاً تأمین شده است؛ لغو انجام نمی‌شود"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "شبکه هنوز تراکنش را نپذیرفته است. تا وقتی این پنجره باز است، کیف پول به تلاش ادامه می‌دهد. برنامه را بیش از یک روز بسته نگذارید: اگر در این مدت سواپ انجام شود، ممکن است مقدار سواپ را از دست بدهید."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "شبکه تراکنش را نپذیرفت. به احتمال زیاد سواپ انجام نشده و کوین‌های شما هنوز در کیف پول هستند. اگر با این حال شبکه تراکنش را بپذیرد، سواپ طبق معمول ادامه می‌یابد. یک یا دو روز دیگر دوباره برنامه را باز کنید و بگذارید چند دقیقه باز بماند: تا آن زمان ممکن است کانال شما بتواند مقدار کمتری دریافت کند. در غیر این صورت ممکن است سرور کانال شما را ببندد و اگر سواپ با این حال انجام شده باشد، مقدار سواپ را از دست می‌دهید."
 
 msgid "Timeout"
 msgstr "پایان مهلت"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

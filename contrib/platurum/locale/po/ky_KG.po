@@ -307,6 +307,12 @@ msgstr "Бул транзакция жогорураак комиссияны т
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Транзакциянын комиссиясын көтөрүп көрүңүз же таратуу комиссиясы төмөнүрөөк серверди колдонуңуз."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum транзакцияларыңыздын тарыхын алуу үчүн бир серверге туташат. Бул сервер капчыгыңыздын даректерин билип калат."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Камдык көчүрмөнү азыр текшерүү мүмкүн болгон жок. Капчык өзү кайра аракет кылат."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Камдык көчүрмө өзгөрдү жана али жазыла элек. Капчык өзү кайра аракет кылат."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Капчыктын кулпусу али ачыла элек: ачылганда камдык көчүрмө жазылат."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Google Play кызматтары бул телефондо азыр жеткиликсиз. Алар кайра иштегенде Google Дисктеги камдык көчүрмө жаңыланат."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "Өзгөрүүлөр сакталууну күтүүдө"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Капчыктын кулпусу али ачыла элек: ачылганда камдык көчүрмө жазылат."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Камдык көчүрмөнүн жеринде бул капчыкта жок каналдар бар. Аларды өчүрүп салбаш үчүн жазуу токтотулду."
 
@@ -610,10 +620,6 @@ msgstr "Жаңы канал али камдык көчүрмөдө жок. Ка�
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Каналдын акыркы абалы али жазыла элек. Капчык өзү кайра аракет кылат."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Камдык көчүрмө өзгөрдү жана али жазыла элек. Капчык өзү кайра аракет кылат."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "Төлөм аякталууда"
 msgid "Payment requests"
 msgstr "Төлөм сурамдары"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Даректи аныктоо мүмкүн болгон жок"
 
@@ -1708,6 +1711,12 @@ msgstr "Своп жокко чыгарылды"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Своп буга чейин каржыланган, жокко чыгаруудан баш тартылды"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Тармак транзакцияны азырынча кабыл ала элек. Бул терезе ачык турганда капчык аракетин уланта берет. Колдонмону бир күндөн ашык жабык калтырбаңыз: ушул арада своп ишке ашса, своптун суммасын жоготуп алышыңыз мүмкүн."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Тармак транзакцияны кабыл алган жок. Чоң ыктымалдуулук менен своп ишке ашкан жок жана монеталарыңыз дагы эле капчыкта. Эгер тармак транзакцияны кийин кабыл алып калса, своп адаттагыдай уланат. Бир-эки күндөн кийин колдонмону кайра ачып, бир нече мүнөт ачык калтырыңыз: ага чейин каналыңыз азыраак сумма ала алышы мүмкүн. Болбосо сервер каналыңызды жаап салышы мүмкүн, ошондо своп ишке ашып калган болсо, анын суммасын жоготосуз."
 
 msgid "Timeout"
 msgstr "Күтүү убактысы бүттү"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

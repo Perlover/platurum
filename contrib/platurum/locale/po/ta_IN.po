@@ -307,6 +307,12 @@ msgstr "இந்தப் பரிவர்த்தனைக்கு அத�
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "உங்கள் பரிவர்த்தனை கட்டணத்தை உயர்த்த முயலவும், அல்லது குறைந்த ரிலே கட்டணம் கொண்ட சர்வரைப் பயன்படுத்தவும்."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "உங்கள் பரிவர்த்தனை வரலாற்றைப் பெற Platurum ஒரு குறிப்பிட்ட சர்வருடன் இணைகிறது. இந்தச் சர்வர் உங்கள் வாலட் முகவரிகளை அறிந்துகொள்ளும்."
 
@@ -508,6 +514,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "காப்புப்பிரதியை இப்போது சரிபார்க்க முடியவில்லை. வாலட் தானாக மீண்டும் முயலும்."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "காப்புப்பிரதி மாறியுள்ளது, இன்னும் எழுதப்படவில்லை. வாலட் தானாக மீண்டும் முயலும்."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "வாலட்டின் பூட்டு இன்னும் திறக்கப்படவில்லை: பூட்டு திறந்ததும் காப்புப்பிரதி எழுதப்படும்."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "இந்த ஃபோனில் Google Play சேவைகள் இப்போது கிடைக்கவில்லை. அவை மீண்டும் செயல்படத் தொடங்கியதும் Google இயக்ககத்தில் உள்ள காப்புப்பிரதி புதுப்பிக்கப்படும்."
 
@@ -587,10 +601,6 @@ msgid "Changes waiting to be saved"
 msgstr "மாற்றங்கள் சேமிக்கக் காத்திருக்கின்றன"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "வாலட்டின் பூட்டு இன்னும் திறக்கப்படவில்லை: பூட்டு திறந்ததும் காப்புப்பிரதி எழுதப்படும்."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "காப்புப்பிரதி இடத்தில் இந்த வாலட்டில் இல்லாத சேனல்கள் உள்ளன. அவற்றை அழிக்காமல் இருக்க எழுதுவது நிறுத்தப்பட்டது."
 
@@ -610,10 +620,6 @@ msgstr "புதிய சேனல் இன்னும் காப்பு
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "சேனலின் சமீபத்திய நிலை இன்னும் எழுதப்படவில்லை. வாலட் தானாக மீண்டும் முயலும்."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "காப்புப்பிரதி மாறியுள்ளது, இன்னும் எழுதப்படவில்லை. வாலட் தானாக மீண்டும் முயலும்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1648,9 +1654,6 @@ msgstr "கட்டணம் நிறைவு செய்யப்படு�
 msgid "Payment requests"
 msgstr "கட்டணக் கோரிக்கைகள்"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "முகவரியைக் கண்டறிய முடியவில்லை"
 
@@ -1708,6 +1711,12 @@ msgstr "ஸ்வாப் ரத்துசெய்யப்பட்டத�
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "ஸ்வாப்புக்கு ஏற்கெனவே நிதியளிக்கப்பட்டது, ரத்துசெய்ய மறுக்கிறது"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "நெட்வொர்க் இன்னும் பரிவர்த்தனையை ஏற்கவில்லை. இந்தச் சாளரம் திறந்திருக்கும் வரை வாலட் தொடர்ந்து முயலும். செயலியை ஒரு நாளுக்கு மேல் மூடி வைத்திருக்க வேண்டாம்: இதற்கிடையில் ஸ்வாப் நடந்தால், ஸ்வாப் தொகையை இழக்க நேரிடலாம்."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "நெட்வொர்க் பரிவர்த்தனையை ஏற்கவில்லை. பெரும்பாலும் ஸ்வாப் நடந்திருக்காது, உங்கள் நாணயங்கள் இன்னும் வாலட்டிலேயே இருக்கும். ஒருவேளை பரிவர்த்தனை ஏற்கப்பட்டுவிட்டால், ஸ்வாப் வழக்கம்போல் தொடரும். ஓரிரு நாட்களுக்குப் பிறகு செயலியை மீண்டும் திறந்து, சில நிமிடங்கள் திறந்தே வைத்திருக்கவும்: அதுவரை உங்கள் சேனல் பெறக்கூடிய தொகை குறைவாக இருக்கலாம். இல்லையெனில், சர்வர் உங்கள் சேனலை மூடக்கூடும்; அப்போது, ஸ்வாப் உண்மையில் நடந்திருந்தால், அதன் தொகையை இழப்பீர்கள்."
 
 msgid "Timeout"
 msgstr "நேரம் முடிந்தது"
@@ -1873,9 +1882,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

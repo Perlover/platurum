@@ -309,6 +309,12 @@ msgstr "Ця транзакція потребує вищої комісії, і
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum підключається до одного сервера, щоб отримувати історію ваших транзакцій. Цей сервер дізнається адреси вашого гаманця."
 
@@ -510,6 +516,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Копію зараз не вдалося перевірити. Гаманець повторить сам."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Копія змінилася й ще не записана. Гаманець повторить сам."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Гаманець ще не розблоковано — копію буде записано після розблокування."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Сервіси Google Play зараз недоступні на цьому телефоні. Копія на Google Диску оновиться, коли вони знову запрацюють."
 
@@ -589,10 +603,6 @@ msgid "Changes waiting to be saved"
 msgstr "Зміни очікують збереження"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Гаманець ще не розблоковано — копію буде записано після розблокування."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "У місці копії є канали, яких немає в цьому гаманці. Запис зупинено, щоб їх не стерти."
 
@@ -612,10 +622,6 @@ msgstr "Нового каналу ще немає в копії. Гаманец�
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Найновіший стан каналу ще не записано. Гаманець повторить сам."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Копія змінилася й ще не записана. Гаманець повторить сам."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1668,9 +1674,6 @@ msgstr "Завершення платежу"
 msgid "Payment requests"
 msgstr "Запити на оплату"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Не вдалося розпізнати адресу"
 
@@ -1728,6 +1731,12 @@ msgstr "Обмін скасовано"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Обмін уже профінансовано, скасувати не можна"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Мережа ще не прийняла транзакцію. Гаманець продовжує спроби, поки це вікно відкрите. Не тримайте застосунок закритим довше ніж добу: якщо за цей час обмін відбудеться, ви можете втратити суму обміну."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Мережа не прийняла транзакцію. Найімовірніше, обмін не відбувся і ваші монети залишилися в гаманці. Якщо транзакція все ж пройде, обмін продовжиться як звичайно. Через день-два знову відкрийте застосунок і не закривайте його кілька хвилин: доти ваш канал може отримувати менше, ніж зазвичай. Інакше сервер може закрити ваш канал, і, якщо обмін усе ж відбувся, ви втратите суму обміну."
 
 msgid "Timeout"
 msgstr "Час очікування минув"
@@ -1894,9 +1903,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

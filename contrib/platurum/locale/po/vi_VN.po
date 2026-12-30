@@ -305,6 +305,12 @@ msgstr "Giao dịch này cần phí cao hơn, nếu không máy chủ hiện t�
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr "Hãy thử tăng phí giao dịch hoặc dùng máy chủ có phí chuyển tiếp thấp hơn."
 
+msgid "An error occurred"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Platurum kết nối với một máy chủ duy nhất để nhận lịch sử giao dịch của bạn. Máy chủ này sẽ biết các địa chỉ ví của bạn."
 
@@ -506,6 +512,14 @@ msgid "The backup could not be checked just now. The wallet will retry by itself
 msgstr "Hiện không kiểm tra được bản sao lưu. Ví sẽ tự thử lại."
 
 msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Bản sao lưu đã thay đổi và chưa được ghi. Ví sẽ tự thử lại."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Ví chưa được mở khoá: bản sao lưu sẽ được ghi khi ví được mở khoá."
+
+msgctxt "ChannelBackup"
 msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
 msgstr "Dịch vụ của Google Play hiện không dùng được trên điện thoại này. Bản sao lưu trong Google Drive sẽ được cập nhật khi dịch vụ hoạt động trở lại."
 
@@ -585,10 +599,6 @@ msgid "Changes waiting to be saved"
 msgstr "Thay đổi đang chờ lưu"
 
 msgctxt "ChannelBackup"
-msgid "The wallet is not unlocked yet: the backup is written once it is."
-msgstr "Ví chưa được mở khoá: bản sao lưu sẽ được ghi khi ví được mở khoá."
-
-msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr "Nơi lưu bản sao lưu có các kênh mà ví này không có. Đã dừng ghi để không xoá chúng."
 
@@ -608,10 +618,6 @@ msgstr "Kênh mới chưa có trong bản sao lưu. Ví sẽ tự thử lại."
 msgctxt "ChannelBackup"
 msgid "The latest channel state is not written yet. The wallet will retry by itself."
 msgstr "Trạng thái mới nhất của kênh chưa được ghi. Ví sẽ tự thử lại."
-
-msgctxt "ChannelBackup"
-msgid "The backup has changed and is not written yet. The wallet will retry by itself."
-msgstr "Bản sao lưu đã thay đổi và chưa được ghi. Ví sẽ tự thử lại."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1628,9 +1634,6 @@ msgstr "Đang hoàn tất thanh toán"
 msgid "Payment requests"
 msgstr "Yêu cầu thanh toán"
 
-msgid "Close"
-msgstr ""
-
 msgid "Could not resolve address"
 msgstr "Không thể phân giải địa chỉ"
 
@@ -1688,6 +1691,12 @@ msgstr "Đã huỷ hoán đổi"
 
 msgid "Swap was already funded, refusing to cancel"
 msgstr "Hoán đổi đã được cấp vốn, từ chối huỷ"
+
+msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
+msgstr "Mạng vẫn chưa chấp nhận giao dịch. Ví sẽ tiếp tục thử chừng nào cửa sổ này còn mở. Đừng để ứng dụng đóng quá một ngày: nếu trong thời gian đó việc hoán đổi diễn ra, bạn có thể mất số tiền hoán đổi."
+
+msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
+msgstr "Mạng không chấp nhận giao dịch. Rất có thể việc hoán đổi đã không diễn ra và coin của bạn vẫn còn trong ví. Nếu rốt cuộc giao dịch vẫn được chấp nhận, việc hoán đổi sẽ tiếp tục như bình thường. Sau một hai ngày, hãy mở lại ứng dụng và để mở trong vài phút: trước lúc đó, kênh của bạn có thể nhận được ít hơn. Nếu không làm vậy, máy chủ có thể đóng kênh của bạn, và nếu thực ra việc hoán đổi đã diễn ra, bạn sẽ mất số tiền hoán đổi."
 
 msgid "Timeout"
 msgstr "Hết thời gian chờ"
@@ -1852,9 +1861,6 @@ msgid "{} copied to Clipboard"
 msgstr ""
 
 msgid "Error starting Electrum"
-msgstr ""
-
-msgid "An error occurred"
 msgstr ""
 
 msgid "Address"

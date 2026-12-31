@@ -2827,8 +2827,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         all_strats = BumpFeeStrategy.all()
         # are we paying max?
         invoices = self.get_relevant_invoices_for_tx(tx.txid())
-        if len(invoices) == 1 and len(invoices[0].outputs) == 1:
-            if invoices[0].outputs[0].value == '!':
+        # (get_outputs: a Lightning invoice paid through its fallback address holds no `outputs`, BR-832)
+        if len(invoices) == 1 and len(invoices[0].get_outputs()) == 1:
+            if invoices[0].get_outputs()[0].value == '!':
                 return all_strats, all_strats.index(BumpFeeStrategy.DECREASE_PAYMENT)
         # do not decrease payment if it is a swap
         if self.get_swaps_by_funding_tx(tx):
@@ -3642,13 +3643,18 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 return
             self._txs_accepted.pop(txid)
         self.logger.info(f'accepted tx {txid} is not known to the server')
-        self._trigger_status_of_invoices_touched_by_tx(accepted.tx)
+        try:
+            self._trigger_status_of_invoices_touched_by_tx(accepted.tx)
+        except Exception as e:  # a listener's
+            self.logger.info(f'the end of accepted tx {txid} was not told to all: {type(e).__name__}')
 
     async def _server_has_tx(self, txid: str, tx: Transaction) -> bool:
         """by the history of an address of ours that `tx` spends from or pays to. (Not by network.get_transaction: it answers
-        from our own copy of what we sent.)"""
+        from our own copy of what we sent.) None left (an imported one was deleted): we will not hear of `tx`, a denial."""
         addresses = [self.adb.get_txin_address(txin) for txin in tx.inputs()] + [o.address for o in tx.outputs()]
-        address = next(addr for addr in addresses if self.is_mine(addr))
+        address = next((addr for addr in addresses if self.is_mine(addr)), None)
+        if address is None:
+            return False
         history = await self.network.get_history_for_scripthash(bitcoin.address_to_scripthash(address))
         return any(item['tx_hash'] == txid for item in history)
 

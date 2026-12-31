@@ -13,6 +13,7 @@ Expected values: literals.
 """
 import asyncio
 import threading
+import time
 from unittest import mock
 
 from electrum import bitcoin, util
@@ -36,6 +37,8 @@ from .toyserver.toyserver import ToyServer, ToyServerSession
 
 SEED = 'cross end slow expose giraffe fuel track awake turtle capital ranch pulp'
 OTHER_SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
+TWO_KEYS = ('p2wpkh:cN9spWsvaxA8taS7DFMxnk1yJD2gaF2PX1npuTpy3vuZFJdwavaw '
+            'p2wpkh:cVDXzzQg6RoCTfiKpe8MBvmm5d5cJc6JLuFApsFDKwWa6F5TVHpD')
 
 
 class Answers:
@@ -249,6 +252,22 @@ class TestWhatWasSent(_Case):
                 self.assertEqual(PR_UNPAID, await self.status(inv))
                 self.assertEqual([(inv.get_id(), PR_UNPAID)], self.told)
 
+    async def test_a_transaction_from_the_server_with_one_of_its_two_coins(self):
+        for spent in (0, 1):
+            with self.subTest(spent=spent):
+                self.w = self.wallet()
+                a = self.place()
+                inv = self.invoice((a, 400_000))
+                tx = self.pay((a, 400_000))
+                self.assertEqual(2, len(tx.inputs()))
+                self.accepted(tx)
+                self.assertEqual(PR_BROADCAST, await self.status(inv))
+                coin = tx.inputs()[spent].prevout
+                other = self.pay((self.place(), 60_000), coins=[c for c in self.w.get_utxos() if c.prevout == coin])
+                self.assertEqual([coin], [i.prevout for i in other.inputs()])
+                self.hear(other)
+                self.assertEqual(PR_UNPAID, await self.status(inv))
+
     async def test_a_transaction_from_the_server_with_another_coin_ends_nothing(self):
         _a, inv, tx = await self.one()
         self.accepted(tx)
@@ -347,6 +366,43 @@ class TestWhatWasSent(_Case):
         self.assertEqual([(120, 0)], slept)
         self.assertTrue(await self.end_group(self.w.taskgroup))
 
+    async def waits(self, inv, tx, answers, at_most, meanwhile=lambda: None):
+        """accepted, then `meanwhile`. The wallet's waits pass at once, each noted: (seconds, the questions asked before it,
+        the invoice's status). Until the mark ends, or for `at_most` waits"""
+        waits = []
+
+        async def sleep(seconds):
+            waits.append((seconds, len(self.net.asked), self.w.get_invoice_status(inv)))
+            if len(waits) >= at_most:
+                await asyncio.Event().wait()
+        self.net = self.w.network = Answers(tx.txid(), answers)
+        self.w.taskgroup = OldTaskGroup()
+        with mock.patch('electrum.wallet.asyncio', mock.Mock(wraps=asyncio, sleep=sleep)):
+            self.accepted(tx)
+            meanwhile()
+            await self.until(lambda: not self.w._txs_accepted or len(waits) >= at_most, 'the end')
+        self.assertTrue(await self.end_group(self.w.taskgroup))
+        return waits
+
+    async def test_two_minutes_before_every_question(self):
+        _a, inv, tx = await self.one()
+        waits = await self.waits(inv, tx, [False, True, False, False], at_most=6)
+        self.assertEqual([(120, asked, PR_BROADCAST) for asked in (0, 1, 2, 3)], waits)
+        self.assertEqual((4, PR_UNPAID), (len(self.net.asked), await self.status(inv)))
+
+    async def test_no_address_of_ours_is_left_to_ask_about(self):
+        # imported keys: the address the coin was on is deleted during the silence, and there was no change
+        self.w = restore_wallet_from_text__for_unittest(TWO_KEYS, path=None, config=self.config)['wallet']
+        coin = self.w.get_receiving_addresses()[0]
+        receive(self.w, 300_000, coin)
+        a = self.place()
+        inv = self.invoice((a, '!'))
+        tx = self.pay((a, '!'))
+        self.assertEqual([a], [o.address for o in tx.outputs()])
+        waits = await self.waits(inv, tx, [], at_most=6, meanwhile=lambda: self.w.delete_address(coin))
+        self.assertEqual([(120, 0, PR_BROADCAST), (120, 0, PR_BROADCAST)], waits)
+        self.assertEqual((0, PR_UNPAID), (len(self.net.asked), await self.status(inv)))
+
     async def test_accepted_again_the_count_starts_again(self):
         _a, inv, tx = await self.one()
         old, new = Answers(tx.txid(), [False]), Answers(tx.txid(), [False])
@@ -425,6 +481,29 @@ class TestLightningInvoicePaidOnChain(_Case):
         w = Wallet(WalletDB(self.w.db.dump(), storage=None, upgrade=True), config=self.config)
         self.assertEqual(('explain-next', PR_UNCONFIRMED),
                          (w.get_label_for_txid(tx.txid()), w.get_invoice_status(w.get_invoice(first.rhash))))
+
+    async def test_the_fee_of_the_payment_can_be_bumped(self):
+        """what «Bump fee» offers, and the index of what it recommends: to keep the payment, unless «Max» was paid"""
+        def strategies(w):
+            try:
+                found, recommended = w.get_bumpfee_strategies_for_tx(tx=tx)
+            except Exception as e:
+                return repr(e)
+            return [s.name for s in found], recommended
+        for name, amount, recommended in (('lightning', 50_000, 0), ('on-chain', 50_000, 0), ('on-chain, Max', '!', 1)):
+            self.w = self.wallet()
+            a = self.place()
+            inv = self.lightning(a)[0] if name == 'lightning' else self.invoice((a, amount))
+            self.w.save_invoice(inv)
+            tx = self.pay((a, amount))
+            self.accepted(tx)
+            self.hear(tx)
+            self.assertEqual(PR_UNCONFIRMED, await self.status(inv))
+            restarted = Wallet(WalletDB(self.w.db.dump(), storage=None, upgrade=True), config=self.config)
+            for w in (self.w, restarted):
+                with self.subTest(name, restarted=w is restarted):
+                    self.assertEqual([inv.get_id()], [i.get_id() for i in w.get_relevant_invoices_for_tx(tx.txid())])
+                    self.assertEqual((['PRESERVE_PAYMENT', 'DECREASE_PAYMENT'], recommended), strategies(w))
 
     async def test_a_lightning_attempt_had_failed(self):
         a = self.place()
@@ -571,6 +650,27 @@ class TestWithAServer(_Case):
         await self.until(lambda: self.knows(self.tx), 'the payment heard')
         self.assertEqual(PR_UNCONFIRMED, await self.status(inv))
 
+    async def test_a_listener_that_raises(self):
+        """told of the end, a listener raises: the wallet goes on synchronizing"""
+        told = []
+
+        def listener(_wallet, _key, status):
+            if status == PR_UNPAID:
+                told.append(status)
+                raise RuntimeError('a listener')
+        with mock.patch.object(Abstract_Wallet, 'ACCEPTED_TX_ASK_INTERVAL', 0.05):
+            inv = await self.paid_and_silent()
+            util.register_callback(listener, ['invoice_status'])
+            self.addCleanup(util.unregister_callback, listener)
+            await self.server.mempool_rm_tx(self.tx)
+            await self.until(lambda: told, 'the end')
+        self.assertEqual(PR_UNPAID, await self.status(inv))
+        self.silent = False
+        await self.net.broadcast_transaction(self.tx)
+        await self.until(lambda: self.knows(self.tx), 'the payment heard')
+        self.assertEqual(([PR_UNPAID], False), (told, self.w.taskgroup.joined))
+        await self.until(self.w.is_up_to_date, 'up to date again')
+
     async def test_an_index_behind_its_node(self):
         self.stale = 1
         with mock.patch.object(Abstract_Wallet, 'ACCEPTED_TX_ASK_INTERVAL', 0.05):
@@ -624,14 +724,17 @@ class TestThreads(_Case):
                 start.wait(10)
                 while not stop.is_set():
                     seen.add(self.w.get_invoice_status(inv))
-            threads = [threading.Thread(target=run, args=(lambda: start.wait(10), lambda: self.accepted(tx))),
-                       threading.Thread(target=run, args=(lambda: start.wait(10), lambda: self.hear(tx)))]
-            reader = threading.Thread(target=run, args=(read,))
+            threads = [threading.Thread(target=run, args=(lambda: start.wait(10), lambda: self.accepted(tx)), daemon=True),
+                       threading.Thread(target=run, args=(lambda: start.wait(10), lambda: self.hear(tx)), daemon=True)]
+            reader = threading.Thread(target=run, args=(read,), daemon=True)
             for thread in (threads if i % 2 else threads[::-1]) + [reader]:
                 thread.start()
-            for thread in threads:
-                while thread.is_alive():
-                    await asyncio.sleep(0)   # (the events of both run on this loop)
+            deadline = time.monotonic() + 20
+            while any(thread.is_alive() for thread in threads):
+                if time.monotonic() > deadline:
+                    stop.set()
+                    self.fail('a thread does not end')
+                await asyncio.sleep(0)   # (the events of both run on this loop)
             await self.turns()
             stop.set()
             reader.join(10)

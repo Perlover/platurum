@@ -113,7 +113,8 @@ class TestTheSameLink(Stories):
                          self.after('another amount while sending', 5))
 
     def test_a_mark_of_a_broadcast_that_stayed_blocks_nothing(self):
-        # E2: the wallet leaves the mark on an invoice mined before the server answered; the same link later is a new payment
+        # the wallet has the transaction, mined, before the server answers: the answer leaves no mark (BR-831), and the same
+        # link later is a new payment
         after = self.after('mined before the answer', -1)
         self.assertEqual((PAGE_A, [STORED_A]), (after[2], after[3]))
 
@@ -362,6 +363,13 @@ FB = dict(lnmax=10_000)                                                       # 
 FB_WINDOW = (['link', 'lnAfb'], ['click', 'Pay...'], ['click', 'Yes'])        # steps 0-2
 
 
+# the stored invoice with the label «Save» kept, opened from the list, and its payment window (steps 0-5)
+OWN = (['link', 'A0'], ['type', 'amount', '50000'], ['type', 'invoiceLabelField', '7305'], ['click', 'Save'], ['row'],
+       ['click', 'Pay...'])
+# the page's controls: the button that leaves it, the label field, the busy mark
+CAN_BE_PAID, IN_PROGRESS = ['Cancel', True, False], ['Hide', False, True]
+
+
 def ln_page(status):
     return f'- | 50 000 sat | - | {status} | Pay... off'
 
@@ -382,6 +390,14 @@ class TestTheServerIsSilent(Stories):
                               broadcast=['untold']),
         'from the list while sending, refused': onchain(['click', 'Pay...'], ['click', 'Yes'], ['close'], ['busy'], ['settle', 3.2],
                                                         ['click', 'Ok'], broadcast=['holdno']),
+        # the page of a stored invoice, and the list under it
+        'its own page, heard': dict(steps=[*OWN, *SEND, CLOSE, ['row'], ['told'], ['back']], broadcast=['untold']),
+        'its own page, denied': dict(steps=[*OWN, *SEND, CLOSE, ['row'], ['denied'], ['back']], broadcast=['untold'],
+                                     asks=True),
+        'its own page, refused': dict(steps=[*OWN, ['click', 'Pay...'], ['click', 'Yes'], ['close'], ['settle', 8],
+                                             ['click', 'Ok']], broadcast=['holdlongno']),
+        'left while sending': dict(steps=[*OWN, ['click', 'Pay...'], ['click', 'Yes'], ['close'], ['back'], ['settle', 8]],
+                                   broadcast=['holdlong']),
         # a Lightning invoice with a fallback address
         'instead': dict(FB, steps=[*FB_WINDOW, *SEND, CLOSE, ['link', 'lnAfb']]),
         'instead, silent': dict(FB, steps=[*FB_WINDOW, *SEND, CLOSE, ['link', 'lnAfb'], ['told']], broadcast=['untold']),
@@ -429,6 +445,41 @@ class TestTheServerIsSilent(Stories):
         name, pages = 'from the list while sending, refused', 'Home > Invoice > busy > Invoice'
         self.assertEqual(([], pages, A_BROADCASTING, [STORED_A], [PAID_A]), self.after(name, 5))
         self.assertEqual(([], pages, PAGE_A, [STORED_A], [PAID_A]), self.after(name, 7))
+
+    # --- the page's own controls (BR-885), the row of the list ---
+    def controls(self, name, n):
+        self.after(name, n)
+        return self.out[name]['out'][n][2]['controls']
+
+    def row(self, name, n):
+        """the status drawn in the list's only row"""
+        self.assertEqual('Home > List', self.after(name, n)[1])
+        return [x for x in self.out[name]['out'][n][2]['top']
+                if x in ('Unpaid', 'Broadcasting', 'Broadcast successfully', 'Unconfirmed')]
+
+    def test_its_controls_in_the_silence(self):
+        for name, then in (('its own page, heard', IN_PROGRESS), ('its own page, denied', CAN_BE_PAID)):
+            with self.subTest(name):
+                self.assertEqual(CAN_BE_PAID, self.controls(name, 4))
+                self.assertEqual(IN_PROGRESS, self.controls(name, 10))
+                self.assertEqual(then, self.controls(name, 11))
+        self.assertEqual(2, self.answer('its own page, denied', 11))   # two questions
+        self.assertEqual((A_ACCEPTED, PAGE_A), tuple(self.after('its own page, denied', n)[2] for n in (10, 11)))
+
+    def test_its_controls_while_sending(self):
+        name = 'its own page, refused'
+        self.assertEqual((IN_PROGRESS, A_BROADCASTING), (self.controls(name, 8), self.after(name, 8)[2]))
+        self.assertEqual((CAN_BE_PAID, PAGE_A), (self.controls(name, 10), self.after(name, 10)[2]))
+
+    def test_the_row_of_the_list(self):
+        for name, n, status in (('left while sending', 9, 'Broadcasting'),
+                                ('left while sending', 10, 'Unconfirmed'),
+                                ('its own page, heard', 9, 'Broadcast successfully'),
+                                ('its own page, heard', 12, 'Unconfirmed'),
+                                ('its own page, denied', 9, 'Broadcast successfully'),
+                                ('its own page, denied', 12, 'Unpaid')):
+            with self.subTest(name, step=n):
+                self.assertEqual([status], self.row(name, n))
 
     # --- a Lightning invoice through its fallback address ---
     PAID_FB = [('A', 50_000, 'explain-next')]

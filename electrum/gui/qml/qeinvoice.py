@@ -64,6 +64,8 @@ class QEInvoice(QObject, QtEventListener):
         Failed = PR_FAILED
         Routing = PR_ROUTING
         Unconfirmed = PR_UNCONFIRMED
+        Broadcasting = PR_BROADCASTING
+        Broadcast = PR_BROADCAST
 
     @pyqtEnum
     class UserinfoStatus(IntEnum):

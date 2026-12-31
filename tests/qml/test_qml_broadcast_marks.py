@@ -14,6 +14,7 @@ from PyQt6.QtCore import QCoreApplication
 
 from electrum.gui.qml import qewallet as qewallet_module
 from electrum.invoices import Invoice, PR_BROADCAST, PR_BROADCASTING, PR_UNPAID
+from electrum.network import BestEffortRequestFailed
 from electrum.transaction import PartialTxOutput
 
 from .test_qml_send_outcome import Refused, _SendCase
@@ -108,10 +109,18 @@ class TestTheMarks(_SendCase):
 
     async def test_the_server_answers_before_the_call_returns(self):
         """the GUI thread is held up as soon as the coroutine is scheduled: the mark stands by then, so it goes"""
+        late = []
+
+        def run(coro):
+            try:
+                asyncio.run(asyncio.wait_for(coro, 10))
+            except asyncio.TimeoutError:
+                late.append(coro.__name__)
+
         def held_up(coro, _loop):
-            thread = threading.Thread(target=asyncio.run, args=(coro,))   # (the thread of the network)
+            thread = threading.Thread(target=run, args=(coro,), daemon=True)   # (the thread of the network)
             thread.start()
-            thread.join()
+            thread.join(20)
 
         class Net:
             async def broadcast_transaction(net, tx, *, timeout=None):
@@ -120,6 +129,7 @@ class TestTheMarks(_SendCase):
         with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', held_up):
             self.qw.broadcast(self.tx)
         await self.settle()
+        self.assertEqual([], late)
         self.assertEqual([('asked', 1), ('sent', 0)], self.told)
         self.assertEqual(0, self.marks())
 
@@ -146,8 +156,10 @@ class TestTheMarks(_SendCase):
     # --- BR-831 (track paid-once): the wallet keeps what was accepted ---
     async def test_the_invoice_from_the_press_to_the_answer(self):
         inv = self.invoice()
-        for answer, after in ((Refused('no'), PR_UNPAID), (RuntimeError('other'), PR_UNPAID), (None, PR_BROADCAST),
-                              (Refused('no'), PR_BROADCAST)):   # (the last: sent again after it was accepted)
+        silent = BestEffortRequestFailed('gave up')   # no server answered
+        for answer, after in ((Refused('no'), PR_UNPAID), (RuntimeError('other'), PR_UNPAID), (silent, PR_UNPAID),
+                              (None, PR_BROADCAST),
+                              (Refused('no'), PR_BROADCAST), (silent, PR_BROADCAST)):   # (sent again after it was accepted)
             with self.subTest(answer=answer):
                 before = self.w.get_invoice_status(inv)
                 self.qw.broadcast(self.tx)

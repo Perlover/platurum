@@ -53,6 +53,8 @@ M3FullScreenDialog {
             boundsBehavior: Flickable.StopAtBounds
 
             PointHandler { id: finger }
+            // Platurum (BR-869): the note (a Pane) takes a press for itself, and no handler behind it gets that one
+            PointHandler { id: fingerOnNote; parent: userinfoText }
 
             ColumnLayout {
                 id: content
@@ -219,7 +221,7 @@ M3FullScreenDialog {
         // Platurum (BR-836): what became of the funding transaction is shown from its beginning (a running flick stops);
         // the list is not taken from under a finger
         function onUserinfoChanged() {
-            if ((swaphelper.resending || swaphelper.state == SwapHelper.Cancelled) && !finger.active)
+            if ((swaphelper.resending || swaphelper.state == SwapHelper.Cancelled) && !finger.active && !fingerOnNote.active)
                 flickable.contentY = 0
         }
         function onStateChanged() {

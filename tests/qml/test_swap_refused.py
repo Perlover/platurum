@@ -980,6 +980,16 @@ class TestAnErrorAboutTheInvoice(RefusedFundingCase):
         await self.assert_success()
         self.assertEqual(([70, 69], True), (self.heights(), self.raised))
 
+    async def test_e6_no_answer(self):
+        for error in (asyncio.TimeoutError(), ConnectionError('gone')):
+            async def before_the_payment():
+                raise error
+            with self.subTest(repr(error)):
+                self.before_the_payment = before_the_payment
+                self.start()
+                await self.until(lambda: self.states == [STARTED, FAILED])
+                self.assertEqual(([STARTED, FAILED], []), (self.states, self.left()))
+
     async def test_e5_broadcast_again_in_the_classic_window(self):
         """its transaction dialog is still open after the error"""
         from electrum.gui.qt.send_tab import SendTab

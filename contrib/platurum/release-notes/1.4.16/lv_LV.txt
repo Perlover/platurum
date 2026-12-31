@@ -1,0 +1,3 @@
+• Ja to pašu rēķinu atverat vēlreiz tūlīt pēc tā apmaksas uz ķēdes, maciņš vairs nepiedāvā to apmaksāt otrreiz.
+• Divi ātri pieskārieni apmaiņas logā vairs neuzsāk divas apmaiņas.
+• Ja Lightning rēķinu apmaksājat uz ķēdes, rēķina apraksts tagad uzreiz ir redzams vēsturē.

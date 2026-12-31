@@ -1,0 +1,3 @@
+• Dacă deschizi din nou aceeași factură imediat după ce ai plătit-o on-chain, portofelul nu îți mai propune să o plătești a doua oară.
+• Două atingeri rapide în fereastra de schimb nu mai pornesc două schimburi.
+• Dacă plătești on-chain o factură Lightning, acum descrierea facturii apare imediat în istoric.

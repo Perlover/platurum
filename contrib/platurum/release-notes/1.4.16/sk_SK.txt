@@ -1,0 +1,3 @@
+• Ak tú istú faktúru znova otvoríte hneď po jej zaplatení on-chain, peňaženka vám už neponúka zaplatiť ju druhýkrát.
+• Dve rýchle ťuknutia v okne swapu už nespustia dva swapy.
+• Ak faktúru Lightning zaplatíte on-chain, jej popis sa v histórii odteraz zobrazuje hneď.

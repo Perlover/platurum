@@ -1,0 +1,3 @@
+• Hvis du åbner den samme faktura igen, lige efter at du har betalt den on-chain, tilbyder tegnebogen dig ikke længere at betale den en gang til.
+• To hurtige tryk i swap-vinduet starter ikke længere to swaps.
+• Hvis du betaler en Lightning-faktura on-chain, vises fakturaens beskrivelse nu med det samme i historikken.

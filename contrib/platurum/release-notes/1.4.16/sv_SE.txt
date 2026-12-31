@@ -1,0 +1,3 @@
+• Om du öppnar samma faktura igen direkt efter att du har betalat den on-chain föreslår plånboken inte längre att du betalar den en gång till.
+• Två snabba tryck i swapfönstret startar inte längre två swappar.
+• Om du betalar en Lightning-faktura on-chain visas fakturans beskrivning nu genast i historiken.

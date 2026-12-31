@@ -1,0 +1,3 @@
+• Bir faturayı zincir üstünde ödedikten hemen sonra aynı faturayı yeniden açarsanız cüzdan artık onu ikinci kez ödemeyi önermiyor.
+• Takas penceresinde art arda iki hızlı dokunuş artık iki takas başlatmıyor.
+• Bir Lightning faturasını zincir üstünde öderseniz faturanın açıklaması artık cüzdan geçmişinde hemen görünüyor.

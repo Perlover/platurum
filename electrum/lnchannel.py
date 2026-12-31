@@ -55,7 +55,7 @@ from .lnutil import (Outpoint, ChannelConfig, ChannelKeys, OnlyPubkeyKeypair, Ch
 from .lnsweep import sweep_our_ctx, sweep_their_ctx
 from .lnsweep import sweep_their_htlctx_justice, sweep_our_htlctx, SweepInfo, MaybeSweepInfo, WatchSpenderTXO
 from .lnsweep import sweep_their_ctx_to_remote_backup, sweep_their_ctx_justice
-from .lnsweep import the_two_sides_share_a_key, is_our_ctx
+from .lnsweep import the_two_sides_share_a_key, is_our_ctx, with_outputs_of_their_ctx, sweep_output_with_our_to_local_script
 from .lnhtlc import HTLCManager
 from .lnmsg import encode_msg, decode_msg
 from .address_synchronizer import TX_HEIGHT_LOCAL, TX_HEIGHT_UNCONFIRMED
@@ -310,8 +310,12 @@ class AbstractChannel(Logger, ABC):
         our_sweep_info = self.create_sweeptxs_for_our_ctx(ctx)
         their_sweep_info = self.create_sweeptxs_for_their_ctx(ctx)
         # Platurum (BR-742): where the two sides share a key, our commitment is ours even with nothing of ours to sweep
-        if our_sweep_info or (the_two_sides_share_a_key(self) and is_our_ctx(chan=self, ctx=ctx)):
+        share_a_key = the_two_sides_share_a_key(self)
+        if our_sweep_info or (share_a_key and is_our_ctx(chan=self, ctx=ctx)):
             sweep_info = our_sweep_info
+            if share_a_key:
+                sweep_info = with_outputs_of_their_ctx(
+                    chan=self, our_sweep_info=our_sweep_info, their_sweep_info=their_sweep_info)
             who_closed = LOCAL
         elif their_sweep_info:
             sweep_info = their_sweep_info
@@ -831,6 +835,9 @@ class ChannelBackup(AbstractChannel):
         funding_tx = self.get_funding_tx()
         assert funding_tx or self.is_imported  # an imported backup has the keys that others derive from the funding tx
         txs = sweep_their_ctx_to_remote_backup(chan=self, ctx=ctx, funding_tx=funding_tx)
+        if self._has_keys_for_our_ctx() and the_two_sides_share_a_key(self):
+            # Platurum: an output with the script of our own to_local, whosever commitment it is. (justice goes over it)
+            txs = {**sweep_output_with_our_to_local_script(chan=self, ctx=ctx), **(txs or {})}
         # Platurum (BR-297, track state-justice, plan v1 D1 + check E1): today's result first and whatever justice does;
         # a revoked commitment of the node adds the sweep of its to_local with the secret from the saved state
         justice = self.revoked_ctx_sweep(ctx)

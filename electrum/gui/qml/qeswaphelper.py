@@ -178,6 +178,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         self._fut_htlc_wait = None
         self._resending = False
         self._window_gone = False
+        self._asked = False
 
         self._service_available = False
         self._send_amount = 0
@@ -395,6 +396,18 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
             self._resending = resending
             self.resendingChanged.emit()
 
+    askedChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=askedChanged)
+    def asked(self):
+        """Platurum (BR-873): Ok was pressed, and the question, which might not be there yet, is not answered"""
+        return self._asked
+
+    @asked.setter
+    def asked(self, asked):
+        if self._asked != asked:
+            self._asked = asked
+            self.askedChanged.emit()
+
     availableSwapServersChanged = pyqtSignal()
     @pyqtProperty(QESwapServerNPubListModel, notify=availableSwapServersChanged)
     def availableSwapServers(self):
@@ -412,6 +425,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
 
     def run_swap_manager(self):
         self._logger.debug('run_swap_manager')
+        self.valid = False  # Platurum (BR-873): the rows are of the wallet before
         if (lnworker := self._wallet.wallet.lnworker) is None:
             return
         swap_manager = lnworker.swap_manager
@@ -512,6 +526,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
     def setReadyState(self):
         if self._wallet.wallet.config.SWAPSERVER_NPUB \
                 or not isinstance(self.swap_transport, NostrTransport):
+            self.valid = False  # Platurum (BR-873): the rows are of the provider before, also if the state is the same
             self.state = QESwapHelper.State.ServiceReady
             self.userinfo = QESwapHelper.MESSAGE_SWAP_HOWTO
             self.initSwapSliderRange()
@@ -607,13 +622,15 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
             self.swap_slider_moved()
 
     def swap_slider_moved(self):
-        # Platurum (BR-869): once a swap started, the rows stay as they were confirmed: the next one starts in these states
-        if self._state not in [QESwapHelper.State.ServiceReady, QESwapHelper.State.Failed]:
+        # Platurum (BR-869, BR-873): from Ok on the rows stay as they are; the next swap starts in these states
+        if self._asked or self._state not in [QESwapHelper.State.ServiceReady, QESwapHelper.State.Failed]:
+            return
+        if (lnworker := self._wallet.wallet.lnworker) is None:
             return
 
         position = int(self._sliderPos)
 
-        swap_manager = self._wallet.wallet.lnworker.swap_manager
+        swap_manager = lnworker.swap_manager
 
         # pay_amount and receive_amounts are always with fees already included
         # so they reflect the net balance change after the swap
@@ -647,7 +664,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
 
     def fwd_swap_updatetx(self):
         # if slider is on reverse swap side when timer hits, ignore
-        if self.isReverse:
+        if self.isReverse or self._asked:
             return
         # Platurum (BR-836): once the swap started, _tx is its own tx, whose fee does not change with the estimates
         if self._state not in [QESwapHelper.State.Started, QESwapHelper.State.Success, QESwapHelper.State.Cancelled]:
@@ -661,6 +678,10 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         assert self._tx
         if lightning_amount is None or onchain_amount is None:
             return
+        # Platurum (BR-873): what can raise comes before Started, and is read once: the window's wallet might change
+        swap_manager = self._wallet.wallet.lnworker.swap_manager
+        transport = self.swap_transport
+        assert transport is not None, "Swap transport not available"
 
         # Platurum (BR-170, track swap-wait): the swap, confirmed in front, is a reason of the payment hold until its
         # coroutine ends and it is not pending (the server's HTLCs awaited, or funded with the preimage not yet seen;
@@ -689,22 +710,19 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
                 payment_done()  # outside the guards of a destroyed helper (as do_reverse_swap's)
 
         async def swap_body():
-            assert self.swap_transport is not None, "Swap transport not available"
-            swap_manager = self._wallet.wallet.lnworker.swap_manager  # once: the window's wallet might change
             try:
                 dummy_tx = self._tx = self._create_tx(onchain_amount)
                 self.miningfee = QEAmount(amount_sat=dummy_tx.get_fee())
                 self.userinfo = _('Performing swap...')
-                self.state = QESwapHelper.State.Started
                 self._swap, invoice = await swap_manager.request_normal_swap(
-                    transport=self.swap_transport,
+                    transport=transport,
                     lightning_amount_sat=lightning_amount,
                     expected_onchain_amount_sat=onchain_amount,
                 )
 
                 tx = swap_manager.create_funding_tx(self._swap, dummy_tx, password=self._wallet.password)
                 coro2 = swap_manager.wait_for_htlcs_and_broadcast(
-                    transport=self.swap_transport, swap=self._swap, invoice=invoice, tx=tx)
+                    transport=transport, swap=self._swap, invoice=invoice, tx=tx, check_each_send=True)
                 self._fut_htlc_wait = fut = asyncio.create_task(coro2)
 
                 self.canCancel = True
@@ -760,9 +778,11 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
                     pass
 
         try:
+            self.state = QESwapHelper.State.Started  # Platurum (BR-873): here, on the GUI thread: a second Ok finds it
             asyncio.run_coroutine_threadsafe(swap_task(), get_asyncio_loop())
         except BaseException:
             payment_done()  # never scheduled
+            self.state = QESwapHelper.State.Failed
             raise
 
     def _on_funding_not_accepted(self):
@@ -781,36 +801,26 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         # not Failed: that would offer Ok again, with the amounts computed before this swap
         self.state = QESwapHelper.State.Cancelled
 
-    def _create_tx(self, onchain_amount: Union[int, str, None]) -> PartialTransaction:
-        # TODO: func taken from qt GUI, this should be common code
+    def _create_tx(self, onchain_amount: int) -> PartialTransaction:
+        """Platurum (BR-873): the transaction of the rows itself: its coins and its fee are the ones confirmed"""
         assert not self.isReverse
-        if onchain_amount is None:
-            raise InvalidSwapParameters("onchain_amount is None")
-        # coins = self.window.get_coins()
-        coins = self._wallet.wallet.get_spendable_coins()
-        if onchain_amount == '!':
-            max_amount = sum(c.value_sats() for c in coins)
-            max_swap_amount = self._wallet.wallet.lnworker.swap_manager.client_max_amount_forward_swap()
-            if max_swap_amount is None:
-                raise InvalidSwapParameters("swap_manager.client_max_amount_forward_swap() is None")
-            if max_amount > max_swap_amount:
-                onchain_amount = max_swap_amount
-        outputs = [PartialTxOutput.from_address_and_value(DummyAddress.SWAP, onchain_amount)]
-        fee_policy = FeePolicy('eta:2')
-        try:
-            tx = self._wallet.wallet.make_unsigned_transaction(
-                coins=coins,
-                outputs=outputs,
-                send_change_to_lightning=False,
-                fee_policy=fee_policy
-            )
-        except (NotEnoughFunds, NoDynamicFeeEstimates) as e:
-            raise InvalidSwapParameters(str(e)) from e
-        return tx
+        if [txout.value for txout in self._tx.outputs() if txout.address == DummyAddress.SWAP] != [onchain_amount]:
+            raise InvalidSwapParameters("fswap check failed: the transaction is not the one of the amount")
+        spendable = {coin.prevout for coin in self._wallet.wallet.get_spendable_coins()}
+        if not all(txin.prevout in spendable for txin in self._tx.inputs()):
+            raise InvalidSwapParameters("fswap check failed: a coin of the transaction cannot be spent any more")
+        return self._tx
 
     def do_reverse_swap(self, lightning_amount, onchain_amount):
         if lightning_amount is None or onchain_amount is None:
             return
+        # Platurum (BR-873): as in do_normal_swap
+        swap_manager = self._wallet.wallet.lnworker.swap_manager
+        transport = self.swap_transport
+        assert transport is not None, "Swap transport not available"
+        # Platurum (BR-873): of the rows, as the amounts are: the server is asked for what was confirmed
+        expected_onchain_amount = onchain_amount + self.miningfee.satsInt
+        prepayment = 2 * self.serverMiningfee.satsInt
 
         # Platurum (BR-150, track hold-outgoing, F2): the swap's Lightning payment, confirmed in front, is a reason of
         # the payment hold until its coroutine ends and nothing is in flight (qepaymenthold.py); never stops the swap
@@ -838,17 +848,14 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
                 payment_done()  # outside the guards of a destroyed helper (check of v1, 13c)
 
         async def swap_body():
-            assert self.swap_transport is not None, "Swap transport not available"
-            swap_manager = self._wallet.wallet.lnworker.swap_manager
             try:
                 self.userinfo = _('Performing swap...')
-                self.state = QESwapHelper.State.Started
                 await swap_manager.is_initialized.wait()
                 txid = await swap_manager.reverse_swap(
-                    transport=self.swap_transport,
+                    transport=transport,
                     lightning_amount_sat=lightning_amount,
-                    expected_onchain_amount_sat=onchain_amount + swap_manager.get_fee_for_txbatcher(),
-                    prepayment_sat=2 * self.serverMiningfee.satsInt,
+                    expected_onchain_amount_sat=expected_onchain_amount,
+                    prepayment_sat=prepayment,
                 )
                 try:  # swaphelper might be destroyed at this point
                     if txid:
@@ -869,20 +876,36 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
                     pass
 
         try:
+            self.state = QESwapHelper.State.Started  # Platurum (BR-873): here, on the GUI thread: a second Ok finds it
             asyncio.run_coroutine_threadsafe(swap_task(), get_asyncio_loop())
         except BaseException:
             payment_done()  # never scheduled
+            self.state = QESwapHelper.State.Failed
             raise
 
     @pyqtSlot()
     def executeSwap(self):
+        if self._asked or not self._may_start():
+            return
         if not self._wallet.wallet.network:
             self.error.emit(_("You are offline."))
             return
+        self.asked = True
         self._do_execute_swap()
 
-    @auth_protect(message=_('Confirm Lightning swap?'))
+    def _may_start(self) -> bool:
+        return self._valid and self._state in [QESwapHelper.State.ServiceReady, QESwapHelper.State.Failed]
+
+    def _not_confirmed(self):
+        self.asked = False
+        self.swap_slider_moved()  # what the rows did not follow under the question
+
+    @auth_protect(message=_('Confirm Lightning swap?'), reject='_not_confirmed')
     def _do_execute_swap(self):
+        if not self._may_start():  # Platurum (BR-873): another provider or wallet under the question
+            self._not_confirmed()
+            return
+        self.asked = False
         if self.isReverse:
             lightning_amount = self._send_amount
             onchain_amount = self._receive_amount

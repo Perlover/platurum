@@ -20,6 +20,13 @@ One cell in one process: python3 -m tests.qml.swap_refused_scene <cell>; exit co
 - r8, r9: estimates and terms change during an attempt that fails (the server's error; «Swap failed!»): Ok can be pressed
   again only beside the mining fee of the transaction it sends.
 - r10: the same for the other direction, whose rows are computed in another way.
+- r11, r12, r13: estimates and terms change under the question «Confirm Lightning swap?»: the rows stay, and what is sent, or
+  asked of the server, is what they say; a server that does not agree any more is refused, and then the rows are new.
+- r14: another provider under the question: after Yes nothing starts, and the rows are its own.
+- r15: Ok and «Choose swap provider» pressed with two fingers: never a swap with the list of providers open over it.
+- r16, r17: after Ok, while Android's prompt is not on the screen yet: no list of providers opens, and the slider stays where
+  the rows are; after «No» both work again.
+- r18: the server answers the invoice with an error: nothing of that swap is left behind the Ok that can be pressed again.
 """
 import asyncio
 import os
@@ -44,14 +51,14 @@ from electrum.gui.qml.qeconfig import QEConfig
 from electrum.gui.qml.qeswaphelper import QESwapHelper
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.simple_config import SimpleConfig
-from electrum.submarine_swaps import SwapFees, SwapServerError
+from electrum.submarine_swaps import SwapFees, SwapOffer, SwapServerError
 from electrum.transaction import Transaction
 
-from .test_swap_refused import E, FAILED, ONCHAIN, RefusedFundingCase, ROOT, STARTED, T, Transport
+from .test_swap_refused import E, FAILED, ONCHAIN, READY, RefusedFundingCase, ROOT, STARTED, SUCCESS, T, Transport
 
 M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
-READY = 3  # QESwapHelper.State, as SwapDialog.qml reads it
 PROVIDER = 'Choose swap provider'  # (shown always; off, as the stand-in transport has no offers)
+PROVIDERS = 'Select Swap Provider'
 
 
 def cut(source, start):
@@ -70,6 +77,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import QtTest
 import org.electrum 1.0
 import "."
 import "controls"
@@ -85,7 +93,23 @@ ApplicationWindow {
     property var stack: ({ depth: 1, currentItem: null })
     property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
     property QtObject m3: M3Theme {}
-    function handleAuthRequired(object, method, message) { object.authProceed() }
+    property bool question: false
+    property bool prompt: false  // the question is Android's prompt, which is not there yet; the cell answers it
+    function handleAuthRequired(object, method, message) {
+        if (prompt)
+            return
+        if (question)
+            handleAuthConfirmationOnly(object, message)
+        else
+            object.authProceed()
+    }
+    TestCase { id: tc; when: false; name: 'window' }
+    function touch(first, x1, y1, second, x2, y2) {  // one event of two fingers
+        var s = tc.touchEvent(app.contentItem)
+        s[first](1, app.contentItem, x1, y1)
+        if (second) s[second](2, app.contentItem, x2, y2)
+        s.commit()
+    }
     function askToQuit() { console.warn('the window was left, and Back went on to the app') }
     function swapHelper() { return activeDialogs.length ? activeDialogs[0].swaphelper : null }
     property var changesOfOk: []  // [it can be pressed, the mining fee beside it] at each change
@@ -94,6 +118,8 @@ ApplicationWindow {
     }
 ''' + '\n'.join(cut(_MAIN, start) for start in (
     '    property alias messageDialog: _messageDialog\n', '    Component {\n        id: swapDialog\n',
+    '    property alias nostrSwapServersDialog: _nostrSwapServersDialog\n',
+    '    function handleAuthConfirmationOnly(qtobject, authMessage) {\n',
     '    function goBack() {\n', '    function startSwap() {\n')) + '}\n'
 
 
@@ -452,6 +478,222 @@ class InTheWindow(RefusedFundingCase):
         self.press('Ok')
         await self.until(lambda: self.note() == 'Swap failed!')
         self.assertEqual([dict(lightning_amount_sat=50_000, expected_onchain_amount_sat=45_500, prepayment_sat=8000)], sent)
+
+    # --- under the question ---
+
+    def dialogs(self):
+        return [dialog.property('title') for dialog in self.window.property('activeDialogs').toVariant()]
+
+    async def ok_and_the_question(self, amount=ONCHAIN):
+        self.window.setProperty('question', True)
+        await self.choose_the_amount(amount)
+        self.press('Ok')
+        await self.until(lambda: 'Yes' in self.buttons())
+        await self.drawn()
+        self.assertEqual((['Lightning Swap', 'Confirm Lightning swap?'], []), (self.dialogs(), self.states))
+
+    def ask_the_server(self, change=lambda answer: None):
+        """-> what the window asks of the honest server, whose answer is changed"""
+        transport, asked = self.helper.swap_transport, []
+        honest = transport.send_request_to_server
+
+        async def ask(method, data):
+            asked.append((method, data.get('invoiceAmount')))
+            answer = await honest(method, data)
+            change(answer)
+            return answer
+        transport.send_request_to_server = ask
+        return asked
+
+    async def r11_new_terms_under_the_question(self):
+        await self.ok_and_the_question()
+        asked = self.ask_the_server()
+        rows = self.rows()
+        await self.everything_changes(max_reverse=50_000)
+        self.assertEqual(rows, self.rows())
+        self.helper.tx_update_pushback_timer()  # as in r3
+        await self.drawn()
+        self.assertEqual(rows, self.rows())
+        self.press('Yes')
+        await self.refused()
+        self.assertEqual({'You send': [100_000], 'You receive': [100_000], 'Server fee': [0, '+ 0.00%'],
+                          'Mining fee': [self.sent_fee()]}, rows)
+        self.assertEqual((rows, ('createnormalswap', 100_000)), (self.rows(), asked[0]))
+        sent = [txout.value for txout in Transaction(self.sent[0][2]).outputs()]
+        self.assertIn(100_000, sent)
+
+    async def r12_the_server_does_not_agree_any_more(self):
+        await self.ok_and_the_question()
+
+        def dearer(answer):
+            if 'expectedAmount' in answer:
+                answer['expectedAmount'] = 105_000
+        self.ask_the_server(dearer)
+        await self.everything_changes()
+        self.press('Yes')
+        await self.until(lambda: self.states == [STARTED, FAILED] and self.buttons().get('Ok'))
+        self.assertEqual(('Error: fswap check failed: onchain_amount is not what we estimated: onchain_amount=105000 != '
+                          'expected_onchain_amount_sat=100000', []), (self.note(), self.sent))
+        del self.helper.swap_transport.send_request_to_server
+        self.window.setProperty('question', False)
+        await self.drawn()  # a question that is still fading takes the press
+        await self.assert_ok_sends_what_the_rows_say()
+
+    async def r13_the_other_direction_under_the_question(self):
+        self.alice.config.FEE_POLICY_SWAPS = 'eta:2'  # as r10
+        self.sm.percentage, self.sm.mining_fee = Decimal(0), 500
+        self.patch(self.lnw, 'num_sats_can_send', lambda *args, **kwargs: 300_000)
+        sent = []
+
+        async def reverse_swap(*, transport, **amounts):
+            sent.append(amounts)
+        self.sm.reverse_swap = reverse_swap
+        await self.ok_and_the_question(-50_000)
+        rows = {'You send': [50_000], 'You receive': [45_750], 'Server fee': [500, '+ 0.00%'], 'Mining fee': [3750]}
+        self.assertEqual(rows, self.rows())
+        await self.everything_changes()
+        self.assertEqual(rows, self.rows())
+        self.press('Yes')
+        await self.until(lambda: self.note() == 'Swap failed!')
+        self.assertEqual([dict(lightning_amount_sat=50_000, expected_onchain_amount_sat=49_500, prepayment_sat=1000)], sent)
+        await self.drawn()
+        self.assertEqual({'You send': [50_000], 'You receive': [34_250], 'Server fee': [4000, '+ 1.00%'],
+                          'Mining fee': [11_250]}, self.rows())
+
+    async def r14_another_provider_under_the_question(self):
+        await self.ok_and_the_question()
+        asked = self.ask_the_server()
+        await self.everything_changes()
+        self.helper.setReadyState()  # as the window does when another provider was chosen
+        self.press('Yes')
+        await self.until(lambda: self.dialogs() == ['Lightning Swap'] and self.buttons().get('Ok'))
+        self.assertEqual(([], [], ['Lightning Swap']), (asked, self.states, self.dialogs()))
+        del self.helper.swap_transport.send_request_to_server
+        self.window.setProperty('question', False)
+        await self.drawn()  # as r12
+        await self.assert_ok_sends_what_the_rows_say()
+
+    async def offer_two_providers(self):
+        """and scroll to the button that shows them"""
+        terms = SwapFees(percentage=Decimal(0), mining_fee=0, min_amount=1, max_forward=10**8, max_reverse=10**8)
+        self.helper.recent_offers = [
+            SwapOffer(pairs=terms, relays=[], pow_bits=20, server_pubkey=key * 32, timestamp=1) for key in ('aa', 'bb')]
+        self.helper.offersUpdated.emit()
+        await self.until(lambda: self.buttons().get(PROVIDER))
+        await self.scroll_to_the_end()
+        await self.drawn()
+
+    async def r15_two_fingers_on_ok_and_on_the_providers(self):
+        self.held(self.refuse)
+        question = 'Confirm Lightning swap?'
+        await self.choose_the_amount()
+        await self.offer_two_providers()
+        at = {label: self.center(item) for label, item in self.button_items() if label in (PROVIDER, 'Ok')}
+
+        async def press_both(first, second, together):
+            a, b = (at[first].x(), at[first].y()), (at[second].x(), at[second].y())
+            self.window.touch('press', *a, '', 0, 0)
+            self.window.touch('stationary', *a, 'press', *b)
+            await asyncio.sleep(0.05)
+            self.window.touch('release', *a, 'release' if together else 'stationary', *b)
+            if not together:
+                self.window.touch('stationary', *a, 'release', *b)
+            await self.drawn()
+            return self.dialogs()[1:], list(self.states)
+        for together in (True, False):
+            for asks in (True, False):
+                self.window.setProperty('question', asks)
+                with self.subTest(together=together, asks=asks):
+                    self.assertEqual(([PROVIDERS], []), await press_both(PROVIDER, 'Ok', together))
+                    self.window.goBack()
+                    await self.until(lambda: len(self.dialogs()) == 1)
+                    await self.drawn()
+        self.window.setProperty('question', True)
+        for together in (True, False):
+            with self.subTest(together=together):
+                self.assertEqual(([question], []), await press_both('Ok', PROVIDER, together))
+                self.press('No')
+                await self.until(lambda: len(self.dialogs()) == 1 and self.buttons().get('Ok'))
+                await self.drawn()
+        self.window.setProperty('question', False)
+        self.assertEqual(([], [STARTED]), await press_both('Ok', PROVIDER, True))
+        self.assertFalse(self.buttons()[PROVIDER])
+
+    # --- between Ok and Android's prompt ---
+
+    async def tap(self, label):
+        """with one finger -> the dialogs over the swap window"""
+        at = self.center(dict(self.button_items())[label])
+        self.window.touch('press', at.x(), at.y(), '', 0, 0)
+        await asyncio.sleep(0.05)
+        self.window.touch('release', at.x(), at.y(), '', 0, 0)
+        await self.drawn()
+        return self.dialogs()[1:]
+
+    async def r16_the_providers_before_the_prompt(self):
+        async def the_list_opens():
+            self.assertEqual([PROVIDERS], await self.tap(PROVIDER))
+            self.window.goBack()
+            await self.until(lambda: not self.dialogs()[1:] and self.buttons().get('Ok'))
+            await self.drawn()
+
+        async def ok_and_no_list():
+            self.assertEqual([], await self.tap('Ok'))
+            self.assertEqual(([], []), (await self.tap(PROVIDER), self.states))
+        await self.choose_the_amount()
+        await self.offer_two_providers()
+        self.window.setProperty('prompt', True)
+        await the_list_opens()
+        await ok_and_no_list()
+        self.helper.authCancel()
+        await the_list_opens()
+        await ok_and_no_list()
+        self.helper.authProceed()
+        await self.refused()
+        self.assertEqual(([70], []), (self.heights(), self.dialogs()[1:]))
+
+    async def r17_the_slider_before_the_prompt(self):
+        await self.choose_the_amount()
+        await self.scroll_to_the_end()
+        await self.drawn()
+        slider = next(item for item in self.items() if item.property('usable') is not None)
+
+        def look():
+            return int(slider.property('value')), int(self.helper.sliderPos), self.rows()['You send']
+
+        async def drag():
+            """the handle, to the right"""
+            at = self.center(slider.property('handle'))
+            self.window.touch('press', at.x(), at.y(), '', 0, 0)
+            for step in range(1, 11):
+                self.window.touch('move', at.x() + 3 * step, at.y(), '', 0, 0)
+                await asyncio.sleep(0.02)
+            self.window.touch('release', at.x() + 30, at.y(), '', 0, 0)
+            await self.drawn()
+        self.window.setProperty('prompt', True)
+        await self.tap('Ok')
+        await drag()
+        self.assertEqual((100_000, 100_000, [100_000]), look())
+        self.helper.authCancel()
+        await drag()
+        value, position, sent = look()
+        self.assertGreater(value, 100_000)
+        self.assertEqual((value, [value]), (position, sent))
+
+    # --- an error after the swap is registered ---
+
+    async def r18_an_error_about_the_invoice(self):
+        async def busy():
+            raise SwapServerError('busy')
+        self.before_the_payment = busy
+        self.answer = self.accept
+        await self.confirm()
+        await self.until(lambda: self.states == [STARTED, FAILED] and self.buttons().get('Ok'))
+        self.assertEqual(('Error: busy', [STARTED, FAILED], []), (self.note(), self.states, self.left()))
+        del self.before_the_payment
+        self.press('Ok')
+        await self.until(lambda: len(self.states) == 4)
+        self.assertEqual(([STARTED, FAILED, STARTED, SUCCESS], [70]), (self.states, self.heights()))
 
 
 if __name__ == '__main__':

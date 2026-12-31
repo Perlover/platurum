@@ -25,7 +25,8 @@ import "controls"
 // secondaryContainer, the chosen part primary, the voids outline, the zero mark outline), side icons
 // `bolt` for Lightning and `account_balance_wallet` for on-chain (no bitcoin glyph in Material
 // Symbols), Ok / Cancel in the bar at the bottom. The slider writes sliderPos on onMoved (a user move only, as the
-// classic onValueChanged + activeFocus), and not on a vertical swipe started on it (M3SliderSwipeGuard, BR-80).
+// classic onValueChanged + activeFocus), and not on a vertical swipe started on it (M3SliderSwipeGuard, BR-80). From Ok
+// until the question is answered the slider and the provider button are off (BR-873).
 // Strings keep the translation context of the classic file (qsTranslate('SwapDialog', ...)).
 M3FullScreenDialog {
     id: root
@@ -157,6 +158,7 @@ M3FullScreenDialog {
                     enabled: swaphelper.state != SwapHelper.Initializing
                         && swaphelper.state != SwapHelper.Started
                         && swaphelper.state != SwapHelper.Success
+                        && !swaphelper.asked
                         && swaphelper.availableSwapServers.count
                     onClicked: {
                         var dialog = app.nostrSwapServersDialog.createObject(app, {
@@ -356,7 +358,8 @@ M3FullScreenDialog {
             property real scenter: -slider.from / (slider.to - slider.from)
             readonly property real vcenter: _mirrored ? 1 - scenter : scenter
 
-            enabled: sliderRoot.helper.state == SwapHelper.ServiceReady || sliderRoot.helper.state == SwapHelper.Failed
+            enabled: !sliderRoot.helper.asked
+                && (sliderRoot.helper.state == SwapHelper.ServiceReady || sliderRoot.helper.state == SwapHelper.Failed)
             opacity: enabled ? 1 : m3.disabledContentOpacity
 
             from: sliderRoot.helper.rangeMin

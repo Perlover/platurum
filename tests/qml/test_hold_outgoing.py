@@ -857,6 +857,7 @@ class TestTheReverseSwapEntry(unittest.TestCase):
 
     def helper(self, *, swap_raises=False, destroyed=False):
         log = self.log
+        coros = self.coros  # the helper is destroyed right after the schedule
 
         async def wait():
             return True
@@ -874,9 +875,10 @@ class TestTheReverseSwapEntry(unittest.TestCase):
             _logger = qeswaphelper.get_logger('t')
             swap_transport = object()
             serverMiningfee = SimpleNamespace(satsInt=100)
+            miningfee = SimpleNamespace(satsInt=0)
 
             def __setattr__(self, name, value):
-                if destroyed and name in ('state', 'userinfo'):
+                if destroyed and coros and name in ('state', 'userinfo'):
                     raise RuntimeError('wrapped C/C++ object has been deleted')
                 object.__setattr__(self, name, value)
         helper = Helper()
@@ -906,6 +908,13 @@ class TestTheReverseSwapEntry(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.run_it(self.helper())
         self.assertEqual([('note', self.abstract_wallet), ('done', 'token')], self.log)
+
+    def test_o22_no_transport_notes_nothing(self):  # BR-873: before Started, and before the token
+        helper = self.helper()
+        helper.swap_transport = None
+        with self.assertRaises(AssertionError):
+            self.run_it(helper)
+        self.assertEqual([], self.log)
 
 
 class TestLinters(unittest.TestCase):

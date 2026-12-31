@@ -92,7 +92,9 @@ class ToyNetwork:
 
     # the wallet and the txbatcher broadcast through the network:
 
-    async def broadcast_transaction(self, tx: Transaction) -> None:
+    async def broadcast_transaction(self, tx: Transaction, *, before_send=None) -> None:
+        if before_send is not None:
+            before_send()
         await self.interface.broadcast_transaction(tx)
 
     async def try_broadcasting(self, tx: Transaction, name: str) -> bool:

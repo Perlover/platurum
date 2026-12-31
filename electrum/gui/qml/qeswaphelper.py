@@ -194,6 +194,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         self._fwd_swap_updatetx_timer.setSingleShot(True)
         self._fwd_swap_updatetx_timer.timeout.connect(self.fwd_swap_updatetx)
         self.requestTxUpdate.connect(self.tx_update_pushback_timer)
+        self.stateChanged.connect(self.on_state_changed)
 
         self.offersUpdated.connect(self.on_offers_updated)
         self.transport_task: Optional[asyncio.Task] = None
@@ -284,6 +285,8 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
     @state.setter
     def state(self, state):
         if self._state != state:
+            if state in [QESwapHelper.State.ServiceReady, QESwapHelper.State.Failed]:
+                self.valid = False  # Platurum (BR-869): Ok waits for new rows, these may be of the last swap
             self._state = state
             self.stateChanged.emit()
 
@@ -598,8 +601,14 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
     def on_event_fee(self, *args):
         self.swap_slider_moved()
 
+    def on_state_changed(self):
+        # Platurum (BR-869): the next swap gets its rows (a slot, on the GUI thread: a swap fails on the asyncio thread)
+        if self._state == QESwapHelper.State.Failed:
+            self.swap_slider_moved()
+
     def swap_slider_moved(self):
-        if self._state in [QESwapHelper.State.Initializing, QESwapHelper.State.Initialized, QESwapHelper.State.NoService]:
+        # Platurum (BR-869): once a swap started, the rows stay as they were confirmed: the next one starts in these states
+        if self._state not in [QESwapHelper.State.ServiceReady, QESwapHelper.State.Failed]:
             return
 
         position = int(self._sliderPos)

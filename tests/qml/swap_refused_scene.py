@@ -10,19 +10,27 @@ One cell in one process: python3 -m tests.qml.swap_refused_scene <cell>; exit co
   back, and closes the window.
 - r2: Cancel pressed at the instant the first send ends (taken, but it stops nothing any more) does not leave the window
   without a Cancel.
-- r3: the row «Mining fee» shows what the sent transaction pays (from its bytes): the estimates rise right before Ok,
-  while the wallet tries again, and beside «Success!».
+- r3: the rows are the ones of the sent swap, «Mining fee» what its transaction pays (from its bytes): the estimates rise
+  right before Ok; then new estimates and other terms of the provider move no row, neither while the wallet tries again nor
+  beside «Success!».
 - r4: a list scrolled to its end shows T, and then E, from the beginning.
-- r5: it does not move under a finger that lies on it.
+- r5: it does not move under a finger that lies on the text of the note.
 - r6: a flick that is still running does not move it on from there.
+- r7: the same as r3 after Cancel; with another provider chosen then, the next swap has the rows of its own.
+- r8, r9: estimates and terms change during an attempt that fails (the server's error; «Swap failed!»): Ok can be pressed
+  again only beside the mining fee of the transaction it sends.
+- r10: the same for the other direction, whose rows are computed in another way.
 """
 import asyncio
 import os
 import re
 import sys
 import tempfile
+import time
 import unittest
+from decimal import Decimal
 from types import SimpleNamespace
+from unittest import mock
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEventLoop, QObject, QPointF, Qt, QUrl, pyqtProperty, pyqtSlot
@@ -36,9 +44,10 @@ from electrum.gui.qml.qeconfig import QEConfig
 from electrum.gui.qml.qeswaphelper import QESwapHelper
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.simple_config import SimpleConfig
+from electrum.submarine_swaps import SwapFees, SwapServerError
 from electrum.transaction import Transaction
 
-from .test_swap_refused import E, ONCHAIN, RefusedFundingCase, ROOT, STARTED, T, Transport
+from .test_swap_refused import E, FAILED, ONCHAIN, RefusedFundingCase, ROOT, STARTED, T, Transport
 
 M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 READY = 3  # QESwapHelper.State, as SwapDialog.qml reads it
@@ -47,8 +56,11 @@ PROVIDER = 'Choose swap provider'  # (shown always; off, as the stand-in transpo
 
 def cut(source, start):
     """the block of main.qml that begins with the line(s) `start`"""
-    begin, end = source.index(start), '\n    }\n'
-    return source[begin:source.index(end, begin) + len(end)]
+    begin, end = source.find(start), '\n    }\n'
+    assert begin >= 0, f'main.qml has no block that begins with {start!r}'
+    stop = source.find(end, begin)
+    assert stop >= 0, f'main.qml: no end of the block that begins with {start!r}'
+    return source[begin:stop + len(end)]
 
 
 with open(os.path.join(M3, 'main.qml'), encoding='utf-8') as _f:
@@ -76,6 +88,10 @@ ApplicationWindow {
     function handleAuthRequired(object, method, message) { object.authProceed() }
     function askToQuit() { console.warn('the window was left, and Back went on to the app') }
     function swapHelper() { return activeDialogs.length ? activeDialogs[0].swaphelper : null }
+    property var changesOfOk: []  // [it can be pressed, the mining fee beside it] at each change
+    function watchOk(ok) {
+        ok.enabledChanged.connect(function () { changesOfOk.push([ok.enabled, swapHelper().miningfee.satsInt]) })
+    }
 ''' + '\n'.join(cut(_MAIN, start) for start in (
     '    property alias messageDialog: _messageDialog\n', '    Component {\n        id: swapDialog\n',
     '    function goBack() {\n', '    function startSwap() {\n')) + '}\n'
@@ -177,10 +193,23 @@ class InTheWindow(RefusedFundingCase):
         return next(item.property('text') for item in self.items()
                     if item.metaObject().className().startswith('M3InfoText_'))
 
-    def mining_fee(self):
-        row = next(item for item in self.items() if item.property('label') == 'Mining fee')
-        return [int(re.sub(r'\D', '', item.property('amountText'))) for item in self.items(row)
-                if item.property('amountText')]
+    def rows(self):
+        """the rows of amounts as they are drawn: label -> the amount, and the percent below it"""
+        def shown(row):
+            for item in self.items(row):
+                if item.property('amountText'):
+                    yield int(re.sub(r'\D', '', item.property('amountText')))
+                elif str(item.property('text')).startswith('+ '):
+                    yield item.property('text')
+        return {row.property('label'): list(shown(row)) for row in self.items() if row.property('label')}
+
+    def sent_fee(self):
+        """what the last sent transaction pays, from its bytes: it spends the wallet's one coin, 1 BTC"""
+        return COIN - sum(txout.value for txout in Transaction(self.sent[-1][2]).outputs())
+
+    def changes_of_ok(self):
+        """[Ok can be pressed, the mining fee beside it] at each change since watchOk"""
+        return self.window.property('changesOfOk').toVariant()
 
     @property
     def list(self):
@@ -196,11 +225,11 @@ class InTheWindow(RefusedFundingCase):
         self.list.setProperty('contentY', end)
         return end
 
-    async def choose_the_amount(self):
+    async def choose_the_amount(self, amount=ONCHAIN):
         self.window.startSwap()
         await self.until(lambda: self.window.swapHelper() is not None and int(self.window.swapHelper().state) == READY)
         self.watch(self.window.swapHelper())
-        self.helper.sliderPos = ONCHAIN
+        self.helper.sliderPos = amount
         await self.until(lambda: self.buttons().get('Ok'))
 
     async def confirm(self):
@@ -219,13 +248,31 @@ class InTheWindow(RefusedFundingCase):
         for target, fee in list(self.net.fee_estimates.data.items()):
             self.net.fee_estimates.set_data(target, 3 * fee)
 
-    async def the_fee_estimates_rise(self):
-        valid = []
-        self.helper.validChanged.connect(lambda: valid.append(self.helper.valid))
+    async def everything_changes(self, *, max_reverse=10**8):
+        """the provider publishes other terms, the fee estimates rise, and the window is told"""
+        self.sm.update_pairs(SwapFees(
+            percentage=Decimal(1), mining_fee=4000, min_amount=1, max_forward=10**8, max_reverse=max_reverse))
         self.raise_the_fee_estimates()
         util.trigger_callback('fee', self.net.fee_estimates)
-        await self.until(lambda: valid == [False, True])  # the window computed its rows again
-        self.assertEqual([False, True], valid)
+        await self.drawn()
+
+    async def assert_the_rows_stand_still(self):
+        rows = {'You send': [100_000], 'You receive': [100_000], 'Server fee': [0, '+ 0.00%'], 'Mining fee': [self.sent_fee()]}
+        self.assertEqual(rows, self.rows())
+        await self.everything_changes(max_reverse=50_000)  # less than the amount: computed again, the swap would not be valid
+        self.assertEqual(rows, self.rows())
+        self.helper.tx_update_pushback_timer()  # as if a fee event right before Ok had started it, and it fires only now
+        await self.drawn()
+        self.assertEqual(rows, self.rows())
+
+    async def assert_ok_sends_what_the_rows_say(self):
+        """after everything_changes. «You receive» by hand: 100000 - 4000, less 1/101 of that, rounded up"""
+        rows = self.rows()
+        self.states.clear()
+        self.press('Ok')
+        await self.refused()
+        self.assertEqual({'You send': [100_000], 'You receive': [95_049], 'Server fee': [4000, '+ 1.00%'],
+                          'Mining fee': [self.sent_fee()]}, rows)
 
     # --- the cells ---
 
@@ -265,20 +312,17 @@ class InTheWindow(RefusedFundingCase):
         self.press('Cancel')
         await self.assert_unknown()
 
-    async def r3_the_mining_fee_is_the_one_of_the_sent_tx(self):
+    async def r3_the_rows_are_the_ones_of_the_sent_swap(self):
         await self.choose_the_amount()
         self.raise_the_fee_estimates()  # the window is not told yet
         self.press('Ok')
         await self.refused()
-        fee = COIN - sum(txout.value for txout in Transaction(self.sent[0][2]).outputs())  # the wallet's one coin: 1 BTC
-        self.assertEqual([fee], self.mining_fee())
-        await self.the_fee_estimates_rise()
-        self.assertEqual([fee], self.mining_fee())
+        await self.assert_the_rows_stand_still()
         self.answer = self.accept
         await self.mine_blocks(1)
         await self.assert_success()
-        await self.the_fee_estimates_rise()
-        self.assertEqual(('Success!', [fee]), (self.note(), self.mining_fee()))
+        await self.assert_the_rows_stand_still()
+        self.assertEqual('Success!', self.note())
 
     async def r4_a_new_note_is_shown_from_its_beginning(self):
         gate = self.held(self.refuse)
@@ -297,12 +341,16 @@ class InTheWindow(RefusedFundingCase):
 
     async def r5_the_list_is_not_taken_from_under_a_finger(self):
         await self.confirm_and_be_refused()
-        end = await self.scroll_to_the_end()
-        QTest.mousePress(self.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, self.center(self.list))
+        await self.drawn()
+        text = next(item for item in self.items() if item.property('text') == T and item.property('lineCount'))
+        scrolled = text.mapToItem(self.list, QPointF(0, text.height())).y() - 40  # its last lines at the top of the list
+        self.list.setProperty('contentY', scrolled)
+        QTest.mousePress(self.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         self.list.mapToScene(QPointF(self.list.width() / 2, 20)).toPoint())
         self.channel = SimpleNamespace(is_open=lambda: False)  # the wallet gives up by itself
         await self.assert_unknown()
         await self.drawn()
-        self.assertEqual((E, end), (self.note(), self.list.property('contentY')))
+        self.assertEqual((E, scrolled), (self.note(), self.list.property('contentY')))
 
     async def r6_a_new_note_stops_a_running_flick(self):
         await self.confirm_and_be_refused()
@@ -319,6 +367,91 @@ class InTheWindow(RefusedFundingCase):
         await self.drawn()
         self.assertEqual([True], flicking)
         self.assertEqual((E, 0), (self.note(), self.list.property('contentY')))
+
+    async def r7_the_rows_after_cancel_and_of_the_next_swap(self):
+        await self.confirm_and_be_refused()
+        self.press('Cancel')
+        await self.assert_unknown()
+        await self.assert_the_rows_stand_still()
+        await self.everything_changes()
+        self.window.watchOk(dict(self.button_items())['Ok'])
+        self.helper.setReadyState()  # as the window does when another provider was chosen
+        await self.until(lambda: self.buttons().get('Ok'))
+        changes = self.changes_of_ok()
+        await self.assert_ok_sends_what_the_rows_say()
+        self.assertEqual([[True, self.sent_fee()]], changes)
+
+    async def fail_while_everything_changes(self, method, answer, amount=ONCHAIN):
+        """Ok is pressed, everything changes while the provider keeps its answer to `method` back, and it answers. ->
+        the rows before Ok, the rows during the attempt, the changes of Ok until the rows were computed again"""
+        on_state_changed = QESwapHelper.on_state_changed  # in the app Qt has a thread of its own, and runs it later
+        self.patch(QESwapHelper, 'on_state_changed',
+                   lambda helper: asyncio.get_running_loop().call_later(0.05, on_state_changed, helper))
+        await self.choose_the_amount(amount)
+        transport, gate, asked = self.helper.swap_transport, asyncio.Event(), []
+        honest = transport.send_request_to_server
+
+        async def answer_later(asked_method, request_data):
+            if asked_method != method:
+                return await honest(asked_method, request_data)
+            asked.append(method)
+            await gate.wait()
+            return answer()
+        transport.send_request_to_server = answer_later
+        before = self.rows()
+        self.window.watchOk(dict(self.button_items())['Ok'])
+        self.press('Ok')
+        await self.until(lambda: asked)
+        self.assertEqual(([method], [STARTED]), (asked, self.states))
+        await self.everything_changes()
+        during = self.rows()
+        gate.set()
+        await self.until(lambda: self.states == [STARTED, FAILED])
+        self.assertEqual([STARTED, FAILED], self.states)
+        await self.drawn()
+        del transport.send_request_to_server
+        return before, during, self.changes_of_ok()
+
+    async def assert_failed_and_again(self, said, before, during, changes):
+        self.assertEqual(said, self.note())
+        await self.assert_ok_sends_what_the_rows_say()
+        self.assertEqual([[False, *before['Mining fee']], [True, self.sent_fee()]], changes)
+        self.assertNotEqual([self.sent_fee()], before['Mining fee'])  # the estimates did change
+        self.assertEqual(before, during)
+
+    async def r8_after_an_error_of_the_server(self):
+        def busy():
+            raise SwapServerError('busy')
+        await self.assert_failed_and_again('Error: busy', *await self.fail_while_everything_changes('createnormalswap', busy))
+
+    async def r9_after_a_payment_that_never_came(self):
+        later = time.time() + 301  # the hold invoice lives 300 s
+        with mock.patch('electrum.submarine_swaps.now', lambda: later):
+            rows = await self.fail_while_everything_changes('addswapinvoice', dict)
+        await self.assert_failed_and_again('Swap failed!', *rows)
+
+    async def r10_the_other_direction(self):
+        self.alice.config.FEE_POLICY_SWAPS = 'eta:2'  # 25 sat/vB here, for the 150 vB of a claim; then three times that
+        self.sm.percentage = Decimal(0)
+        self.patch(self.lnw, 'num_sats_can_send', lambda *args, **kwargs: 300_000)
+
+        def busy():
+            raise SwapServerError('busy')
+        before, during, changes = await self.fail_while_everything_changes('createswap', busy, -50_000)
+        self.assertEqual({'You send': [50_000], 'You receive': [46_250], 'Server fee': [0, '+ 0.00%'], 'Mining fee': [3750]},
+                         before)
+        self.assertEqual(('Error: busy', {'You send': [50_000], 'You receive': [34_250], 'Server fee': [4000, '+ 1.00%'],
+                                          'Mining fee': [11_250]}), (self.note(), self.rows()))
+        self.assertEqual([[False, 3750], [True, 11_250]], changes)
+        self.assertEqual(before, during)
+        sent = []
+
+        async def reverse_swap(*, transport, **amounts):
+            sent.append(amounts)
+        self.sm.reverse_swap = reverse_swap
+        self.press('Ok')
+        await self.until(lambda: self.note() == 'Swap failed!')
+        self.assertEqual([dict(lightning_amount_sat=50_000, expected_onchain_amount_sat=45_500, prepayment_sat=8000)], sent)
 
 
 if __name__ == '__main__':

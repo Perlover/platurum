@@ -14,7 +14,12 @@ TestTheWindow (Qt offscreen, 360x640, the real SwapDialog.qml over a stand-in he
 - Q1: while the wallet tries again there is no X, Escape does nothing and Cancel is there; when it ended the X is back;
 - Q2: no part of the two texts, nor of any other row of the window's list, lies beyond the left or right edge of the
   window, and the list scrolls to their end: with «Choose swap provider» shown, in English and in the longest
-  translations of the catalog.
+  translations of the catalog;
+- Q3: a list that is scrolled shows the last text from its beginning also when the text comes after the state and
+  `resending` (in the app Qt has a thread of its own, and reads them late), but not while a finger lies on the list: on the
+  text, on a row of amounts, on the margin beside them.
+
+TestTheThreadOfTheRows: the real helper; the state set from another thread, as a swap that fails on the asyncio thread does.
 
 TestTheRealWindow (swap_refused_scene.py): the real window over the real helper and swap manager of TestARefusedFunding.
 """
@@ -23,6 +28,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import types
 import unittest
@@ -722,6 +728,40 @@ ApplicationWindow {
         }
         return null
     }
+    // Q3: the list is scrolled (at least the last 40 px of what is under the finger are in view), a finger is put on it, and
+    // the next text comes
+    function _nextNote(g) {
+        var list = _find(dialog.contentItem, function (it) { return it.contentY !== undefined && it.boundsBehavior !== undefined })
+        var under = _find(list.contentItem, g.finger === 'note'
+            ? function (it) { return it.text === g.text && it.lineCount !== undefined }
+            : function (it) { return it.label === 'Server fee' })
+        var end = under.mapToItem(list.contentItem, 0, under.height).y
+        var from = Math.min(list.contentHeight - list.height, end - 40)
+        list.contentY = from
+        tc.wait(50)
+        var at = list.mapToItem(app.contentItem, g.finger === 'margin' ? 4 : list.width / 2, end - from - 20)
+        var finger = function (what, y) { var s = tc.touchEvent(app.contentItem); s[what](0, app.contentItem, at.x, y); s.commit() }
+        if (g.finger)
+            finger('press', at.y)
+        for (var i = 0; g.drag && i < 40 && list.contentY === from; i++) {  // down, until the list moves with the finger
+            at.y += 4
+            finger('move', at.y)
+            tc.wait(16)
+        }
+        tc.wait(50)
+        var dragged = list.contentY !== from
+        from = list.contentY
+        helper.state = g.next.state
+        helper.canCancel = helper.resending = g.next.resending
+        helper.userinfo = g.next.text
+        tc.wait(100)
+        var out = { scrolled: from > 0, inView: end - from <= list.height, dragged: dragged,
+                    fromItsBeginning: list.contentY === 0, moved: list.contentY !== from }
+        if (g.finger)
+            finger('release', at.y)
+        tc.wait(50)
+        return out
+    }
     function gesture(json) {
         var g = JSON.parse(json)
         helper.state = g.state
@@ -729,6 +769,8 @@ ApplicationWindow {
         helper.resending = g.resending
         helper.userinfo = g.text
         tc.wait(100)
+        if (g.finger !== undefined)
+            return JSON.stringify(_nextNote(g))
         var info = _find(dialog.contentItem, function (it) { return it.text === g.text && it.lineCount !== undefined })
         var close = _find(dialog.header, function (it) { return it.iconName === 'close' })
         var cancel = _find(dialog.contentItem, function (it) { return it.text === 'Cancel' && it.iconName === 'close' })
@@ -815,6 +857,35 @@ class TestTheWindow(unittest.TestCase):
                                        rowsBeyond=[0] * 5, wrapped=True, scrollsToItsEnd=True) for name in names}
                 self.assertEqual(expected, dict(zip(names, self.look(setting, phone, *states), strict=True)))
 
+    def test_q3_the_next_text_is_shown_from_its_beginning_but_not_from_under_a_finger(self):
+        trying = dict(state=STARTED, canCancel=True, resending=True, text=T)
+        ended = dict(state=CANCELLED, resending=False, text=E)
+        # where, does it drag the list; '' is no finger. The drag comes first: right after a still press the list does not follow
+        fingers = (('note', True), ('note', False), ('row', False), ('margin', False), ('', False))
+        for setting, phone in ((100, 1.0), (150, 2.0)):
+            seen = self.look(setting, phone, *(dict(trying, finger=at, drag=drag, next=ended) for at, drag in fingers))
+            for (at, drag), result in zip(fingers, seen, strict=True):
+                with self.subTest(setting=setting, finger=at, drag=drag):
+                    self.assertEqual(dict(scrolled=True, inView=True, dragged=drag, fromItsBeginning=not at, moved=not at),
+                                     result)
+
+
+class TestTheThreadOfTheRows(unittest.TestCase):
+
+    def test_the_rows_after_a_failure_are_computed_on_the_thread_of_the_window(self):
+        """in the app a swap fails on the asyncio thread; computed there, Ok would come back before the window drew the rows"""
+        app = QCoreApplication.instance() or QCoreApplication([])
+        helper, computed = QESwapHelper(), []
+        self.addCleanup(helper.on_destroy)
+        helper._state = STARTED
+        with mock.patch.object(QESwapHelper, 'swap_slider_moved', lambda _helper: computed.append(threading.current_thread())):
+            swap = threading.Thread(target=lambda: setattr(helper, 'state', FAILED))
+            swap.start()
+            swap.join()
+            self.assertEqual([], computed)
+            app.processEvents()
+        self.assertEqual([threading.main_thread()], computed)
+
 
 class TestTheRealWindow(unittest.TestCase):
     """the cells of swap_refused_scene.py, each in a process of its own (one QGuiApplication, and what Qt does at its end)"""
@@ -832,8 +903,8 @@ class TestTheRealWindow(unittest.TestCase):
     def test_r2_cancel_at_the_instant_the_first_send_ends(self):
         self.run_the_cell('r2_cancel_at_the_instant_the_first_send_ends')
 
-    def test_r3_the_mining_fee_is_the_one_of_the_sent_tx(self):
-        self.run_the_cell('r3_the_mining_fee_is_the_one_of_the_sent_tx')
+    def test_r3_the_rows_are_the_ones_of_the_sent_swap(self):
+        self.run_the_cell('r3_the_rows_are_the_ones_of_the_sent_swap')
 
     def test_r4_a_new_note_is_shown_from_its_beginning(self):
         self.run_the_cell('r4_a_new_note_is_shown_from_its_beginning')
@@ -843,6 +914,27 @@ class TestTheRealWindow(unittest.TestCase):
 
     def test_r6_a_new_note_stops_a_running_flick(self):
         self.run_the_cell('r6_a_new_note_stops_a_running_flick')
+
+    def test_r7_the_rows_after_cancel_and_of_the_next_swap(self):
+        self.run_the_cell('r7_the_rows_after_cancel_and_of_the_next_swap')
+
+    def test_r8_after_an_error_of_the_server(self):
+        self.run_the_cell('r8_after_an_error_of_the_server')
+
+    def test_r9_after_a_payment_that_never_came(self):
+        self.run_the_cell('r9_after_a_payment_that_never_came')
+
+    def test_r10_the_other_direction(self):
+        self.run_the_cell('r10_the_other_direction')
+
+    def test_a_lost_block_of_main_qml_is_named(self):
+        from .swap_refused_scene import cut
+        for source, message in (('', "main.qml has no block that begins with '    function startSwap() {\\n'"),
+                                ('    function startSwap() {\n', "main.qml: no end of the block that begins with "
+                                                                 "'    function startSwap() {\\n'")):
+            with self.subTest(source=source), self.assertRaises(AssertionError) as lost:
+                cut(source, '    function startSwap() {\n')
+            self.assertEqual(message, str(lost.exception))
 
 
 if __name__ == '__main__':

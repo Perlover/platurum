@@ -1,0 +1,3 @@
+• Nếu bạn mở lại cùng một hoá đơn ngay sau khi đã thanh toán hoá đơn đó on-chain, ví không còn gợi ý bạn thanh toán lần thứ hai nữa.
+• Hai lần nhấn nhanh liên tiếp trong cửa sổ hoán đổi không còn bắt đầu hai lượt hoán đổi nữa.
+• Nếu bạn thanh toán hoá đơn Lightning bằng giao dịch on-chain, mô tả của hoá đơn giờ đây hiển thị ngay lập tức trong lịch sử.

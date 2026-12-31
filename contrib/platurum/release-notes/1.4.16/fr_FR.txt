@@ -1,0 +1,3 @@
+• Si vous ouvrez de nouveau la même facture juste après l'avoir payée sur la chaîne, le portefeuille ne propose plus de la payer une seconde fois.
+• Deux appuis rapides de suite dans la fenêtre d'échange ne lancent plus deux échanges.
+• Si vous payez une facture Lightning sur la chaîne, la description de la facture apparaît désormais tout de suite dans l'historique.

@@ -1,0 +1,3 @@
+• Če isti račun znova odprete takoj po plačilu na verigi, vam denarnica ne predlaga več, da ga plačate še enkrat.
+• Dva hitra zaporedna dotika v oknu zamenjave ne sprožita več dveh zamenjav.
+• Če račun Lightning plačate na verigi, je opis računa zdaj takoj viden v zgodovini.

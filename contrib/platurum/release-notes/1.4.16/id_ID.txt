@@ -1,0 +1,3 @@
+• Jika Anda membuka lagi tagihan yang sama tepat setelah membayarnya secara on-chain, dompet tidak lagi menawari Anda membayarnya untuk kedua kalinya.
+• Dua ketukan cepat berturut-turut di jendela swap tidak lagi memulai dua swap.
+• Jika Anda membayar tagihan Lightning secara on-chain, keterangan tagihan itu kini langsung muncul di riwayat.

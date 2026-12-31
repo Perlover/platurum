@@ -1,0 +1,3 @@
+• Ha blokkláncon kifizetsz egy fizetési kérelmet, és rögtön utána újra megnyitod, a tárca már nem ajánlja fel, hogy másodszor is kifizesd.
+• Két gyors, egymás utáni koppintás a csereügylet ablakában már nem indít el két csereügyletet.
+• Ha blokkláncon fizetsz ki egy Lightning fizetési kérelmet, a kérelem leírása mostantól azonnal megjelenik az előzményekben.

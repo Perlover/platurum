@@ -1,0 +1,3 @@
+• Hvis du åpner den samme fakturaen på nytt rett etter at du har betalt den på kjeden, foreslår lommeboken ikke lenger at du betaler den en gang til.
+• To raske trykk i byttevinduet starter ikke lenger to bytter.
+• Hvis du betaler en Lightning-faktura på kjeden, vises beskrivelsen av fakturaen nå umiddelbart i historikken.

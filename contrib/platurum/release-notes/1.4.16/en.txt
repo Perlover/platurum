@@ -1,0 +1,3 @@
+• If you open the same invoice again right after paying it on-chain, the wallet no longer asks you to pay it a second time.
+• Two quick taps in the swap window no longer start two swaps.
+• If you pay a Lightning invoice on-chain, the invoice's description now appears in the history right away.

@@ -1,0 +1,3 @@
+• Als je dezelfde factuur opnieuw opent direct nadat je die on-chain hebt betaald, stelt de portemonnee niet meer voor om die nog een keer te betalen.
+• Twee snelle tikken in het swapvenster starten niet langer twee swaps.
+• Als je een Lightning-factuur on-chain betaalt, staat de beschrijving van de factuur nu meteen in de geschiedenis.

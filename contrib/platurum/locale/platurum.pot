@@ -2114,79 +2114,80 @@ msgstr ""
 msgid "Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:431
+#: electrum/gui/qml/qeswaphelper.py:448
 msgid "Initializing..."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:444 electrum/gui/qml/qeswaphelper.py:457
-#: electrum/gui/qml/qeswaphelper.py:740 electrum/gui/qml/qeswaphelper.py:857
+#: electrum/gui/qml/qeswaphelper.py:461 electrum/gui/qml/qeswaphelper.py:474
+#: electrum/gui/qml/qeswaphelper.py:767 electrum/gui/qml/qeswaphelper.py:873
 #: electrum/gui/qt/__init__.py:406 electrum/gui/qt/main_window.py:2648
 #: electrum/gui/qt/util.py:301 electrum/plugins/trustedcoin/common_qt.py:106
 #: electrum/plugins/trustedcoin/qml.py:142 electrum/slip39.py:391
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:445 electrum/gui/qt/main_window.py:1348
+#: electrum/gui/qml/qeswaphelper.py:462 electrum/gui/qt/main_window.py:1348
 msgid "Could not connect to a Nostr relay."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:446 electrum/gui/qt/main_window.py:1349
+#: electrum/gui/qml/qeswaphelper.py:463 electrum/gui/qt/main_window.py:1349
 msgid "Please check your relays and network connection"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:452 electrum/gui/qt/main_window.py:1356
+#: electrum/gui/qml/qeswaphelper.py:469 electrum/gui/qt/main_window.py:1356
 msgid "Could not find a swap provider."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:503
+#: electrum/gui/qml/qeswaphelper.py:520
 msgid "No swap provider selected."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:505
+#: electrum/gui/qml/qeswaphelper.py:522
 msgid "Select one of the available swap providers."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:688 electrum/gui/qml/qeswaphelper.py:760
-#: electrum/gui/qml/qeswaphelper.py:835
+#: electrum/gui/qml/qeswaphelper.py:716 electrum/gui/qml/qeswaphelper.py:789
+#: electrum/gui/qml/qeswaphelper.py:852
 msgid "Performing swap..."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:715 electrum/gui/qml/qeswaphelper.py:846
+#: electrum/gui/qml/qeswaphelper.py:742 electrum/gui/qml/qeswaphelper.py:862
 msgid "Success!"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:718 electrum/gui/qml/qeswaphelper.py:849
+#: electrum/gui/qml/qeswaphelper.py:745 electrum/gui/qml/qeswaphelper.py:865
 msgid "Swap failed!"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:724 electrum/gui/qt/swap_dialog.py:490
+#: electrum/gui/qml/qeswaphelper.py:751 electrum/gui/qt/send_tab.py:801
+#: electrum/gui/qt/swap_dialog.py:490
 msgid "Swap cancelled"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:731 electrum/gui/qt/swap_dialog.py:492
+#: electrum/gui/qml/qeswaphelper.py:758 electrum/gui/qt/swap_dialog.py:492
 msgid "Swap was already funded, refusing to cancel"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:761
+#: electrum/gui/qml/qeswaphelper.py:790
 msgid "The network has not accepted the transaction yet. The wallet keeps trying while this window is open. Do not keep the app closed for more than a day: if the swap goes through meanwhile, you could lose the swap amount."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:767
+#: electrum/gui/qml/qeswaphelper.py:796
 msgid "The network has not accepted the transaction. Most likely the swap did not take place, and your coins are still in the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your channel, and you would lose the amount of a swap that did get through."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:856
+#: electrum/gui/qml/qeswaphelper.py:872
 msgid "Timeout"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:871 electrum/gui/qt/main_window.py:1265
+#: electrum/gui/qml/qeswaphelper.py:891 electrum/gui/qt/main_window.py:1265
 #: electrum/gui/qt/main_window.py:2458 electrum/gui/qt/main_window.py:2609
 #: electrum/plugins/labels/labels.py:212 electrum/plugins/labels/labels.py:217
 #: electrum/util.py:241
 msgid "You are offline."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:875
+#: electrum/gui/qml/qeswaphelper.py:903
 msgid "Confirm Lightning swap?"
 msgstr ""
 
@@ -2305,7 +2306,7 @@ msgstr ""
 #: electrum/gui/qt/lightning_tx_dialog.py:62
 #: electrum/gui/qt/main_window.py:1667 electrum/gui/qt/main_window.py:1696
 #: electrum/gui/qt/rebalance_dialog.py:41 electrum/gui/qt/request_list.py:63
-#: electrum/gui/qt/send_tab.py:116 electrum/gui/qt/send_tab.py:962
+#: electrum/gui/qt/send_tab.py:116 electrum/gui/qt/send_tab.py:965
 #: electrum/gui/qt/utxo_dialog.py:68 electrum/gui/qt/utxo_list.py:66
 #: electrum/gui/stdio.py:122 electrum/gui/text.py:173 electrum/gui/text.py:237
 #: electrum/gui/text.py:366
@@ -3302,7 +3303,7 @@ msgid "Copy {}"
 msgstr ""
 
 #: electrum/gui/qt/contact_list.py:97 electrum/gui/qt/send_tab.py:87
-#: electrum/gui/qt/send_tab.py:866 electrum/gui/text.py:364
+#: electrum/gui/qt/send_tab.py:869 electrum/gui/text.py:364
 msgid "Pay to"
 msgstr ""
 
@@ -3401,7 +3402,7 @@ msgstr ""
 #: electrum/gui/qt/history_list.py:422 electrum/gui/qt/invoice_list.py:65
 #: electrum/gui/qt/main_window.py:1676 electrum/gui/qt/main_window.py:1699
 #: electrum/gui/qt/receive_tab.py:52 electrum/gui/qt/request_list.py:62
-#: electrum/gui/qt/send_tab.py:99 electrum/gui/qt/send_tab.py:925
+#: electrum/gui/qt/send_tab.py:99 electrum/gui/qt/send_tab.py:928
 #: electrum/gui/stdio.py:122 electrum/gui/text.py:173 electrum/gui/text.py:236
 #: electrum/gui/text.py:365
 msgid "Description"
@@ -4616,8 +4617,8 @@ msgstr ""
 msgid "Electrum will now exit."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:3024 electrum/submarine_swaps.py:1815
-#: electrum/submarine_swaps.py:1855
+#: electrum/gui/qt/main_window.py:3024 electrum/submarine_swaps.py:1843
+#: electrum/submarine_swaps.py:1883
 msgid "Funding transaction"
 msgstr ""
 
@@ -4744,7 +4745,7 @@ msgid "Min"
 msgstr ""
 
 #: electrum/gui/qt/new_channel_dialog.py:73 electrum/gui/qt/send_tab.py:131
-#: electrum/gui/qt/send_tab.py:973 electrum/gui/qt/swap_dialog.py:124
+#: electrum/gui/qt/send_tab.py:976 electrum/gui/qt/swap_dialog.py:124
 msgid "Max"
 msgstr ""
 
@@ -5434,7 +5435,7 @@ msgstr ""
 msgid "You can also pay to many outputs in a single transaction, specifying one output per line."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:83 electrum/gui/qt/send_tab.py:857
+#: electrum/gui/qt/send_tab.py:83 electrum/gui/qt/send_tab.py:860
 msgid "Format: address, amount"
 msgstr ""
 
@@ -5615,95 +5616,95 @@ msgstr ""
 msgid "Sending payment"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:804
+#: electrum/gui/qt/send_tab.py:807
 msgid "Awaiting lightning payment..."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:817
+#: electrum/gui/qt/send_tab.py:820
 msgid "Invoice has expired"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:838 electrum/gui/stdio.py:236
+#: electrum/gui/qt/send_tab.py:841 electrum/gui/stdio.py:236
 #: electrum/gui/text.py:691 electrum/gui/text.py:724
 msgid "Payment sent."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:845
+#: electrum/gui/qt/send_tab.py:848
 msgid "Broadcasting transaction..."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:855
+#: electrum/gui/qt/send_tab.py:858
 msgid "Enter a list of outputs in the 'Pay to' field."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:856
+#: electrum/gui/qt/send_tab.py:859
 msgid "One output per line."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:858
+#: electrum/gui/qt/send_tab.py:861
 msgid "You may load a CSV file using the file icon."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:862
+#: electrum/gui/qt/send_tab.py:865
 msgid "Pay to many"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:899
+#: electrum/gui/qt/send_tab.py:902
 msgid "Cannot request lightning withdrawal, wallet has no lightning channels."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:903
+#: electrum/gui/qt/send_tab.py:906
 msgid "Lightning Withdrawal"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:915
+#: electrum/gui/qt/send_tab.py:918
 msgid "Provider"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:939
+#: electrum/gui/qt/send_tab.py:942
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
-msgstr ""
-
-#: electrum/gui/qt/send_tab.py:940
-#, python-brace-format
-msgid "Can receive: {}"
 msgstr ""
 
 #: electrum/gui/qt/send_tab.py:943
 #, python-brace-format
+msgid "Can receive: {}"
+msgstr ""
+
+#: electrum/gui/qt/send_tab.py:946
+#, python-brace-format
 msgid "Minimum withdrawal amount: {}"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:944
+#: electrum/gui/qt/send_tab.py:947
 msgid "Do a submarine swap in the 'Channels' tab to get more incoming liquidity."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:952
+#: electrum/gui/qt/send_tab.py:955
 msgid "Range"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:983
+#: electrum/gui/qt/send_tab.py:986
 msgid "The maximum withdrawable amount is larger than what your channels can receive. You may need to do a submarine swap to increase your incoming liquidity."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:993
+#: electrum/gui/qt/send_tab.py:996
 msgid "Request Withdrawal"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:1004
+#: electrum/gui/qt/send_tab.py:1007
 #, python-brace-format
 msgid "Enter a valid amount. You entered: {}"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:1026
+#: electrum/gui/qt/send_tab.py:1029
 msgid "Failed to create payment request for withdrawal"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:1036
+#: electrum/gui/qt/send_tab.py:1039
 msgid "Requesting lightning withdrawal..."
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:1039
+#: electrum/gui/qt/send_tab.py:1042
 msgid "Failed to request withdrawal"
 msgstr ""
 
@@ -9743,86 +9744,86 @@ msgstr ""
 msgid "The swap server errored or is unreachable."
 msgstr ""
 
-#: electrum/submarine_swaps.py:476
+#: electrum/submarine_swaps.py:481
 msgid "Fetching swap providers..."
 msgstr ""
 
-#: electrum/submarine_swaps.py:478
+#: electrum/submarine_swaps.py:483
 msgid "Change stays on-chain"
 msgstr ""
 
-#: electrum/submarine_swaps.py:480
+#: electrum/submarine_swaps.py:485
 msgid "Sending change to Lightning balance"
 msgstr ""
 
-#: electrum/submarine_swaps.py:486
+#: electrum/submarine_swaps.py:491
 msgid "Swap fees:"
 msgstr ""
 
-#: electrum/submarine_swaps.py:493
+#: electrum/submarine_swaps.py:498
 msgid "change amount is larger than your Lightning receive capacity"
 msgstr ""
 
-#: electrum/submarine_swaps.py:498
+#: electrum/submarine_swaps.py:503
 #, python-brace-format
 msgid "amount below the swap provider's minimum value of {}"
 msgstr ""
 
-#: electrum/submarine_swaps.py:502
+#: electrum/submarine_swaps.py:507
 #, python-brace-format
 msgid "amount exceeds the swap provider's maximum value of {}"
 msgstr ""
 
-#: electrum/submarine_swaps.py:506
+#: electrum/submarine_swaps.py:511
 msgid "the configured swap provider is not available"
 msgstr ""
 
-#: electrum/submarine_swaps.py:508
+#: electrum/submarine_swaps.py:513
 msgid "select a swap provider if you want to send it to Lightning"
 msgstr ""
 
-#: electrum/submarine_swaps.py:790
+#: electrum/submarine_swaps.py:795
 msgid "Total swap costs are insane."
 msgstr ""
 
-#: electrum/submarine_swaps.py:806
+#: electrum/submarine_swaps.py:811
 #, python-brace-format
 msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
 msgstr ""
 
-#: electrum/submarine_swaps.py:809
+#: electrum/submarine_swaps.py:814
 msgid "Please select a different swap provider."
 msgstr ""
 
-#: electrum/submarine_swaps.py:1357
+#: electrum/submarine_swaps.py:1385
 msgid "Swap amount outside of providers limits"
 msgstr ""
 
-#: electrum/submarine_swaps.py:1358
+#: electrum/submarine_swaps.py:1386
 msgid "min"
 msgstr ""
 
-#: electrum/submarine_swaps.py:1359
+#: electrum/submarine_swaps.py:1387
 msgid "max"
 msgstr ""
 
-#: electrum/submarine_swaps.py:1460
+#: electrum/submarine_swaps.py:1488
 msgid "Mining fee requested by swap-server larger than what was announced in their offer."
 msgstr ""
 
-#: electrum/submarine_swaps.py:1815
+#: electrum/submarine_swaps.py:1843
 msgid "Claim transaction"
 msgstr ""
 
-#: electrum/submarine_swaps.py:1820
+#: electrum/submarine_swaps.py:1848
 msgid "waiting for funding tx confirmation"
 msgstr ""
 
-#: electrum/submarine_swaps.py:1836
+#: electrum/submarine_swaps.py:1864
 msgid "Refund transaction"
 msgstr ""
 
-#: electrum/submarine_swaps.py:1940
+#: electrum/submarine_swaps.py:1968
 msgid "Swap transport failed."
 msgstr ""
 
@@ -14818,59 +14819,59 @@ msgctxt "StartupError|"
 msgid "Close"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:35
+#: electrum/gui/qml/components_m3/SwapDialog.qml:36
 msgctxt "SwapDialog|"
 msgid "Lightning Swap"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:85
+#: electrum/gui/qml/components_m3/SwapDialog.qml:88
 msgctxt "SwapDialog|"
 msgid "You send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:91
+#: electrum/gui/qml/components_m3/SwapDialog.qml:94
 msgctxt "SwapDialog|"
 msgid "You receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:97
+#: electrum/gui/qml/components_m3/SwapDialog.qml:100
 msgctxt "SwapDialog|"
 msgid "Server fee"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:104
+#: electrum/gui/qml/components_m3/SwapDialog.qml:107
 msgctxt "SwapDialog|"
 msgid "Mining fee"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:131
-#: electrum/gui/qml/components_m3/SwapDialog.qml:132
+#: electrum/gui/qml/components_m3/SwapDialog.qml:134
+#: electrum/gui/qml/components_m3/SwapDialog.qml:135
 msgctxt "SwapDialog|"
 msgid "Add receiving capacity"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:143
-#: electrum/gui/qml/components_m3/SwapDialog.qml:144
+#: electrum/gui/qml/components_m3/SwapDialog.qml:146
+#: electrum/gui/qml/components_m3/SwapDialog.qml:147
 msgctxt "SwapDialog|"
 msgid "Add sending capacity"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:154
+#: electrum/gui/qml/components_m3/SwapDialog.qml:157
 msgctxt "SwapDialog|"
 msgid "Choose swap provider"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:190
+#: electrum/gui/qml/components_m3/SwapDialog.qml:194
 msgctxt "SwapDialog|"
 msgid "Ok"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:204
+#: electrum/gui/qml/components_m3/SwapDialog.qml:208
 msgctxt "SwapDialog|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SwapDialog.qml:228
+#: electrum/gui/qml/components_m3/SwapDialog.qml:232
 msgctxt "SwapDialog|"
 msgid "Success!"
 msgstr ""

@@ -1,0 +1,3 @@
+• Jeśli tuż po opłaceniu on-chain rachunku otworzysz go ponownie, portfel już nie proponuje zapłacenia go po raz drugi.
+• Dwa szybkie dotknięcia w oknie swapu nie uruchamiają już dwóch swapów.
+• Jeśli zapłacisz on-chain rachunek Lightning, jego opis jest teraz od razu widoczny w historii.

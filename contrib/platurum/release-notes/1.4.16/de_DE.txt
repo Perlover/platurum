@@ -1,0 +1,3 @@
+• Wenn Sie dieselbe Rechnung direkt nach der On-Chain-Zahlung erneut öffnen, bietet die Geldbörse nicht mehr an, sie ein zweites Mal zu bezahlen.
+• Zweimaliges schnelles Tippen im Swap-Fenster startet nicht mehr zwei Swaps.
+• Wenn Sie eine Lightning-Rechnung On-Chain bezahlen, erscheint die Beschreibung der Rechnung nun sofort im Verlauf.

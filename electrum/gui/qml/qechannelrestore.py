@@ -26,7 +26,7 @@ from electrum.lnutil import OnchainChannelBackupStorage
 from electrum.lnworker import ChannelBackupImportStopped, ChannelBackupPeerUnreachable, SavedStateReading
 
 from .auth import AuthMixin, auth_protect
-from . import qesaf
+from . import platurum_messages, qesaf
 from .qechannelbackup import WalletStopped, MAX_READ, is_cloud_place, cloud_label, bind_cloud_place
 from .qetypes import QEAmount
 
@@ -154,7 +154,11 @@ def summary_lines(results) -> List[Dict[str, str]]:
             '{} records could not be read: update the app and open this backup again.', n,
             context='ChannelBackup').format(n)})
     n = count.get('imported_cannot_sweep', 0)
-    if n:
+    if n and platurum_messages.on_computer():
+        lines.append({'tone': 'warn', 'text': _(
+            'Channels added from a backup that is too old to get their funds back: {}. Make a new backup on the old device, '
+            'if you still have it.', context='ChannelBackup').format(n)})
+    elif n:
         lines.append({'tone': 'warn', 'text': ngettext(
             '{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, '
             'if you still have it.',
@@ -1363,6 +1367,14 @@ class QESavedStateChoice(AuthMixin, QObject):
             return ''
         if len(taking) == 1:
             return from_state_warning_text(taking[0]['check'].saved_at or 0, o['name'])
+        if platurum_messages.on_computer():
+            return _('These copies were saved at the times shown above. If payments were sent or received on the old device '
+                     'after that, or a copy had not left that device yet (for example, without the Internet), that copy is out '
+                     'of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
+                     'everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not '
+                     'sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} '
+                     'answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days).',
+                     context='ChannelBackup').format(node=o['name'])
         return _('These copies were saved at the times shown above. If payments were sent or received on the old phone '
                  'after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. '
                  'Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in '

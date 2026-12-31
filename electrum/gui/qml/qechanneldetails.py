@@ -175,6 +175,15 @@ def from_state_warning_text(saved_at: int, node: str, *, window: bool = False) -
     """[close.self.warn] (design v2 §3.3/§4.3): when the copy was saved and what an out-of-date copy costs. `window`
     (BR-302 fix1, review B B4): the close window offers no wait — its text ends with how to get the choice"""
     when = time.localtime(int(saved_at))
+    if window and platurum_messages.on_computer():
+        return _('This copy was saved on {date} at {time}. If payments were sent or received on the old device after '
+                 'that moment, or the copy had not left that device yet (for example, without the Internet), the copy is '
+                 'out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
+                 'everything in this channel, including your part shown above. If {node} is gone for good and has no '
+                 'watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not '
+                 'answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile.',
+                 context='ChannelBackup').format(date=time.strftime('%Y-%m-%d', when), time=time.strftime('%H:%M', when),
+                                                 node=node)
     if window:
         return _('This copy was saved on {date} at {time}. If payments were sent or received on the old phone after '
                  'that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out '
@@ -184,6 +193,15 @@ def from_state_warning_text(saved_at: int, node: str, *, window: bool = False) -
                  'answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile.',
                  context='ChannelBackup').format(date=time.strftime('%Y-%m-%d', when), time=time.strftime('%H:%M', when),
                                                  node=node)
+    if platurum_messages.on_computer():
+        return _('This copy was saved on {date} at {time}. If payments were sent or received on the old device after '
+                 'that moment, or the copy had not left that device yet (for example, without the Internet), the copy is '
+                 'out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
+                 'everything in this channel, including your part shown above. If {node} is gone for good and has no '
+                 'watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it '
+                 'is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline '
+                 'you choose (one day or 7 days).', context='ChannelBackup').format(
+            date=time.strftime('%Y-%m-%d', when), time=time.strftime('%H:%M', when), node=node)
     return _('This copy was saved on {date} at {time}. If payments were sent or received on the old phone after '
              'that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out '
              'of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '

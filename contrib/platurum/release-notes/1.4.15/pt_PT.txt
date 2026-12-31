@@ -1,0 +1,2 @@
+• Se um canal for fechado quando quase todo o dinheiro dele estiver em pagamentos em curso, a carteira agora devolve-lhe a sua parte.
+• Se a rede não aceitar a transação de um swap para a Lightning, a carteira agora volta a enviá-la enquanto a janela do swap estiver aberta e já não diz que o swap foi bem-sucedido.

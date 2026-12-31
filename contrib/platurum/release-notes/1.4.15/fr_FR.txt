@@ -1,0 +1,2 @@
+• Si un canal se ferme alors que presque tout son argent se trouve dans des paiements en cours, le portefeuille récupère désormais votre part.
+• Si le réseau n'accepte pas la transaction d'un échange vers Lightning, le portefeuille l'envoie désormais de nouveau tant que la fenêtre de l'échange est ouverte, et il ne dit plus que l'échange a réussi.

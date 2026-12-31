@@ -1,0 +1,2 @@
+• Bir kanal, neredeyse tüm parası tamamlanmamış ödemelerdeyken kapanırsa cüzdan artık payınızı size geri kazandırıyor.
+• Ağ, Lightning'e yapılan bir takasın işlemini kabul etmezse cüzdan artık takas penceresi açık olduğu sürece işlemi yeniden gönderiyor ve artık takasın başarılı olduğunu söylemiyor.

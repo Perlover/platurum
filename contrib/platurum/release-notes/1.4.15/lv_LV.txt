@@ -1,0 +1,2 @@
+• Ja kanāls tiek aizvērts, kad gandrīz visa nauda tajā ir nepabeigtos maksājumos, maciņš tagad atgūst jūsu daļu.
+• Ja tīkls nepieņem apmaiņas uz Lightning transakciju, maciņš tagad to sūta vēlreiz, kamēr apmaiņas logs ir atvērts, un vairs nesaka, ka apmaiņa izdevās.

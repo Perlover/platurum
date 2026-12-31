@@ -37,16 +37,17 @@ Behaviour (the real code):
   of 1.1.2 (BR-575), of 1.2.0 (BR-587), of 1.2.1 (BR-604), of 1.3.0 (BR-609), of 1.3.1 (BR-628), of 1.4.0
   (BR-634), of 1.4.1 (BR-661), of 1.4.2 (BR-674), of 1.4.3 (BR-678), of 1.4.4 (BR-686), of 1.4.5
   (BR-693), of 1.4.6 (BR-706), of 1.4.7 (BR-719), of 1.4.8 (BR-730), of 1.4.9 (BR-741),
-  of 1.4.10 (BR-761), of 1.4.11 (BR-774), of 1.4.12 (BR-788), of 1.4.13 (BR-815) and of
-  1.4.14 (BR-849).
+  of 1.4.10 (BR-761), of 1.4.11 (BR-774), of 1.4.12 (BR-788), of 1.4.13 (BR-815), of
+  1.4.14 (BR-849) and of 1.4.15 (BR-868).
 - TestTheTreesVersion (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575, BR-587, BR-604, BR-609, BR-628, BR-634,
-  BR-661, BR-674, BR-678, BR-686, BR-693, BR-706, BR-719, BR-730, BR-741, BR-761, BR-774, BR-788, BR-815, BR-849): the
-  real QENews with the tree's own version and notes (nothing passed in) takes 1.4.14 as current: after 1.4.13 was seen
-  the dots are lit and the sheet shows 1.4.14 with its lines in en and ru as the cell writes them, 1.4.13 below behind
-  "Earlier versions"; after 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1,
-  1.4.0, 1.3.1, 1.3.0, 1.2.1 or 1.2.0 was seen it shows 1.4.14 and every version above the seen one, newest first, each
-  with its lines as the cell writes them; after an older version was seen it shows 1.4.14 and every version above the
-  seen one, newest first (seen 1.1.2, 1.1.1, 1.1.0, 1.0.4, 1.0.3, 1.0.2, 1.0.1); a fresh install starts at 1.4.14.
+  BR-661, BR-674, BR-678, BR-686, BR-693, BR-706, BR-719, BR-730, BR-741, BR-761, BR-774, BR-788, BR-815, BR-849,
+  BR-868): the real QENews with the tree's own version and notes (nothing passed in) takes 1.4.15 as current: after
+  1.4.14 was seen the dots are lit and the sheet shows 1.4.15 with its lines in en and ru as the cell writes them,
+  1.4.14 below behind "Earlier versions"; after 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5,
+  1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1 or 1.2.0 was seen it shows 1.4.15 and every version above the
+  seen one, newest first, each with its lines as the cell writes them; after an older version was seen it shows 1.4.15
+  and every version above the seen one, newest first (seen 1.1.2, 1.1.1, 1.1.0, 1.0.4, 1.0.3, 1.0.2, 1.0.1); a fresh
+  install starts at 1.4.15.
   BR-263: the tree's notes give the button
   "Earlier versions" every version
   below the shown one down to 1.0.1, newest first, and nothing below 1.0.1. (The
@@ -56,7 +57,7 @@ Behaviour (the real code):
   tree with release notes needs en.txt + one file per language of version 1.2.3 in the APK; a draft refuses.
 
 Linters (they read product sources as text):
-- TestTheTreesNotesLinter: the sheet of 1.4.14 shows the lines of the tree's en.txt and ru_RU.txt of 1.4.14 as written.
+- TestTheTreesNotesLinter: the sheet of 1.4.15 shows the lines of the tree's en.txt and ru_RU.txt of 1.4.15 as written.
 - TestFloorLinter: the four copies of the floor (qenews.py, check.py, release-tag.sh, build-release-apk.sh) say 1.0.0.
 - TestStartOrderLinter: ElectrumQmlApplication.__init__ creates QENews right after QEConfig and before anything loads
   QML; ElectrumGui.__init__ makes the application before it calls _load_main_qml.
@@ -476,15 +477,15 @@ class TestStartOrder(unittest.TestCase):
     def test_installed_from_is_in_the_config_before_main_qml(self):
         with tempfile.TemporaryDirectory() as tmp:
             fresh = self.start(os.path.join(tmp, 'fresh'), 0)
-            self.assertEqual(fresh, {'installed_from': '1.4.14', 'roots': 0, 'news': 'QENews',
+            self.assertEqual(fresh, {'installed_from': '1.4.15', 'roots': 0, 'news': 'QENews',
                                      'news_is_app_news': True, 'lit': []})
             update = self.start(os.path.join(tmp, 'update'), 1)
             self.assertEqual(update['installed_from'], '1.0.0')
             self.assertEqual(update['roots'], 0)
             self.assertEqual(update['lit'], NODES)  # the tree's own notes (contrib/platurum/release-notes)
-            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.4.14
+            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.4.15
             again = self.start(os.path.join(tmp, 'fresh'), 1)
-            self.assertEqual(again['installed_from'], '1.4.14')
+            self.assertEqual(again['installed_from'], '1.4.15')
             self.assertEqual(again['lit'], [])
 
 
@@ -1006,12 +1007,39 @@ class TestReleaseNotesOfTheTree(unittest.TestCase):
                            timeout=60)
         self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.4.14: ok\n'))
 
+    def test_the_notes_of_1_4_15(self):
+        # BR-868: the notes of 1.4.15 are complete (en.txt + one file per po language) and pass the release check of
+        # 1.4.15, which also checks 1.0.1 to 1.4.14 again and holds every language to the number of items of en.txt
+        po = os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po')
+        langs = sorted(n[:-3] for n in os.listdir(po) if n.endswith('.po'))
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.4.15')
+        self.assertEqual(sorted(os.listdir(d)), sorted(['en.txt'] + [lang + '.txt' for lang in langs]))
+        r = subprocess.run([sys.executable, '-I', CHECK_PY, '--release', '1.4.15'], capture_output=True, text=True,
+                           timeout=60)
+        self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.4.15: ok\n'))
+
 
 class TestTheTreesVersion(_NewsBase):
     """behaviour (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575, BR-587, BR-604, BR-609, BR-628, BR-634, BR-661,
-    BR-674, BR-678, BR-686, BR-693, BR-706, BR-719, BR-730, BR-741, BR-761, BR-774, BR-788, BR-815, BR-849): the real
-    QENews with nothing passed in — the app's version from electrum/version.py and the notes of the source tree
-    (contrib/platurum/release-notes; the APK's copy is absent here) — takes 1.4.14 as current and shows its notes"""
+    BR-674, BR-678, BR-686, BR-693, BR-706, BR-719, BR-730, BR-741, BR-761, BR-774, BR-788, BR-815, BR-849, BR-868):
+    the real QENews with nothing passed in — the app's version from electrum/version.py and the notes of the source
+    tree (contrib/platurum/release-notes; the APK's copy is absent here) — takes 1.4.15 as current and shows its
+    notes"""
+
+    # the lines of 1.4.15, written here by hand: en and ru are the coordinator's texts of BR-868
+    # (notes/tracks/release-1415, en-draft.txt and ru-draft.txt; ru has two U+00A0, written \xa0 here)
+    EN_1_4_15 = [
+        'If a channel closes while nearly all of its money is in unfinished payments, the wallet now gets your part '
+        'back.',
+        'If the network does not accept the transaction of a swap to Lightning, the wallet now sends it again while '
+        'the swap window is open, and no longer says that the swap succeeded.',
+    ]
+    RU_1_4_15 = [
+        'Если канал закрылся, когда почти все его деньги были в\xa0незавершённых платежах, кошелёк теперь возвращает '
+        'вам вашу часть.',
+        'Если сеть не приняла транзакцию обмена на Lightning, кошелёк теперь отправляет её снова, пока открыто окно '
+        'обмена, и\xa0больше не говорит, что обмен удался.',
+    ]
 
     # the lines of 1.4.14, written here by hand: en and ru are the coordinator's texts of BR-849
     # (notes/tracks/release-1414, en-draft.txt and ru-draft.txt; ru has one U+00A0, written \xa0 here)
@@ -1312,91 +1340,124 @@ class TestTheTreesVersion(_NewsBase):
         from electrum.gui.qml.qenews import QENews
         return QENews(cfg, debug_build=False, language=lang)
 
+    def test_an_update_from_1_4_14_seen(self):
+        # BR-868 acceptance: after 1.4.14 the sheet shows the two lines of 1.4.15 alone, and 1.4.14 sits below them
+        # behind "Earlier versions", with its two lines
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.4.14'}, platurum_whatsnew_from='1.4.13')
+        en = self.tree_news(cfg, 'en_UK')
+        self.assertEqual(en.lit, NODES)
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15}])
+        self.assertEqual(en.earlier('1.4.15', 1), [{'version': '1.4.14', 'items': self.EN_1_4_14}])
+        ru = self.tree_news(cfg, 'ru_RU')
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15}])
+        self.assertEqual(ru.earlier('1.4.15', 1), [{'version': '1.4.14', 'items': self.RU_1_4_14}])
+        for news in (en, ru):
+            self.assertTrue(news.hasEarlier('1.4.15'))
+        en.markSeen('whatsnew')
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.14'))
+        self.assertEqual(en.lit, [])
+        # the sheet opened once more shows the same
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15}])
+
     def test_an_update_from_1_4_13_seen(self):
-        # BR-849 acceptance: after 1.4.13 the sheet shows the two lines of 1.4.14 alone, and 1.4.13 sits below them
-        # behind "Earlier versions", with its four lines
+        # 1.4.14 skipped (BR-868 acceptance): the sheet shows the two lines of 1.4.15 above the two lines of 1.4.14
+        # (BR-849), newest first (design 4.6), and 1.4.13 sits below them behind "Earlier versions", with its four
+        # lines
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.13'}, platurum_whatsnew_from='1.4.12')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14}])
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14}])
         self.assertEqual(en.earlier('1.4.14', 1), [{'version': '1.4.13', 'items': self.EN_1_4_13}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14}])
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14}])
         self.assertEqual(ru.earlier('1.4.14', 1), [{'version': '1.4.13', 'items': self.RU_1_4_13}])
         for news in (en, ru):
             self.assertTrue(news.hasEarlier('1.4.14'))
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.13'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.13'))
         self.assertEqual(en.lit, [])
         # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14}])
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14}])
 
     def test_an_update_from_1_4_12_seen(self):
-        # 1.4.13 skipped (BR-849 acceptance): the sheet shows the two lines of 1.4.14 above the four lines of 1.4.13
-        # (BR-815), newest first (design 4.6), and 1.4.12 sits below them behind "Earlier versions", with its four lines
+        # 1.4.13 and 1.4.14 skipped: the sheet shows the two lines of 1.4.15 (BR-868) above the two lines of 1.4.14
+        # (BR-849) and the four lines of 1.4.13 (BR-815), newest first (design 4.6), and 1.4.12 sits below them behind
+        # "Earlier versions", with its four lines
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.12'}, platurum_whatsnew_from='1.4.11')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13}])
         self.assertEqual(en.earlier('1.4.13', 1), [{'version': '1.4.12', 'items': self.EN_1_4_12}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13}])
         self.assertEqual(ru.earlier('1.4.13', 1), [{'version': '1.4.12', 'items': self.RU_1_4_12}])
         for news in (en, ru):
             self.assertTrue(news.hasEarlier('1.4.13'))
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.12'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.12'))
         self.assertEqual(en.lit, [])
         # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13}])
 
     def test_an_update_from_1_4_11_seen(self):
-        # 1.4.12 and 1.4.13 skipped: the sheet shows the two lines of 1.4.14 (BR-849) above the four lines of 1.4.13
-        # (BR-815) and the four lines of 1.4.12 (BR-788), newest first (design 4.6), and 1.4.11 sits below them behind
-        # "Earlier versions", with its three lines
+        # 1.4.12 to 1.4.14 skipped: the sheet shows the two lines of 1.4.15 (BR-868) above the two lines of 1.4.14
+        # (BR-849), the four lines of 1.4.13 (BR-815) and the four lines of 1.4.12 (BR-788), newest first (design 4.6),
+        # and 1.4.11 sits below them behind "Earlier versions", with its three lines
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.11'}, platurum_whatsnew_from='1.4.10')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12}])
         self.assertEqual(en.earlier('1.4.12', 1), [{'version': '1.4.11', 'items': self.EN_1_4_11}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12}])
         self.assertEqual(ru.earlier('1.4.12', 1), [{'version': '1.4.11', 'items': self.RU_1_4_11}])
         for news in (en, ru):
             self.assertTrue(news.hasEarlier('1.4.12'))
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.11'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.11'))
         self.assertEqual(en.lit, [])
         # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12}])
 
     def test_an_update_from_1_4_10_seen(self):
-        # 1.4.11 to 1.4.13 skipped: the sheet shows the two lines of 1.4.14 (BR-849) above the four lines of 1.4.13
-        # (BR-815), the four lines of 1.4.12 (BR-788) and the three lines of 1.4.11 (BR-774), newest first (design 4.6),
-        # and 1.4.10 sits below them behind "Earlier versions", with its two lines
+        # 1.4.11 to 1.4.14 skipped: the sheet shows the two lines of 1.4.15 (BR-868) above the two lines of 1.4.14
+        # (BR-849), the four lines of 1.4.13 (BR-815), the four lines of 1.4.12 (BR-788) and the three lines of 1.4.11
+        # (BR-774), newest first (design 4.6), and 1.4.10 sits below them behind "Earlier versions", with its two lines
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.10'}, platurum_whatsnew_from='1.4.9')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11}])
         self.assertEqual(en.earlier('1.4.11', 1), [{'version': '1.4.10', 'items': self.EN_1_4_10}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11}])
@@ -1404,30 +1465,33 @@ class TestTheTreesVersion(_NewsBase):
         for news in (en, ru):
             self.assertTrue(news.hasEarlier('1.4.11'))
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.10'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.10'))
         self.assertEqual(en.lit, [])
         # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11}])
 
     def test_an_update_from_1_4_9_seen(self):
-        # 1.4.10 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12 and 1.4.11 above the two lines
-        # of 1.4.10 (BR-761), newest first (design 4.6), and 1.4.9 sits below them behind "Earlier versions", with its
-        # one line
+        # 1.4.10 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12 and 1.4.11 above the
+        # two lines of 1.4.10 (BR-761), newest first (design 4.6), and 1.4.9 sits below them behind "Earlier versions",
+        # with its one line
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.9'}, platurum_whatsnew_from='1.4.8')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
                                       {'version': '1.4.10', 'items': self.EN_1_4_10}])
         self.assertEqual(en.earlier('1.4.10', 1), [{'version': '1.4.9', 'items': self.EN_1_4_9}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1436,18 +1500,19 @@ class TestTheTreesVersion(_NewsBase):
         for news in (en, ru):
             self.assertTrue(news.hasEarlier('1.4.10'))
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.9'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.9'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_8_seen(self):
-        # 1.4.9 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11 and 1.4.10 above the one
-        # line of 1.4.9 (BR-741), newest first (design 4.6), and 1.4.8 sits below them behind "Earlier versions", with
-        # its four lines
+        # 1.4.9 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11 and 1.4.10 above
+        # the one line of 1.4.9 (BR-741), newest first (design 4.6), and 1.4.8 sits below them behind "Earlier
+        # versions", with its four lines
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.8'}, platurum_whatsnew_from='1.4.7')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1455,7 +1520,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.9', 'items': self.EN_1_4_9}])
         self.assertEqual(en.earlier('1.4.9', 1), [{'version': '1.4.8', 'items': self.EN_1_4_8}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1465,10 +1531,11 @@ class TestTheTreesVersion(_NewsBase):
         for news in (en, ru):
             self.assertTrue(news.hasEarlier('1.4.9'))
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.8'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.8'))
         self.assertEqual(en.lit, [])
-        # the sheet opened once more shows the same: 1.4.14 to 1.4.10 are newer than 1.4.9 there too (BR-761, review)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        # the sheet opened once more shows the same: 1.4.15 to 1.4.10 are newer than 1.4.9 there too (BR-761, review)
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1476,14 +1543,15 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.9', 'items': self.EN_1_4_9}])
 
     def test_an_update_from_1_4_7_seen(self):
-        # 1.4.8 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10 and 1.4.9 above
-        # the four lines of 1.4.8 (BR-730), newest first (design 4.6), and 1.4.7 sits below them behind "Earlier
-        # versions"
+        # 1.4.8 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10 and
+        # 1.4.9 above the four lines of 1.4.8 (BR-730), newest first (design 4.6), and 1.4.7 sits below them behind
+        # "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.7'}, platurum_whatsnew_from='1.4.6')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1491,7 +1559,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.9', 'items': self.EN_1_4_9},
                                       {'version': '1.4.8', 'items': self.EN_1_4_8}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1502,18 +1571,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.8'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.8', 1)], ['1.4.7'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.7'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.7'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_6_seen(self):
-        # 1.4.7 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9 and 1.4.8
-        # above the three lines of 1.4.7 (BR-719), newest first (design 4.6), and 1.4.6 sits below them behind "Earlier
-        # versions"
+        # 1.4.7 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9
+        # and 1.4.8 above the three lines of 1.4.7 (BR-719), newest first (design 4.6), and 1.4.6 sits below them
+        # behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.6'}, platurum_whatsnew_from='1.4.5')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1522,7 +1592,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.8', 'items': self.EN_1_4_8},
                                       {'version': '1.4.7', 'items': self.EN_1_4_7}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1534,18 +1605,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.7'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.7', 1)], ['1.4.6'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.6'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.6'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_5_seen(self):
-        # 1.4.6 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8 and
-        # 1.4.7 above the three lines of 1.4.6 (BR-706), newest first (design 4.6), and 1.4.5 sits below them behind
-        # "Earlier versions"
+        # 1.4.6 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8 and 1.4.7 above the three lines of 1.4.6 (BR-706), newest first (design 4.6), and 1.4.5 sits below them
+        # behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.5'}, platurum_whatsnew_from='1.4.4')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1555,7 +1627,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.7', 'items': self.EN_1_4_7},
                                       {'version': '1.4.6', 'items': self.EN_1_4_6}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1568,18 +1641,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.6'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.6', 1)], ['1.4.5'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.5'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.5'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_4_seen(self):
-        # 1.4.5 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7 and 1.4.6 above the three lines of 1.4.5 (BR-693), newest first (design 4.6), and 1.4.4 sits below them
-        # behind "Earlier versions"
+        # 1.4.5 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7 and 1.4.6 above the three lines of 1.4.5 (BR-693), newest first (design 4.6), and 1.4.4 sits
+        # below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.4'}, platurum_whatsnew_from='1.4.3')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1590,7 +1664,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.6', 'items': self.EN_1_4_6},
                                       {'version': '1.4.5', 'items': self.EN_1_4_5}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1604,18 +1679,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.5'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.5', 1)], ['1.4.4'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.4'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.4'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_3_seen(self):
-        # 1.4.4 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6 and 1.4.5 above the three lines of 1.4.4 (BR-686), newest first (design 4.6), and 1.4.3 sits
-        # below them behind "Earlier versions"
+        # 1.4.4 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6 and 1.4.5 above the three lines of 1.4.4 (BR-686), newest first (design 4.6), and 1.4.3
+        # sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.3'}, platurum_whatsnew_from='1.4.2')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1627,7 +1703,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.5', 'items': self.EN_1_4_5},
                                       {'version': '1.4.4', 'items': self.EN_1_4_4}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1642,18 +1719,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.4'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.4', 1)], ['1.4.3'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.3'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.3'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_2_seen(self):
-        # 1.4.3 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5 and 1.4.4 above the three lines of 1.4.3 (BR-678), newest first (design 4.6), and 1.4.2
-        # sits below them behind "Earlier versions"
+        # 1.4.3 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6, 1.4.5 and 1.4.4 above the three lines of 1.4.3 (BR-678), newest first (design 4.6), and
+        # 1.4.2 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.2'}, platurum_whatsnew_from='1.4.1')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1666,7 +1744,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.4', 'items': self.EN_1_4_4},
                                       {'version': '1.4.3', 'items': self.EN_1_4_3}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1682,18 +1761,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.3'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.3', 1)], ['1.4.2'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.2'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.2'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_1_seen(self):
-        # 1.4.2 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4 and 1.4.3 above the six lines of 1.4.2 (BR-674), newest first (design 4.6), and
-        # 1.4.1 sits below them behind "Earlier versions"
+        # 1.4.2 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4 and 1.4.3 above the six lines of 1.4.2 (BR-674), newest first (design 4.6),
+        # and 1.4.1 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.1'}, platurum_whatsnew_from='1.4.0')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1707,7 +1787,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.3', 'items': self.EN_1_4_3},
                                       {'version': '1.4.2', 'items': self.EN_1_4_2}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1724,18 +1805,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.2'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.2', 1)], ['1.4.1'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.1'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.1'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_0_seen(self):
-        # 1.4.1 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3 and 1.4.2 above the four lines of 1.4.1 (BR-661), newest first (design 4.6),
-        # and 1.4.0 sits below them behind "Earlier versions"
+        # 1.4.1 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3 and 1.4.2 above the four lines of 1.4.1 (BR-661), newest first
+        # (design 4.6), and 1.4.0 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.0'}, platurum_whatsnew_from='1.3.1')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1750,7 +1832,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.2', 'items': self.EN_1_4_2},
                                       {'version': '1.4.1', 'items': self.EN_1_4_1}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1768,18 +1851,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.1'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.1', 1)], ['1.4.0'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.4.0'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.4.0'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_3_1_seen(self):
-        # 1.4.0 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2 and 1.4.1 above the five lines of 1.4.0 (BR-634), newest first
-        # (design 4.6), and 1.3.1 sits below them behind "Earlier versions"
+        # 1.4.0 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2 and 1.4.1 above the five lines of 1.4.0 (BR-634), newest
+        # first (design 4.6), and 1.3.1 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.3.1'}, platurum_whatsnew_from='1.3.0')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1795,7 +1879,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.1', 'items': self.EN_1_4_1},
                                       {'version': '1.4.0', 'items': self.EN_1_4_0}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1814,18 +1899,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.4.0'))
             self.assertEqual([n['version'] for n in news.earlier('1.4.0', 1)], ['1.3.1'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.3.1'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.3.1'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_3_0_seen(self):
-        # 1.3.1 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1 and 1.4.0 above the four lines of 1.3.1 (BR-628), newest first
-        # (design 4.6), and 1.3.0 sits below them behind "Earlier versions"
+        # 1.3.1 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1 and 1.4.0 above the four lines of 1.3.1 (BR-628),
+        # newest first (design 4.6), and 1.3.0 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.3.0'}, platurum_whatsnew_from='1.2.1')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1842,7 +1928,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.4.0', 'items': self.EN_1_4_0},
                                       {'version': '1.3.1', 'items': self.EN_1_3_1}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1862,18 +1949,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.3.1'))
             self.assertEqual([n['version'] for n in news.earlier('1.3.1', 1)], ['1.3.0'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.3.0'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.3.0'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_2_1_seen(self):
-        # 1.3.0 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0 and 1.3.1 above the three lines of 1.3.0 (BR-609),
-        # newest first (design 4.6), and 1.2.1 sits below them behind "Earlier versions"
+        # 1.3.0 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0 and 1.3.1 above the three lines of 1.3.0
+        # (BR-609), newest first (design 4.6), and 1.2.1 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.2.1'}, platurum_whatsnew_from='1.2.0')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1891,7 +1979,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.3.1', 'items': self.EN_1_3_1},
                                       {'version': '1.3.0', 'items': self.EN_1_3_0}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1912,18 +2001,19 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.3.0'))
             self.assertEqual([n['version'] for n in news.earlier('1.3.0', 1)], ['1.2.1'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.2.1'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.2.1'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_2_0_seen(self):
-        # 1.2.1 to 1.4.13 skipped: the sheet shows the lines of 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1 and 1.3.0 above the four lines of 1.2.1
+        # 1.2.1 to 1.4.14 skipped: the sheet shows the lines of 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9,
+        # 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1 and 1.3.0 above the four lines of 1.2.1
         # (BR-604), newest first (design 4.6), and 1.2.0 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.2.0'}, platurum_whatsnew_from='1.1.2')
         en = self.tree_news(cfg, 'en_UK')
         self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.14', 'items': self.EN_1_4_14},
+        self.assertEqual(en.notes(), [{'version': '1.4.15', 'items': self.EN_1_4_15},
+                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
                                       {'version': '1.4.13', 'items': self.EN_1_4_13},
                                       {'version': '1.4.12', 'items': self.EN_1_4_12},
                                       {'version': '1.4.11', 'items': self.EN_1_4_11},
@@ -1942,7 +2032,8 @@ class TestTheTreesVersion(_NewsBase):
                                       {'version': '1.3.0', 'items': self.EN_1_3_0},
                                       {'version': '1.2.1', 'items': self.EN_1_2_1}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.14', 'items': self.RU_1_4_14},
+        self.assertEqual(ru.notes(), [{'version': '1.4.15', 'items': self.RU_1_4_15},
+                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
                                       {'version': '1.4.13', 'items': self.RU_1_4_13},
                                       {'version': '1.4.12', 'items': self.RU_1_4_12},
                                       {'version': '1.4.11', 'items': self.RU_1_4_11},
@@ -1964,152 +2055,160 @@ class TestTheTreesVersion(_NewsBase):
             self.assertTrue(news.hasEarlier('1.2.1'))
             self.assertEqual([n['version'] for n in news.earlier('1.2.1', 1)], ['1.2.0'])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.2.0'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.2.0'))
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_1_2_seen(self):
-        # 1.2.0 to 1.4.13 skipped: the sheet shows 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-        # 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1 and 1.2.0, newest first (design 4.6)
+        # 1.2.0 to 1.4.14 skipped: the sheet shows 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7,
+        # 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1 and 1.2.0, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.1.2'}, platurum_whatsnew_from='1.1.1')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
         # read from en.txt (else left out)
         self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.1.2'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.1.2'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_1_1_seen(self):
-        # 1.1.2 to 1.4.13 skipped: the sheet shows 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-        # 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0 and 1.1.2, newest first (design 4.6)
+        # 1.1.2 to 1.4.14 skipped: the sheet shows 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7,
+        # 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0 and 1.1.2, newest first (design
+        # 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.1.1'}, platurum_whatsnew_from='1.1.0')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
         self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.1.1'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.1.1'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_1_0_seen(self):
-        # 1.1.1 to 1.4.13 skipped: the sheet shows 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-        # 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2 and 1.1.1, newest first (design
-        # 4.6)
+        # 1.1.1 to 1.4.14 skipped: the sheet shows 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7,
+        # 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2 and 1.1.1, newest first
+        # (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.1.0'}, platurum_whatsnew_from='1.0.4')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
         self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.1.0'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.1.0'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_4_seen(self):
-        # 1.1.0 to 1.4.13 skipped: the sheet shows 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-        # 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1 and 1.1.0, newest first
-        # (design 4.6)
+        # 1.1.0 to 1.4.14 skipped: the sheet shows 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7,
+        # 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1 and 1.1.0, newest
+        # first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.4'}, platurum_whatsnew_from='1.0.3')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
         self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.0.4'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.0.4'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_3_seen(self):
-        # 1.0.4 to 1.4.13 skipped: the sheet shows 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-        # 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0 and 1.0.4, newest
-        # first (design 4.6)
+        # 1.0.4 to 1.4.14 skipped: the sheet shows 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7,
+        # 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0 and 1.0.4,
+        # newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.3'}, platurum_whatsnew_from='1.0.2')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
         self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0', '1.0.4'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0', '1.0.4'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.0.3'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.0.3'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_2_seen(self):
-        # 1.0.3 to 1.4.13 skipped: the sheet shows 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-        # 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0, 1.0.4 and 1.0.3,
-        # newest first (design 4.6)
+        # 1.0.3 to 1.4.14 skipped: the sheet shows 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7,
+        # 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0, 1.0.4 and
+        # 1.0.3, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.2'}, platurum_whatsnew_from='1.0.1')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
         self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.0.2'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.0.2'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_1_seen(self):
-        # 1.0.2 to 1.4.13 skipped: the sheet shows 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-        # 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0, 1.0.4, 1.0.3 and
-        # 1.0.2, newest first (design 4.6)
+        # 1.0.2 to 1.4.14 skipped: the sheet shows 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7,
+        # 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0, 1.0.4,
+        # 1.0.3 and 1.0.2, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.1'}, platurum_whatsnew_from='1.0.0')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
         self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5',
-                          '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2',
-                          '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
+                         ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7',
+                          '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1',
+                          '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.14'}, '1.0.1'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.15'}, '1.0.1'))
         self.assertEqual(news.lit, [])
 
     def test_earlier_versions_of_the_tree(self):
         # BR-263, acceptance 1 on the notes the APK bundles: below each version all the older ones down to
         # 1.0.1, newest first, then nothing
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.13'}, platurum_whatsnew_from='1.4.12')
+                          platurum_news_seen={'whatsnew': '1.4.14'}, platurum_whatsnew_from='1.4.13')
         for lang in ('en_UK', 'ru_RU'):
             with self.subTest(lang=lang):
                 news = self.tree_news(cfg, lang)
+                self.assertTrue(news.hasEarlier('1.4.15'))
+                self.assertEqual([n['version'] for n in news.earlier('1.4.15', 5)],
+                                 ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10'])
                 self.assertTrue(news.hasEarlier('1.4.14'))
                 self.assertEqual([n['version'] for n in news.earlier('1.4.14', 5)],
                                  ['1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9'])
@@ -2179,25 +2278,25 @@ class TestTheTreesVersion(_NewsBase):
 
     def test_a_fresh_install(self):
         news = self.tree_news(self.config(platurum_terms_of_use_accepted=0), 'en_UK')
-        self.assertEqual(self.stored(), ('1.4.14', None, None))
+        self.assertEqual(self.stored(), ('1.4.15', None, None))
         self.assertEqual(news.lit, [])
-        self.assertEqual([n['version'] for n in news.notes()], ['1.4.14'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.4.15'])
 
 
 class TestTheTreesNotesLinter(_NewsBase):
-    """linter (reads the tree's notes files as text): the sheet of 1.4.14 shows the lines of en.txt and ru_RU.txt of
-    1.4.14 as they are written, without the "• " marker, in the file's order"""
+    """linter (reads the tree's notes files as text): the sheet of 1.4.15 shows the lines of en.txt and ru_RU.txt of
+    1.4.15 as they are written, without the "• " marker, in the file's order"""
 
     def test_the_sheet_shows_the_files(self):
         from electrum.gui.qml.qenews import QENews
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_seen={'whatsnew': '1.4.13'})
-        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.4.14')
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_seen={'whatsnew': '1.4.14'})
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.4.15')
         for lang, name in (('en_UK', 'en.txt'), ('ru_RU', 'ru_RU.txt')):
             with self.subTest(lang=lang):
                 with open(os.path.join(d, name), encoding='utf-8') as f:
                     want = [line[len('• '):] for line in f.read().split('\n') if line]
                 news = QENews(cfg, debug_build=False, language=lang)
-                self.assertEqual(news.notes(), [{'version': '1.4.14', 'items': want}])
+                self.assertEqual(news.notes(), [{'version': '1.4.15', 'items': want}])
 
 
 class TestReleaseApkNotesCount(unittest.TestCase):

@@ -1,0 +1,2 @@
+• Om en kanal stängs medan nästan alla pengar i den ligger i oavslutade betalningar, hämtar plånboken nu tillbaka din del.
+• Om nätverket inte accepterar transaktionen för en swap till Lightning skickar plånboken den nu igen så länge swapfönstret är öppet, och säger inte längre att swappen har lyckats.

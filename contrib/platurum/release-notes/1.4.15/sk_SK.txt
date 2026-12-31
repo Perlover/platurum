@@ -1,0 +1,2 @@
+• Ak sa kanál zatvorí, keď sú takmer všetky jeho peniaze v prebiehajúcich platbách, peňaženka odteraz získa späť vašu časť.
+• Ak sieť neprijme transakciu swapu do Lightning, peňaženka ju odteraz posiela znova, kým je okno swapu otvorené, a už netvrdí, že swap bol úspešný.

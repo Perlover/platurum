@@ -1,0 +1,2 @@
+• Dacă un canal se închide când aproape toți banii din el sunt în plăți în curs, portofelul recuperează acum partea ta.
+• Dacă rețeaua nu acceptă tranzacția unui schimb către Lightning, portofelul o trimite acum din nou, cât timp fereastra schimbului este deschisă, și nu mai spune că schimbul a reușit.

@@ -1,0 +1,2 @@
+• Če se kanal zapre, ko je skoraj ves njegov denar v nedokončanih plačilih, denarnica zdaj dobi nazaj vaš del.
+• Če omrežje ne sprejme transakcije za zamenjavo na Lightning, jo denarnica zdaj znova pošilja, dokler je okno zamenjave odprto, in ne trdi več, da je zamenjava uspela.

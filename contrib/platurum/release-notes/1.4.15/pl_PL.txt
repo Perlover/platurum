@@ -1,0 +1,2 @@
+• Jeśli kanał zostanie zamknięty, gdy prawie wszystkie jego środki są w płatnościach w toku, portfel odzyskuje teraz twoją część.
+• Jeśli sieć nie przyjmie transakcji swapu do Lightning, portfel wysyła ją teraz ponownie, dopóki okno swapu jest otwarte, i nie twierdzi już, że swap się powiódł.

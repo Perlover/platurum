@@ -1110,10 +1110,17 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         return await self.interface.get_merkle_for_transaction(tx_hash=tx_hash, tx_height=tx_height)
 
     @best_effort_reliable
-    async def broadcast_transaction(self, tx: 'Transaction', *, timeout=None) -> None:
-        """caller should handle TxBroadcastError"""
+    async def broadcast_transaction(
+            self, tx: 'Transaction', *, timeout=None, before_send: Optional[Callable[[], None]] = None,
+    ) -> None:
+        """caller should handle TxBroadcastError
+        before_send is called before each attempt, with self.interface being the connection of that attempt. What it
+        raises ends the broadcast.
+        """
         if self.interface is None:  # handled by best_effort_reliable
             raise RequestTimedOut()
+        if before_send is not None:
+            before_send()
         await self.interface.broadcast_transaction(tx, timeout=timeout)
 
     async def try_broadcasting(self, tx: 'Transaction', name: str) -> bool:

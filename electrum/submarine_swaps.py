@@ -187,6 +187,10 @@ class SwapServerError(Exception):
         return _("The swap server errored or is unreachable.")
 
 
+class FundingNotSent(Exception):
+    """Platurum (BR-836): the conditions for a send of the funding tx do not hold"""
+
+
 @dataclasses.dataclass(frozen=True)
 class SwapFees:
     percentage: Decimal
@@ -240,7 +244,8 @@ class SwapData(StoredObject):
     # Platurum (BR-836): the broadcast of our funding tx (forward swaps, client)
     _funding_accepted = False  # a server answered that it accepted it
     _funding_send = None  # type: Optional[asyncio.Task]  # the send under way, or the last one
-    _funding_tried = None  # type: Optional[Tuple[int, Optional[Interface]]]  # height and connection of the first send
+    # height and connection of the last attempt of the first send:
+    _funding_tried = None  # type: Optional[Tuple[int, Optional[Interface]]]
 
     @property
     def payment_hash(self) -> bytes:
@@ -1192,7 +1197,9 @@ class SwapManager(Logger):
             swap: SwapData,
             invoice: str,
             tx: Transaction,
+            check_each_send: bool = False,
     ) -> Optional[str]:
+        """check_each_send: Platurum: each attempt to broadcast tx obeys the conditions of resend_funding"""
         await transport.is_connected.wait()
         payment_hash = swap.payment_hash
         refund_pubkey = ECPrivkey(swap.privkey).get_public_key_bytes(compressed=True)
@@ -1205,9 +1212,13 @@ class SwapManager(Logger):
                         raise OnionRoutingFailure(code=OnionFailureCode.INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS, data=b'')
                     swap._payment_pending = True  # blocks a concurrent cancel from here on
                     swap.funding_txid = tx.txid()  # must happen before first await
-                swap._funding_tried = self._height_for_resend(), self.network.interface
                 # note: this callback is never called again. Platurum (BR-836): the GUI calls resend_funding
-                await self._send_funding(swap, self.network.broadcast_transaction(tx))
+                if check_each_send:
+                    broadcast = self.network.broadcast_transaction(
+                        tx, before_send=lambda: self._before_funding_send(swap, tx))
+                else:
+                    broadcast = self.network.broadcast_transaction(tx)
+                await self._send_funding(swap, broadcast)
             finally:
                 lightning_payment.set()
 
@@ -1245,7 +1256,7 @@ class SwapManager(Logger):
                 swap._funding_accepted = True
             except (Exception, asyncio.CancelledError) as e:
                 usual = isinstance(e, (TxBroadcastError, BestEffortRequestFailed, RequestTimedOut, asyncio.TimeoutError,
-                                       asyncio.CancelledError))
+                                       asyncio.CancelledError, FundingNotSent))
                 self.logger.error(f"failed to broadcast swap funding transaction: {e!r}", exc_info=not usual)
         swap._funding_send = asyncio.create_task(send())
         await asyncio.wait({swap._funding_send})
@@ -1263,7 +1274,18 @@ class SwapManager(Logger):
         # after a start the server's tip is known before our headers are up to date
         return max(self.network.get_local_height(), self.network.get_server_height())
 
+    def _before_funding_send(self, swap: SwapData, tx: Transaction) -> None:
+        """Before each attempt of the first send. No await between this and the request: the connection is the same."""
+        if self._stopped or self.wallet._stopped or not self._may_send_funding(swap, tx):
+            raise FundingNotSent('it must not be sent anymore')
+        if self.network.blockchain().is_tip_stale():
+            raise FundingNotSent('our blockchain tip is stale')
+        swap._funding_tried = self._height_for_resend(), self.network.interface
+
     def _may_resend_funding(self, swap: SwapData, tx: Transaction) -> bool:
+        return self._may_send_funding(swap, tx)
+
+    def _may_send_funding(self, swap: SwapData, tx: Transaction) -> bool:
         if swap.locktime - self._height_for_resend() <= MIN_LOCKTIME_DELTA_FOR_RESEND:
             return False
         # we still hold the server's payment

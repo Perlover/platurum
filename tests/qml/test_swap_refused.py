@@ -19,7 +19,12 @@ TestTheWindow (Qt offscreen, 360x640, the real SwapDialog.qml over a stand-in he
   `resending` (in the app Qt has a thread of its own, and reads them late), but not while a finger lies on the list: on the
   text, on a row of amounts, on the margin beside them.
 
+TestTheFirstSend: the first send of the window obeys, before each attempt, the conditions of the later ones.
+
 TestTheThreadOfTheRows: the real helper; the state set from another thread, as a swap that fails on the asyncio thread does.
+
+TestFromOkOn: Qt and asyncio in a thread each, as in the app: from Ok on nothing changes what is sent, and it is sent once. The
+real helper and the real arithmetic of SwapManager; the wallet and the provider are stand-ins (Terms).
 
 TestTheRealWindow (swap_refused_scene.py): the real window over the real helper and swap manager of TestARefusedFunding.
 """
@@ -32,6 +37,7 @@ import threading
 import time
 import types
 import unittest
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
 
@@ -40,13 +46,15 @@ from electrum_ecc import ECPrivkey
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication
 
-from electrum import blockchain, network, wallet
+from electrum import blockchain, network, util, wallet
 from electrum.crypto import sha256
-from electrum.bitcoin import script_to_p2wsh
+from electrum.bitcoin import DummyAddress, script_to_p2wsh
+from electrum.gui.qml import qeswaphelper
 from electrum.gui.qml.qeswaphelper import QESwapHelper
+from electrum.gui.qml.qewallet import QEWallet
 from electrum.interface import Interface, RequestTimedOut, ServerAddr
 from electrum.lnutil import ReceivedMPPHtlc, ReceivedMPPStatus, RecvMPPResolution, UpdateAddHtlc
-from electrum.submarine_swaps import SwapFees, SwapServerTransport, _construct_swap_scriptcode
+from electrum.submarine_swaps import SwapFees, SwapManager, SwapServerError, SwapServerTransport, _construct_swap_scriptcode
 from electrum.transaction import PartialTxOutput, Transaction
 from electrum.fee_policy import FeePolicy
 
@@ -63,7 +71,7 @@ E = ('The network has not accepted the transaction. Most likely the swap did not
      'the wallet. If the transaction does get through, the swap goes on as usual. Open the app again in a day or two and '
      'leave it open for a few minutes: until then your channel may receive less. Otherwise the server may close your '
      'channel, and you would lose the amount of a swap that did get through.')
-STARTED, FAILED, SUCCESS, CANCELLED = 4, 5, 6, 7  # QESwapHelper.State, as SwapDialog.qml reads it
+READY, STARTED, FAILED, SUCCESS, CANCELLED = 3, 4, 5, 6, 7  # QESwapHelper.State, as SwapDialog.qml reads it
 ONCHAIN, LIGHTNING = 100_000, 99_000
 LOCKTIME = 70  # blocks from the request to the swap's locktime, chosen by the server
 CHANNEL = b'\x01' * 32
@@ -90,6 +98,7 @@ class Transport(SwapServerTransport):
             return {'preimageHash': sha256(case.preimage).hex(), 'expectedAmount': ONCHAIN,
                     'timeoutBlockHeight': case.locktime, 'address': script_to_p2wsh(script), 'redeemScript': script.hex()}
         assert method == 'addswapinvoice', method
+        await case.before_the_payment()
         case.payment_arrives(sha256(case.preimage))
         return {}
 
@@ -176,7 +185,47 @@ class RefusedFundingCase(_SwapCase):
         self.answer = answer_later
         return gate
 
+    def requests_time_out_when_told(self):
+        """a broadcast on the main connection from now on ends when the returned event is set, by a timeout: the moment is the
+        cell's"""
+        old, dead = self.net.interface, asyncio.Event()
+        send_request = old.session.send_request
+
+        async def times_out(method, *args, **kwargs):
+            if method != 'blockchain.transaction.broadcast':
+                return await send_request(method, *args, **kwargs)
+            request = asyncio.create_task(send_request(method, *args, **kwargs))
+            await dead.wait()
+            request.cancel()
+            raise RequestTimedOut()
+        old.session.send_request = times_out
+        return dead
+
+    async def frozen_for_days(self, dead):
+        """450 blocks that the main connection does not hear of; then its request times out, and there is a new one"""
+        self.server.sessions.discard(self.server.get_session_by_name('alice'))
+        for _ in range(450):
+            await self.server.mine_block()
+        self.answer = self.accept
+        self.net.interface = await self.new_connection('second')
+        dead.set()
+
+    def over_the_real_network_method(self):
+        self.net.default_server_changed_event = asyncio.Event()
+        self.net.get_network_timeout_seconds = lambda request_type=None: 10  # (asked without a type for many headers)
+        self.net.broadcast_transaction = types.MethodType(network.Network.broadcast_transaction, self.net)
+
+    def spend_the_coin(self):
+        """another transaction of the wallet, known to it only"""
+        other = self.wallet.make_unsigned_transaction(
+            outputs=[PartialTxOutput.from_address_and_value(random_address(), 50_000)], fee_policy=FeePolicy('feerate:5000'))
+        self.wallet.sign_transaction(other, None)
+        self.assertTrue(self.wallet.adb.add_transaction(other))
+
     # --- the swap ---
+
+    async def before_the_payment(self):
+        """between the wallet's invoice and the server's payment"""
 
     def payment_arrives(self, payment_hash):
         htlc = UpdateAddHtlc(amount_msat=LIGHTNING * 1000, payment_hash=payment_hash,
@@ -192,7 +241,9 @@ class RefusedFundingCase(_SwapCase):
         helper = QESwapHelper()
         helper._wallet = SimpleNamespace(wallet=self.wallet, password=None)
         helper.swap_transport = Transport(self)
-        helper._tx = object()  # the estimate shown in the window
+        helper._tx = self.wallet.make_unsigned_transaction(  # the one of the rows
+            coins=self.wallet.get_spendable_coins(), fee_policy=FeePolicy('eta:2'),
+            outputs=[PartialTxOutput.from_address_and_value(DummyAddress.SWAP, ONCHAIN)])
         self.watch(helper)
         helper.do_normal_swap(LIGHTNING, ONCHAIN)
 
@@ -401,30 +452,13 @@ class TestARefusedFunding(RefusedFundingCase):
     async def test_w5_a_resend_never_moves_to_a_connection_that_was_not_checked(self):
         """the app was frozen for days with a resend under way: the old connection is dead, the request on it times out, and
         there is a new one. Over the real Network method. The moment of the timeout is the cell's"""
-        self.net.default_server_changed_event = asyncio.Event()
-        self.net.get_network_timeout_seconds = lambda request_type=None: 10  # (asked without a type for many headers)
-        self.net.broadcast_transaction = types.MethodType(network.Network.broadcast_transaction, self.net)
+        self.over_the_real_network_method()
         await self.start_and_be_refused()
-        old, dead = self.net.interface, asyncio.Event()
-        send_request = old.session.send_request
-
-        async def times_out(method, *args, **kwargs):
-            if method != 'blockchain.transaction.broadcast':
-                return await send_request(method, *args, **kwargs)
-            request = asyncio.create_task(send_request(method, *args, **kwargs))
-            await dead.wait()
-            request.cancel()
-            raise RequestTimedOut()
-        old.session.send_request = times_out
+        old, dead = self.net.interface, self.requests_time_out_when_told()
         self.answer = self.silent
         await self.mine_blocks(1)
         await self.until(lambda: len(self.sent) == 2)
-        self.server.sessions.discard(self.server.get_session_by_name('alice'))  # it hears nothing from here on
-        for _ in range(450):
-            await self.server.mine_block()
-        self.answer = self.accept
-        self.net.interface = await self.new_connection('second')
-        dead.set()
+        await self.frozen_for_days(dead)
         try:
             await self.assert_unknown()
             self.assertEqual(([70, 69], ['alice', 'alice']), (self.heights(), self.names()))
@@ -683,6 +717,196 @@ class TestARefusedFunding(RefusedFundingCase):
         self.assertEqual([70], self.heights())
 
 
+class TestTheFirstSend(RefusedFundingCase):
+    """over the real Network.broadcast_transaction, which goes on over another connection by itself"""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.over_the_real_network_method()
+        self.said = []
+
+    def watch(self, helper):
+        super().watch(helper)
+        helper.userinfoChanged.connect(lambda: self.said.append(helper.userinfo))
+
+    async def started_without_a_connection(self, blocks):
+        """the payment comes while there is none; that many blocks later there is one"""
+        self.patch(network, 'ignore_after', lambda _seconds: ignore_after(10))  # the wait for a connection: the cell ends it
+
+        async def lose():
+            self.lose_the_main_connection()
+        self.before_the_payment = lose
+        self.answer = self.accept
+        self.callback = None
+        self.start()
+        await self.until(lambda: self.callback is not None and self.swap._funding_send is not None)
+        for _ in range(blocks):
+            await self.server.mine_block()
+        self.net.interface = await self.new_connection('second')
+        self.net.default_server_changed_event.set()
+
+    async def test_f1_frozen_during_the_request(self):
+        old, dead = self.net.interface, self.requests_time_out_when_told()
+        self.answer = self.silent
+        self.start()
+        await self.until(lambda: len(self.sent) == 1)
+        await self.frozen_for_days(dead)
+        try:
+            await self.assert_unknown()
+            self.assertEqual(([70], ['alice']), (self.heights(), self.names()))
+        finally:
+            await old.close()
+
+    async def the_first_server_never_answers(self):
+        """and the network has another one"""
+        self.net.get_network_timeout_seconds = lambda request_type=None: 0.5
+        second, old = await self.new_connection('second'), self.net.interface
+        close = old.close
+
+        async def close_and_go_on(**kwargs):  # what Network.connection_down does
+            self.net.interface = second
+            await close(**kwargs)
+        old.close = close_and_go_on
+
+        async def answer(session, accept):
+            await (self.silent if session.client_name == 'alice' else self.accept)(session, accept)
+            return Transaction(self.sent[-1][2]).txid()
+        self.answer = answer
+
+    async def test_f1_a_server_that_never_answers_and_the_next_one(self):
+        await self.the_first_server_never_answers()
+        self.start()
+        await self.assert_success()
+        self.assertEqual((['Performing swap...', 'Success!'], [70, 70], ['alice', 'second']),
+                         (self.said, self.heights(), self.names()))
+
+    async def test_f1_the_same_with_the_window_closed(self):
+        await self.the_first_server_never_answers()
+        self.start()
+        await self.until(lambda: len(self.sent) == 1)
+        sip.delete(self.helper)
+        await self.until(self.callback.done)
+        self.assertEqual(([70, 70], ['alice', 'second'], True), (self.heights(), self.names(), self.swap._funding_accepted))
+
+    async def test_f1_the_conditions_are_those_of_the_attempt(self):
+        """not of the moment the payment came"""
+        await self.started_without_a_connection(35)
+        await self.assert_unknown()
+        self.assertEqual([], self.sent)
+
+    async def test_f3_a_connection_comes_in_time(self):
+        await self.started_without_a_connection(0)
+        await self.assert_success()
+        self.assertEqual((['Performing swap...', 'Success!'], [70], ['second']), (self.said, self.heights(), self.names()))
+
+    async def payment_after(self, blocks):
+        self.before_the_payment = lambda: self.mine_blocks(blocks)
+        self.answer = self.accept
+        self.start()
+
+    async def test_f2_the_payment_comes_41_blocks_before_the_locktime(self):
+        await self.payment_after(29)
+        await self.assert_success()
+        self.assertEqual([41], self.heights())
+
+    async def test_f2_the_payment_comes_40_blocks_before_the_locktime(self):
+        await self.payment_after(30)
+        with self.assertLogs(self.sm.logger.name, level='ERROR') as logs:
+            await self.assert_unknown()
+        self.assertEqual(([], 'SETTLING'), (self.sent, self.payment()))
+        self.assertEqual([("failed to broadcast swap funding transaction: "
+                           "FundingNotSent('it must not be sent anymore')", None)], logged(logs))
+
+    async def test_f3_a_stale_tip_waits_for_a_fresh_one(self):
+        async def stale():
+            self.header_time = lambda: time.time() - 9 * 3600
+            await self.mine_blocks(1)
+        self.before_the_payment = stale
+        self.answer = self.accept
+        self.start()
+        await self.until(lambda: self.helper.userinfo == T)
+        await self.looked()
+        self.assertEqual(([], [STARTED], T), (self.sent, self.states, self.helper.userinfo))
+        self.header_time = time.time
+        await self.mine_blocks(1)
+        await self.assert_success()
+        self.assertEqual([68], self.heights())
+
+    async def nothing_is_sent_after(self, change):
+        async def before():
+            change()
+        self.before_the_payment = before
+        self.answer = self.accept
+        self.start()
+        await self.assert_unknown()
+        await self.mine_blocks(1)
+        self.assertEqual([], self.sent)
+
+    async def test_f4_the_channel_is_not_open(self):
+        await self.nothing_is_sent_after(lambda: setattr(self, 'channel', SimpleNamespace(is_open=lambda: False)))
+
+    async def test_f4_another_tx_of_the_wallet_spends_the_coin(self):
+        await self.nothing_is_sent_after(self.spend_the_coin)
+
+    async def test_f4_the_swap_manager_is_stopped(self):
+        await self.nothing_is_sent_after(lambda: setattr(self.sm, '_stopped', True))
+
+    async def test_f4_the_wallet_is_stopped(self):
+        await self.nothing_is_sent_after(lambda: setattr(self.wallet, '_stopped', True))
+
+    async def closed_before_the_payment(self, blocks):
+        async def close():
+            sip.delete(self.helper)
+            await self.mine_blocks(blocks)
+        self.before_the_payment = close
+        self.answer = self.accept
+        self.callback = None
+        self.start()
+        await self.until(lambda: self.callback is not None and self.callback.done())
+        self.assertEqual((True, 'SETTLING'), (self.callback.done(), self.payment()))
+
+    async def test_f5_the_window_is_closed_before_the_payment(self):
+        await self.closed_before_the_payment(0)
+        self.assertEqual(([70], True), (self.heights(), self.swap._funding_accepted))
+
+    async def test_f5_the_window_is_closed_and_the_payment_comes_late(self):
+        await self.closed_before_the_payment(30)
+        self.assertEqual(([], False), (self.sent, self.swap._funding_accepted))
+
+
+class TestTheTransactionOfTheRows(RefusedFundingCase):
+    """what is sent is the transaction of the rows, or nothing"""
+
+    async def nothing_is_asked_after(self, change, said):
+        do_normal_swap = QESwapHelper.do_normal_swap
+
+        def changed_before(helper, *amounts):
+            change(helper)
+            do_normal_swap(helper, *amounts)
+        self.patch(QESwapHelper, 'do_normal_swap', changed_before)
+        asked = []
+
+        async def ask(_transport, method, _data):
+            asked.append(method)
+        self.patch(Transport, 'send_request_to_server', ask)
+        self.start()
+        await self.until(lambda: self.states == [STARTED, FAILED])
+        self.assertEqual(([STARTED, FAILED], 'Error: fswap check failed: ' + said, []),
+                         (self.states, self.helper.userinfo, asked))
+
+    async def test_t1_a_coin_was_spent(self):
+        await self.nothing_is_asked_after(lambda _helper: self.spend_the_coin(), 'a coin of the transaction cannot be spent any more')
+
+    async def test_t2_the_transaction_of_the_whole_balance(self):
+        """the one initSwapSliderRange makes to know the range"""
+        await self.nothing_is_asked_after(lambda helper: helper.update_tx('!'), 'the transaction is not the one of the amount')
+
+    async def test_t3_the_transaction_of_a_swap_before(self):
+        await self.nothing_is_asked_after(
+            lambda helper: helper._tx.replace_output_address(DummyAddress.SWAP, random_address()),
+            'the transaction is not the one of the amount')
+
+
 _WINDOW = r'''
 ApplicationWindow {
     id: app
@@ -887,6 +1111,229 @@ class TestTheThreadOfTheRows(unittest.TestCase):
         self.assertEqual([threading.main_thread()], computed)
 
 
+class Terms(SwapManager):
+    """the arithmetic is the real one"""
+
+    def __init__(self):
+        self.percentage, self.mining_fee, self.claim_fee = Decimal(0), 500, 3750
+        self._min_amount, self._max_forward, self._max_reverse = 1, 10**8, 10**8
+        self.is_initialized = asyncio.Event()
+        self.is_initialized.set()
+        self.asked = []
+
+    def get_fee_for_txbatcher(self):
+        return self.claim_fee
+
+    async def request_normal_swap(self, *, transport, **amounts):
+        self.asked.append(amounts)
+        raise SwapServerError('busy')
+
+    async def reverse_swap(self, *, transport, **amounts):
+        self.asked.append(amounts)
+        raise SwapServerError('busy')
+
+
+class OneCoin:
+    """a wallet whose every transaction pays the same fee"""
+    network = object()
+    coin = SimpleNamespace(prevout='coin')
+
+    def __init__(self):
+        self.lnworker = SimpleNamespace(swap_manager=Terms())
+        self.fee = 3900
+
+    def get_spendable_coins(self, _domain=None):
+        return [self.coin]
+
+    def make_unsigned_transaction(self, *, coins, outputs, fee_policy):
+        fee = self.fee
+        return SimpleNamespace(get_fee=lambda: fee, inputs=lambda: coins, outputs=lambda: outputs)
+
+
+class TestFromOkOn(unittest.TestCase):
+
+    FORWARD = dict(lightning_amount_sat=99_500, expected_onchain_amount_sat=100_000)
+    REVERSE = dict(lightning_amount_sat=50_000, expected_onchain_amount_sat=49_500, prepayment_sat=1000)
+
+    def setUp(self):
+        self.app = QCoreApplication.instance() or QCoreApplication([])
+        self.loop = asyncio.new_event_loop()
+        thread = threading.Thread(target=self.loop.run_forever)
+        thread.start()
+        self.addCleanup(self.loop.close)
+        self.addCleanup(thread.join)
+        self.addCleanup(self.loop.call_soon_threadsafe, self.loop.stop)
+        patcher = mock.patch.object(util, '_asyncio_event_loop', self.loop)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.wallet = OneCoin()
+        self.terms = self.wallet.lnworker.swap_manager
+        self.questions, self.errors, self.answer = [], [], None
+        self.helper = QESwapHelper()
+        self.addCleanup(self.helper.on_destroy)
+        self.helper._logger = mock.Mock()
+        self.helper._wallet = SimpleNamespace(wallet=self.wallet, password=None)
+        self.helper.swap_transport = object()
+        self.helper.authRequired.connect(self.ask)
+        self.helper.error.connect(self.errors.append)
+
+    def ask(self, _method, message):
+        self.questions.append(message)
+        if self.answer is not None:  # as main.qml, if payments are confirmed by a password and the wallet has none
+            self.answer()
+
+    def until(self, predicate):
+        """a hang guard only: the next assertion shows the state"""
+        end = time.monotonic() + 10
+        while not predicate() and time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.001)
+
+    def a_while(self):
+        """longer than the timer of the rows"""
+        end = time.monotonic() + 0.4
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.001)
+
+    def ready(self, amount):
+        self.helper._sliderPos = amount
+        self.helper.state = READY
+        self.helper.swap_slider_moved()
+        self.until(lambda: self.helper.valid)
+        self.assertTrue(self.helper.valid)
+
+    def rows(self):
+        helper = self.helper
+        return (helper.tosend.satsInt, helper.toreceive.satsInt, helper.serverMiningfee.satsInt, helper.serverfeeperc,
+                helper.miningfee.satsInt)
+
+    def other_terms(self):
+        """asyncio thread: the provider's and the network's, and the window is told"""
+        self.terms.percentage, self.terms.mining_fee, self.terms.claim_fee, self.wallet.fee = Decimal(1), 4000, 11_250, 11_700
+        util.trigger_callback('fee', None)
+
+    def in_the_loop(self, function):
+        done = threading.Event()
+        self.loop.call_soon_threadsafe(lambda: (function(), done.set()))
+        self.assertTrue(done.wait(10))
+
+    def hold_the_loop(self):
+        """the asyncio thread does nothing until the event is set: what is scheduled meanwhile waits"""
+        held, go = threading.Event(), threading.Event()
+        self.addCleanup(go.set)
+        self.loop.call_soon_threadsafe(lambda: (held.set(), go.wait(30)))
+        self.assertTrue(held.wait(10))
+        return go
+
+    def test_n1_two_oks_before_the_swap_runs(self):
+        self.answer = self.helper.authProceed
+        for amount, asked in ((100_000, self.FORWARD), (-50_000, self.REVERSE)):
+            with self.subTest(amount):
+                self.terms.asked.clear()
+                self.questions.clear()
+                self.ready(amount)
+                go = self.hold_the_loop()
+                self.helper.executeSwap()
+                self.assertEqual((STARTED, []), (self.helper.state, self.terms.asked))
+                self.helper.executeSwap()
+                go.set()
+                self.until(lambda: self.helper.state == FAILED)
+                self.in_the_loop(lambda: None)  # whatever was scheduled before has begun
+                self.assertEqual(([asked], ['Confirm Lightning swap?'], []), (self.terms.asked, self.questions, self.errors))
+
+    def test_n2_everything_changes_before_the_swap_runs(self):
+        self.answer = self.helper.authProceed
+        for amount, asked, rows in ((100_000, self.FORWARD, (100_000, 99_500, 500, '0.00%', 3900)),
+                                    (-50_000, self.REVERSE, (50_000, 45_750, 500, '0.00%', 3750))):
+            with self.subTest(amount):
+                self.terms.asked.clear()
+                self.terms.percentage, self.terms.mining_fee = Decimal(0), 500
+                self.terms.claim_fee, self.wallet.fee = 3750, 3900
+                self.ready(amount)
+                self.assertEqual(rows, self.rows())
+                go, told, go_on = self.hold_the_loop(), threading.Event(), threading.Event()
+                self.addCleanup(go_on.set)
+                # runs before the swap, which is scheduled behind it
+                self.loop.call_soon_threadsafe(lambda: (self.other_terms(), told.set(), go_on.wait(30)))
+                self.helper.executeSwap()
+                go.set()
+                self.assertTrue(told.wait(10))
+                self.helper.sliderPos = 250_000
+                self.a_while()
+                self.assertEqual((rows, STARTED, []), (self.rows(), self.helper.state, self.terms.asked))
+                go_on.set()
+                self.until(lambda: self.terms.asked)
+                self.assertEqual([asked], self.terms.asked)
+                self.until(lambda: self.helper.state == FAILED and self.helper.valid)
+
+    def test_n3_ok_again_under_the_question(self):
+        self.ready(100_000)
+        self.helper.executeSwap()
+        self.helper.executeSwap()
+        self.assertEqual((['Confirm Lightning swap?'], []), (self.questions, self.errors))
+        self.helper.authProceed()
+        self.until(lambda: self.helper.state == FAILED)
+        self.assertEqual([self.FORWARD], self.terms.asked)
+
+    def test_n3_ok_that_cannot_be_pressed(self):
+        """the slot itself: the window disables its button a moment later than the rows are out of date"""
+        self.ready(100_000)
+        self.helper.sliderPos = 50_000  # its transaction comes 250 ms later
+        self.helper.executeSwap()
+        self.assertEqual([], self.questions)
+
+    def test_n6_the_question_is_cancelled(self):
+        self.ready(100_000)
+        self.helper.executeSwap()
+        self.in_the_loop(self.other_terms)
+        self.a_while()
+        self.assertEqual(((100_000, 99_500, 500, '0.00%', 3900), True), (self.rows(), self.helper.valid))
+        self.helper.authCancel()
+        self.assertFalse(self.helper.valid)
+        self.until(lambda: self.helper.valid)
+        self.assertEqual((100_000, 95_049, 4000, '1.00%', 11_700), self.rows())  # 96000, less 1/101 of it, rounded up
+        self.helper.executeSwap()
+        self.helper.authProceed()
+        self.until(lambda: self.terms.asked)
+        self.assertEqual([dict(lightning_amount_sat=95_049, expected_onchain_amount_sat=100_000)], self.terms.asked)
+
+    def test_n7_a_wallet_without_lightning_under_the_question(self):
+        class Wallet(QEWallet):
+            def __init__(self):
+                super(QEWallet, self).__init__()
+                self.wallet = SimpleNamespace(lnworker=None, network=object())
+        self.ready(100_000)
+        self.helper.executeSwap()
+        self.helper.wallet = Wallet()
+        self.helper.authProceed()
+        self.in_the_loop(lambda: None)
+        self.assertEqual(([], READY, False), (self.terms.asked, self.helper.state, self.helper.valid))
+
+    def test_n8_the_swap_cannot_be_scheduled(self):
+        self.answer = self.helper.authProceed
+        for amount in (100_000, -50_000):
+            with self.subTest(amount):
+                self.ready(amount)
+
+                def closed(coro, _loop):
+                    coro.close()
+                    raise RuntimeError('Event loop is closed')
+                with mock.patch.object(qeswaphelper.asyncio, 'run_coroutine_threadsafe', closed):
+                    with self.assertRaises(RuntimeError):
+                        self.helper._do_execute_swap.__wrapped__(self.helper)
+                self.assertEqual(FAILED, self.helper.state)
+
+    def test_n8_no_transport(self):
+        self.helper.swap_transport = None
+        for amount in (100_000, -50_000):
+            with self.subTest(amount):
+                self.ready(amount)
+                with self.assertRaises(AssertionError):
+                    self.helper._do_execute_swap.__wrapped__(self.helper)
+                self.assertEqual(READY, self.helper.state)
+
+
 class TestTheRealWindow(unittest.TestCase):
     """the cells of swap_refused_scene.py, each in a process of its own (one QGuiApplication, and what Qt does at its end)"""
 
@@ -926,6 +1373,21 @@ class TestTheRealWindow(unittest.TestCase):
 
     def test_r10_the_other_direction(self):
         self.run_the_cell('r10_the_other_direction')
+
+    def test_r11_new_terms_under_the_question(self):
+        self.run_the_cell('r11_new_terms_under_the_question')
+
+    def test_r12_the_server_does_not_agree_any_more(self):
+        self.run_the_cell('r12_the_server_does_not_agree_any_more')
+
+    def test_r13_the_other_direction_under_the_question(self):
+        self.run_the_cell('r13_the_other_direction_under_the_question')
+
+    def test_r14_another_provider_under_the_question(self):
+        self.run_the_cell('r14_another_provider_under_the_question')
+
+    def test_r15_two_fingers_on_ok_and_on_the_providers(self):
+        self.run_the_cell('r15_two_fingers_on_ok_and_on_the_providers')
 
     def test_a_lost_block_of_main_qml_is_named(self):
         from .swap_refused_scene import cut

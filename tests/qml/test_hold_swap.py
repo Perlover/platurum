@@ -507,6 +507,13 @@ class TestTheNormalSwapEntry(unittest.TestCase):
         self.assertEqual([('schedule',), ('request', 50_000)], self.log)
         self.assertEqual(6, helper.state)  # Success (BR-836: not by way of an exception)
 
+    def test_s12_no_transport_notes_nothing(self):  # BR-873: before Started, and before the token
+        helper = self.helper()
+        helper.swap_transport = None
+        with self.assertRaises(AssertionError):
+            self.run_it(helper)
+        self.assertEqual([], self.log)
+
 
 class TestLinters(unittest.TestCase):
     """linter: qepaymenthold.py read as text"""

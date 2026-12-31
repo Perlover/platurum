@@ -1006,12 +1006,27 @@ class TestOursWithoutToLocal(_Side, _on._Newer):
                 self.assertEqual(3, old.get_oldest_unrevoked_ctn(LOCAL))
                 self.assertEqual((False, [], [NOT_SURE]), self.answer(old, self.ctx_of(a)))
 
-    async def test_payment_key_too(self):
-        """as before"""
-        for i, (names, kw) in enumerate(((('payment_basepoint',), {}), (('payment_basepoint',) + TO_LOCAL_KEYS, MIRROR))):
-            with self.subTest(names=names):
-                a, _b, old = self.older_file(0xbd + i, names, **kw)
-                self.assertEqual(THEIRS, self.answer(old, self.ctx_of(a)))
+    async def test_the_number_is_not_compared_with_the_remotes(self):
+        """the remote's number can be one more than ours, or one less"""
+        def numbers(chan):
+            return chan.get_oldest_unrevoked_ctn(LOCAL), chan.get_oldest_unrevoked_ctn(REMOTE)
+        for i, (names, kw) in enumerate(self.KEY_SETS):
+            with self.subTest(names=names, remote='one more'):
+                a, _b, old, old_b = self.of_one_number(0xca + i, names, **kw)
+                old.settle_htlc(_tr.PREIMAGE, 0)
+                old_b.receive_htlc_settle(_tr.PREIMAGE, 0)
+                old_b.receive_new_commitment(*old.sign_next_commitment())
+                old.receive_revocation(old_b.revoke_current_commitment())
+                self.assertEqual((1, 2), numbers(old))
+                self.assertEqual((True, ['local_anchor'] + ['our_ctx_htlc_no_remote_sig'] * 2, [WE_CLOSED]),
+                                 self.answer(old, self.ctx_of(a)))
+            with self.subTest(names=names, remote='one less'):  # we have revoked the commitment
+                a, _b, old, old_b = self.of_one_number(0xcd + i, names, **kw)
+                self.offer(old_b, old, preimage=b'\x63' * 32, sat=50_000)
+                old.receive_new_commitment(*old_b.sign_next_commitment())
+                old.revoke_current_commitment()
+                self.assertEqual((2, 1), numbers(old))
+                self.assertEqual((False, [], [NOT_SURE]), self.answer(old, self.ctx_of(a)))
 
     async def test_a_collaborative_close_paying_to_their_to_remote_script(self):
         for i, (names, kw) in enumerate(self.KEY_SETS):
@@ -1072,8 +1087,11 @@ class TestTheirPaymentsWithoutOurShare(_Side, _on._Newer):
         _a, b, old, old_b = TestOursWithoutToLocal.of_one_number(self, 0xc7, TO_LOCAL_KEYS, **MIRROR)
         self.pay(old_b, old, 0x62)
         self.assertEqual(3, old.get_oldest_unrevoked_ctn(REMOTE))
+        ctx = self.ctx_of(b)
         self.assertEqual((True, ['local_anchor', 'our_ctx_to_local', 'their_ctx_htlc_for_revoked_ctx'], [WE_CLOSED]),
-                         self.answer(old, self.ctx_of(b)))
+                         self.answer(old, ctx))
+        # the payment that this copy knows, and what bob has left of 1 000 000 (see TestBackups.CALM for the fee)
+        self.assertEqual([200_000, 1_000_000 - 500_000 - 8_808 - 660], await self.taken_from(old, ctx))
 
     async def test_the_htlc_key_too(self):
         """no commitment of ours can have a payment then, that could be taken for one of the remote's"""
@@ -1218,6 +1236,26 @@ class TestBackups(_Backups):
         await self._until_redeemed(0xdd, ('payment_basepoint',) + TO_LOCAL_KEYS, {
             'theirs': self.CALM, 'theirs, revoked': self.REVOKED})
         await self._until_redeemed(0xf1, ('payment_basepoint',) + TO_LOCAL_KEYS, {'ours': self.CALM})
+
+    async def test_the_second_stage_of_another_copy(self):
+        """our commitment with payments in flight: what another copy of the wallet has claimed in it is swept too"""
+        for i, names in enumerate((TO_LOCAL_KEYS, ('payment_basepoint',) + TO_LOCAL_KEYS)):
+            for version in (3, 2):
+                with self.subTest(names=names, version=version):
+                    a, b = self.pair(0xf6 + 2 * i + (3 - version))  # one wallet: each scene needs a commitment of its own
+                    same_keys(a, b, names, **MIRROR)
+                    self.with_htlcs(a, b)
+                    ctx = self.ctx_of(a)
+                    firsts = self.first_stages(a, ctx)
+                    backup = self.imported(a, ctx, version=version)
+                    with self.up_to_date():
+                        for tx in (ctx, *firsts):
+                            self.mined(tx)
+                        self.mine_blocks(5)  # our delay
+                        await self.watch(backup, ctx)
+                        taken = await self.take_all(ctx)
+                    shares = self.WITH_PAYMENTS if 'payment_basepoint' in names else self.WITH_PAYMENTS[:1]
+                    self.assertEqual(sorted((100_000, 200_000) + shares), sorted(taken.values()))
 
     async def test_other_keys_in_a_wallet_with_other_lightning_keys(self):
         """a copy of version 2 does not have the key of to_remote, and this wallet cannot derive it: the rest is taken"""

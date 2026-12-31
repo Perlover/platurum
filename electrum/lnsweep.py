@@ -329,7 +329,7 @@ def _sweep_our_to_local(*, ctx: Transaction, to_local: _OurToLocal) -> Dict[str,
 
 def sweep_output_with_our_to_local_script(*, chan: 'AbstractChannel', ctx: Transaction) -> Dict[str, SweepInfo]:
     """Platurum: the output of ctx, whosever commitment it is, that has the script of the to_local of our commitment of its
-    number: only we have the keys. (see the_two_sides_share_a_key)"""
+    number. It is swept with our delayed key, after the delay. (see the_two_sides_share_a_key)"""
     ctn = extract_ctn_from_tx_and_chan(ctx, chan)
     return _sweep_our_to_local(ctx=ctx, to_local=_our_to_local(chan=chan, our_pcp=chan.keys.per_commitment_point(ctn)))
 

@@ -836,7 +836,7 @@ class ChannelBackup(AbstractChannel):
         assert funding_tx or self.is_imported  # an imported backup has the keys that others derive from the funding tx
         txs = sweep_their_ctx_to_remote_backup(chan=self, ctx=ctx, funding_tx=funding_tx)
         if self._has_keys_for_our_ctx() and the_two_sides_share_a_key(self):
-            # Platurum: an output whose script has only our keys, whosever commitment it is. (justice goes over it)
+            # Platurum: an output with the script of our own to_local, whosever commitment it is. (justice goes over it)
             txs = {**sweep_output_with_our_to_local_script(chan=self, ctx=ctx), **(txs or {})}
         # Platurum (BR-297, track state-justice, plan v1 D1 + check E1): today's result first and whatever justice does;
         # a revoked commitment of the node adds the sweep of its to_local with the secret from the saved state

@@ -352,7 +352,7 @@ else:
 wallet.db.put('stored_height', 1010)
 for i in range(2):
     receive(wallet, 300_000, wallet.get_receiving_addresses()[i])
-sent, broadcast = [], []
+sent, broadcast, untold = [], [], []
 answers = list(args.get('broadcast', []))
 class Net:
     proxy = None
@@ -377,6 +377,8 @@ class Net:
             raise TxBroadcastServerReturnedError('refused by the cell')
         if a != 'untold':   # else the server took it and has not told the wallet yet
             wallet.adb.receive_tx_callback(Transaction(tx.serialize()), tx_height=TX_HEIGHT_UNCONFIRMED)
+        else:
+            untold.append(Transaction(tx.serialize()))
 wallet.network = Net()
 def synced():   # the methods, not the flag: a sync event queued while the wallet was loaded would write the flag again
     wallet.is_up_to_date = wallet.adb.is_up_to_date = lambda: True
@@ -555,6 +557,16 @@ try:
           for b in broadcast: mine(wallet, b[-1], 1012)
           util.trigger_callback('wallet_updated', wallet); settle(0.5)
           r = [wallet.get_invoice_status(i) for i in wallet.get_invoices()]
+      elif op == 'told':   # the server tells of the first transaction it was silent about
+          wallet.adb.receive_tx_callback(untold[0], tx_height=TX_HEIGHT_UNCONFIRMED); settle(0.5); r = None
+      elif op == 'replaced':   # ... or of another one, to B, with the same coin: the first will not come
+          from electrum.transaction import PartialTxOutput
+          from electrum.fee_policy import FixedFeePolicy
+          other = wallet.make_unsigned_transaction(
+              coins=[c for c in wallet.get_utxos() if c.prevout == untold[0].inputs()[0].prevout], fee_policy=FixedFeePolicy(5000),
+              outputs=[PartialTxOutput.from_address_and_value(ADDR['B'], 10_000)])
+          wallet.sign_transaction(other, None)
+          wallet.adb.receive_tx_callback(Transaction(other.serialize()), tx_height=TX_HEIGHT_UNCONFIRMED); settle(0.5); r = None
       elif op == 'back at once': w.back(); settle(0.05); r = None   # looked at while the page still comes in
       elif op == 'compose':   # letters the keyboard has not committed yet
           from PyQt6.QtGui import QInputMethodEvent
@@ -868,8 +880,8 @@ class TestPayOnChainInstead(Stories):
                 after = self.after(link, -1)
                 paid = pages.replace('Invoice >', 'Invoice* >')
                 self.assertEqual(([], paid, page, [('lnAfb', 50_000, 'explain-next')]), after[:4])
-                # (the text of this transaction is BR-832's, not this track's)
                 self.assertEqual([('A', 50_000)], [p[:2] for p in after[4]])
+                self.assertEqual(['explain-next'], [p[2] for p in after[4]])   # the invoice's description (BR-832)
 
 
 class TestLightning(Stories):

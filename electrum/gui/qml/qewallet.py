@@ -1320,10 +1320,13 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 self._broadcasts.discard(token)
 
         async def send_coro():
+            outcome = None
             try:
                 self.wallet.set_broadcasting(tx, broadcasting_status=PR_BROADCASTING)
                 self._logger.info('broadcasting tx in coroutine')
                 await self.wallet.network.broadcast_transaction(tx)
+                # Platurum (BR-831): the wallet keeps it as accepted until it hears of it (before any signal can fail)
+                outcome = PR_BROADCAST
             except TxBroadcastError as e:
                 self._logger.error(repr(e))
                 failed('', e.get_message_for_gui())
@@ -1338,7 +1341,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 self.broadcastSucceeded.emit(txid)
                 self.historyModel.requestRefresh.emit()  # via qt thread
             finally:
-                self.wallet.set_broadcasting(tx, broadcasting_status=None)
+                self.wallet.set_broadcasting(tx, broadcasting_status=outcome)
 
         coro = broadcast_coro()
         self._broadcasts.add(token)

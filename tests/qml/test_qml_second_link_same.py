@@ -5,8 +5,9 @@ before that, and after a refusal, a second page of A is an honest offer.
 Behaviour: the scene and the stand-ins of test_qml_second_link.py (its docstring), there also how a state is written. Every
 link moves the clock of the invoices, so the two invoices of one on-chain link have two ids; a link that carries its time
 gives one id to both (both asserted). Expected values:
-literals by hand from the plan's table; the row of a transaction the wallet has not heard of yet is BR-831, not here.
-The second class (BR-847): the same link without an amount, the amount typed on each of its pages.
+literals by hand from the plan's table.
+The second class (BR-847): the same link without an amount, the amount typed on each of its pages. The third (BR-831, BR-832,
+track paid-once): the server took the transaction and tells the wallet nothing.
 """
 from electrum.invoices import PR_PAID, PR_UNPAID
 
@@ -349,3 +350,109 @@ class TestTheSameLinkWithoutAnAmount(Stories):
         paid = (*self.WHOLE, '- | [700] | - | This invoice was already paid | Done ON')
         self.assertEqual((*paid, [('lnA0', 700, 'explain-next')], [('lnA0', 700_000)]), self.after('lnA0', -1))
         self.assertEqual((*self.WHOLE, '- | [700] | - | Paid! | Done ON'), self.after('lnA0fb paid, its address', -1)[:3])
+
+
+# --- BR-831, BR-832 (track paid-once) ---
+ACCEPTED = 'Payment in progress... (broadcast successfully)'
+A_ACCEPTED = f'A | 50 000 sat | coffee | {ACCEPTED} | Pay... off'
+CLOSE = ['click', 'Close']
+PAGE_LN = '- | 50 000 sat | - | - | Pay... ON'
+STORED_FB = ('lnAfb', 50_000, 'explain-next')
+FB = dict(lnmax=10_000)                                                       # less than the invoice: «Pay on-chain instead?»
+FB_WINDOW = (['link', 'lnAfb'], ['click', 'Pay...'], ['click', 'Yes'])        # steps 0-2
+
+
+def ln_page(status):
+    return f'- | 50 000 sat | - | {status} | Pay... off'
+
+
+class TestTheServerIsSilent(Stories):
+    """BR-831: the server has accepted A and tells the wallet nothing: no page of A offers it, and the page says so; the
+    transaction heard, the pages say what they said before; replaced by another one, A can be paid. BR-832: the same for a
+    Lightning invoice paid through its fallback address, silent or not; the transaction has the invoice's description."""
+    STORIES = {
+        'the link again': onchain(*SEND, CLOSE, ['link', 'A'], ['told'], broadcast=['untold']),
+        'the link again, replaced': onchain(*SEND, CLOSE, ['link', 'A'], ['replaced'], ['click', 'Pay...'], *SEND, CLOSE,
+                                            broadcast=['untold']),
+        'two pages': onchain(['link', 'A'], *SEND, CLOSE, ['told'], broadcast=['untold']),
+        'two pages, replaced': onchain(['link', 'A'], *SEND, CLOSE, ['replaced'], broadcast=['untold']),
+        'A, B, A': onchain(['link', 'B'], ['link', 'A'], *SEND, CLOSE, broadcast=['untold']),
+        'another amount': onchain(*SEND, CLOSE, ['link', 'A60'], broadcast=['untold']),
+        'from the list': dict(steps=[['link', 'A'], ['click', 'Save'], ['row'], ['click', 'Pay...'], *SEND, CLOSE, ['row']],
+                              broadcast=['untold']),
+        'from the list while sending, refused': onchain(['click', 'Pay...'], ['click', 'Yes'], ['close'], ['busy'], ['settle', 3.2],
+                                                        ['click', 'Ok'], broadcast=['holdno']),
+        # a Lightning invoice with a fallback address
+        'instead': dict(FB, steps=[*FB_WINDOW, *SEND, CLOSE, ['link', 'lnAfb']]),
+        'instead, silent': dict(FB, steps=[*FB_WINDOW, *SEND, CLOSE, ['link', 'lnAfb'], ['told']], broadcast=['untold']),
+        'instead, while sending': dict(FB, steps=[*FB_WINDOW, ['click', 'Pay...'], ['click', 'Yes'], ['close'], ['link', 'lnAfb'],
+                                                  ['settle', 3.2]], broadcast=['hold']),
+        'instead, refused': dict(FB, steps=[*FB_WINDOW, ['click', 'Pay...'], ['click', 'Yes'], ['close'], ['link', 'lnAfb'],
+                                            ['settle', 3.2], ['click', 'Ok']], broadcast=['holdno']),
+        'instead, a page below': dict(FB, steps=[['link', 'lnAfb'], ['about'], *FB_WINDOW, *SEND, CLOSE, ['back'], ['back']],
+                                      broadcast=['untold']),
+        'instead, no amount': dict(steps=[['link', 'lnA0fb'], ['type', 'amount', '700'], ['click', 'Pay...'], ['click', 'Yes'],
+                                          *SEND, CLOSE, ['link', 'lnA0fb'], ['told']], broadcast=['untold']),
+    }
+
+    def test_the_same_link_again(self):
+        name = 'the link again'
+        self.assertEqual(([], 'Home > Invoice', A_ACCEPTED, [STORED_A], [PAID_A]), self.after(name, 6))
+        self.assertEqual(([], 'Home > Invoice', A_WAITING, [STORED_A], [PAID_A]), self.after(name, 7))
+
+    def test_a_second_page_already_open(self):
+        name = 'two pages'
+        self.assertEqual(([SENT_A], TWO, A_ACCEPTED, [STORED_A], [PAID_A]), self.after(name, 5))
+        self.assertEqual(([], TWO, A_ACCEPTED, [STORED_A], [PAID_A]), self.after(name, 6))
+        self.assertEqual(([], TWO, A_WAITING, [STORED_A], [PAID_A]), self.after(name, 7))
+
+    def test_with_b_between_them(self):
+        self.assertEqual(([], THREE, A_ACCEPTED, [STORED_A], [PAID_A]), self.after('A, B, A', -1))
+
+    def test_replaced_it_is_offered_again(self):
+        self.assertEqual(([], TWO, A_ACCEPTED), self.after('two pages, replaced', 6)[:3])
+        self.assertEqual(([], TWO, PAGE_A), self.after('two pages, replaced', 7)[:3])
+        name = 'the link again, replaced'
+        self.assertEqual(A_ACCEPTED, self.after(name, 6)[2])
+        self.assertEqual(PAGE_A, self.after(name, 7)[2])
+        self.assertEqual(([], 'Home', '-'), self.after(name, -1)[:3])
+        self.assertEqual([('A', 50_000)] * 2, [p[:2] for p in self.after(name, -1)[4]])
+
+    def test_another_amount_is_another_payment(self):
+        self.assertEqual(([], 'Home > Invoice', 'A | 60 000 sat | tea | Unpaid | Pay... ON', [STORED_A], [PAID_A]),
+                         self.after('another amount', -1))
+
+    def test_from_the_list(self):
+        self.assertEqual(([], 'Home > List > Invoice', A_ACCEPTED, [STORED_A], [('A', 50_000, '')]), self.after('from the list', -1))
+
+    def test_a_page_opened_from_the_list_while_sending(self):
+        name, pages = 'from the list while sending, refused', 'Home > Invoice > busy > Invoice'
+        self.assertEqual(([], pages, A_BROADCASTING, [STORED_A], [PAID_A]), self.after(name, 5))
+        self.assertEqual(([], pages, PAGE_A, [STORED_A], [PAID_A]), self.after(name, 7))
+
+    # --- a Lightning invoice through its fallback address ---
+    PAID_FB = [('A', 50_000, 'explain-next')]
+
+    def test_instead_the_link_again(self):
+        self.assertEqual(([], 'Home > Invoice', ln_page(WAITING), [STORED_FB], self.PAID_FB), self.after('instead', -1))
+        self.assertEqual(([], 'Home > Invoice', ln_page(ACCEPTED), [STORED_FB]), self.after('instead, silent', 7)[:4])
+        self.assertEqual(([], 'Home > Invoice', ln_page(WAITING), [STORED_FB], self.PAID_FB), self.after('instead, silent', 8))
+
+    def test_instead_while_sending(self):
+        for name in ('instead, while sending', 'instead, refused'):
+            with self.subTest(name):
+                self.assertEqual(([], TWO, ln_page(BROADCASTING), [STORED_FB]), self.after(name, 6)[:4])
+        self.assertEqual(([], TWO, ln_page(WAITING), [STORED_FB], self.PAID_FB), self.after('instead, while sending', 7))
+        self.assertEqual(([], TWO, PAGE_LN, [STORED_FB]), self.after('instead, refused', 8)[:4])
+
+    def test_instead_a_page_below(self):
+        name = 'instead, a page below'
+        self.assertEqual(([], 'Home > Invoice > About'), self.after(name, 8)[:2])
+        self.assertEqual(([], 'Home > Invoice', ln_page(ACCEPTED), [STORED_FB]), self.after(name, 9)[:4])
+
+    def test_instead_an_invoice_without_an_amount(self):
+        name = 'instead, no amount'
+        for n, status in ((8, ACCEPTED), (9, WAITING)):
+            page = self.after(name, n)[2].split(' | ')
+            self.assertEqual([status, 'Pay... off'], page[-2:])
+        self.assertEqual([('A', 700, 'explain-next')], self.after(name, 9)[4])

@@ -13,6 +13,8 @@ from unittest import mock
 from PyQt6.QtCore import QCoreApplication
 
 from electrum.gui.qml import qewallet as qewallet_module
+from electrum.invoices import Invoice, PR_BROADCAST, PR_BROADCASTING, PR_UNPAID
+from electrum.transaction import PartialTxOutput
 
 from .test_qml_send_outcome import Refused, _SendCase
 
@@ -45,6 +47,13 @@ class TestTheMarks(_SendCase):
 
     def marks(self):
         return len(self.qw._broadcasts)
+
+    def invoice(self):
+        """what the transaction pays, stored"""
+        inv = Invoice(amount_msat=50_000_000, message='', time=1700000000, exp=0, height=0, lightning_invoice=None,
+                      outputs=[PartialTxOutput.from_address_and_value(self.outside, 50_000)])
+        self.w.save_invoice(inv)
+        return inv
 
     async def asked(self, calls=1):
         for _ in range(100):
@@ -133,3 +142,57 @@ class TestTheMarks(_SendCase):
         self.net.sent[1].set_result(None)
         await self.settle()
         self.assertEqual(0, self.marks())
+
+    # --- BR-831 (track paid-once): the wallet keeps what was accepted ---
+    async def test_the_invoice_from_the_press_to_the_answer(self):
+        inv = self.invoice()
+        for answer, after in ((Refused('no'), PR_UNPAID), (RuntimeError('other'), PR_UNPAID), (None, PR_BROADCAST),
+                              (Refused('no'), PR_BROADCAST)):   # (the last: sent again after it was accepted)
+            with self.subTest(answer=answer):
+                before = self.w.get_invoice_status(inv)
+                self.qw.broadcast(self.tx)
+                await self.asked(len(self.net.sent) + 1)
+                self.assertEqual(PR_BROADCAST if before == PR_BROADCAST else PR_BROADCASTING, self.w.get_invoice_status(inv))
+                future = self.net.sent[-1]
+                future.set_result(None) if answer is None else future.set_exception(answer)
+                await self.settle()
+                self.assertEqual(after, self.w.get_invoice_status(inv))
+
+    async def test_there_is_no_moment_between_sending_and_accepted(self):
+        inv = self.invoice()
+        seen = []
+        self.qw.broadcastSucceeded.connect(lambda _txid: seen.append(self.w.get_invoice_status(inv)))
+        real = self.w.set_broadcasting
+
+        def set_broadcasting(tx, **kw):
+            real(tx, **kw)
+            seen.append(self.w.get_invoice_status(inv))
+        with mock.patch.object(self.w, 'set_broadcasting', set_broadcasting):
+            self.qw.broadcast(self.tx)
+            await self.asked()
+            self.net.sent[0].set_result(None)
+            await self.settle()
+        self.assertEqual([PR_BROADCASTING, PR_BROADCASTING, PR_BROADCAST], seen)
+
+    async def test_accepted_whatever_fails_after_it(self):
+        inv = self.invoice()
+
+        class History:
+            @property
+            def requestRefresh(self):
+                raise ValueError('boom')
+        self.qw._historyModel = History()
+        self.qw.broadcast(self.tx)
+        await self.asked()
+        self.net.sent[0].set_result(None)
+        await self.settle()
+        self.qw._historyModel = None
+        self.assertEqual((PR_BROADCAST, 0), (self.w.get_invoice_status(inv), self.marks()))
+
+    async def test_a_cancelled_sending_leaves_nothing(self):
+        inv = self.invoice()
+        self.qw.broadcast(self.tx)
+        await self.asked()
+        self.net.tasks[0].cancel()
+        await self.settle()
+        self.assertEqual(PR_UNPAID, self.w.get_invoice_status(inv))

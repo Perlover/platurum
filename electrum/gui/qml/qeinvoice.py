@@ -2,7 +2,7 @@ import copy
 import threading
 from decimal import Decimal
 from enum import IntEnum
-from typing import Optional, Dict, Any, Tuple, List
+from typing import Optional, Dict, Any, Tuple
 from urllib.parse import urlparse
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, pyqtEnum, QTimer, QVariant
@@ -106,8 +106,6 @@ class QEInvoice(QObject, QtEventListener):
         # Platurum (BR-416): the invoice the running Max estimate is made for (None: none runs)
         self._max_for = None  # type: Optional[Invoice]
 
-        # Platurum (BR-822, track second-link plan v2 D4): the wallet's stored invoices that pay the same as this one
-        self._same_payments = []  # type: List[Invoice]
         self._sending_elsewhere = False   # BR-847
 
         self.register_callbacks()
@@ -140,7 +138,8 @@ class QEInvoice(QObject, QtEventListener):
 
     @qt_event_listener
     def on_event_invoice_status(self, wallet, key, status):
-        if self._wallet and wallet == self._wallet.wallet and (key == self.key or self._note_same_payment(key)):
+        if self._wallet and wallet == self._wallet.wallet and (
+                key == self.key or self._pays_the_same(wallet.get_invoice(key))):
             self.update_status()
             self.statusChanged.emit()
 
@@ -311,30 +310,10 @@ class QEInvoice(QObject, QtEventListener):
         return ([(o.scriptpubkey, o.value) for o in mine.get_outputs()]
                 == [(o.scriptpubkey, o.value) for o in other.get_outputs()])
 
-    def _note_same_payment(self, key: str) -> bool:
-        """is the stored invoice `key` the same payment? remembered then: _wallet_status asks it too"""
-        other = self._wallet.wallet.get_invoice(key)
-        if not self._pays_the_same(other):
-            return False
-        if not any(known is other for known in self._same_payments):
-            self._same_payments.append(other)
-        return True
-
     def _wallet_status(self) -> int:
-        """the wallet's status of this invoice, or, while it is unpaid, that of a stored invoice that pays the same and is
-        being broadcast. The mark of a broadcast is kept with the stored invoice only (wallet.set_broadcasting), on every
-        stored invoice of the address, whatever its amount; it can stay after the broadcast (an invoice mined before
-        the server answered), so it counts only while the wallet itself calls the stored invoice so."""
-        wallet = self._wallet.wallet
-        status = wallet.get_invoice_status(self._effectiveInvoice)
-        if status != PR_UNPAID:
-            return status
-        for other in self._same_payments:
-            broadcasting = other.get_broadcasting_status()
-            if (broadcasting and self._pays_the_same(other) and wallet.get_invoice(other.get_id()) is other
-                    and wallet.get_invoice_status(other) == broadcasting):
-                return broadcasting
-        return status
+        """the wallet's status of this invoice. BR-831: what is being sent, or was accepted and not heard of yet, counts for
+        every invoice it pays, stored or not (wallet.set_broadcasting)"""
+        return self._wallet.wallet.get_invoice_status(self._effectiveInvoice)
 
     # --- Platurum (BR-847): a page whose amount is TYPED (a bare address, a Lightning invoice without an amount paid to its
     # fallback address: the invoice itself asks for nothing) cannot be told by its outputs that another page pays the same
@@ -524,8 +503,6 @@ class QEInvoice(QObject, QtEventListener):
     def set_effective_invoice(self, invoice: Invoice):
         self._paid_in_this_session = False
         self._effectiveInvoice = invoice
-        self._same_payments = [i for i in self._wallet.wallet.get_invoices() if self._pays_the_same(i)] \
-            if invoice is not None else []  # BR-822 (plan v2 D4)
 
         if invoice is None:
             self.setInvoiceType(QEInvoice.Type.Invalid)
@@ -983,7 +960,6 @@ class QEInvoiceParser(QEInvoice):
         parser._timer.stop()
         parser._effectiveInvoice = None
         parser._key = None
-        parser._same_payments = []
         parser.clear()
         self.set_effective_invoice(invoice)
 

@@ -24,6 +24,9 @@ One cell in one process: python3 -m tests.qml.swap_refused_scene <cell>; exit co
   asked of the server, is what they say; a server that does not agree any more is refused, and then the rows are new.
 - r14: another provider under the question: after Yes nothing starts, and the rows are its own.
 - r15: Ok and «Choose swap provider» pressed with two fingers: never a swap with the list of providers open over it.
+- r16, r17: after Ok, while Android's prompt is not on the screen yet: no list of providers opens, and the slider stays where
+  the rows are; after «No» both work again.
+- r18: the server answers the invoice with an error: nothing of that swap is left behind the Ok that can be pressed again.
 """
 import asyncio
 import os
@@ -51,10 +54,11 @@ from electrum.simple_config import SimpleConfig
 from electrum.submarine_swaps import SwapFees, SwapOffer, SwapServerError
 from electrum.transaction import Transaction
 
-from .test_swap_refused import E, FAILED, ONCHAIN, READY, RefusedFundingCase, ROOT, STARTED, T, Transport
+from .test_swap_refused import E, FAILED, ONCHAIN, READY, RefusedFundingCase, ROOT, STARTED, SUCCESS, T, Transport
 
 M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 PROVIDER = 'Choose swap provider'  # (shown always; off, as the stand-in transport has no offers)
+PROVIDERS = 'Select Swap Provider'
 
 
 def cut(source, start):
@@ -90,7 +94,10 @@ ApplicationWindow {
     property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
     property QtObject m3: M3Theme {}
     property bool question: false
+    property bool prompt: false  // the question is Android's prompt, which is not there yet; the cell answers it
     function handleAuthRequired(object, method, message) {
+        if (prompt)
+            return
         if (question)
             handleAuthConfirmationOnly(object, message)
         else
@@ -529,6 +536,7 @@ class InTheWindow(RefusedFundingCase):
                           'expected_onchain_amount_sat=100000', []), (self.note(), self.sent))
         del self.helper.swap_transport.send_request_to_server
         self.window.setProperty('question', False)
+        await self.drawn()  # a question that is still fading takes the press
         await self.assert_ok_sends_what_the_rows_say()
 
     async def r13_the_other_direction_under_the_question(self):
@@ -562,19 +570,24 @@ class InTheWindow(RefusedFundingCase):
         self.assertEqual(([], [], ['Lightning Swap']), (asked, self.states, self.dialogs()))
         del self.helper.swap_transport.send_request_to_server
         self.window.setProperty('question', False)
+        await self.drawn()  # as r12
         await self.assert_ok_sends_what_the_rows_say()
 
-    async def r15_two_fingers_on_ok_and_on_the_providers(self):
-        self.held(self.refuse)
-        providers, question = 'Select Swap Provider', 'Confirm Lightning swap?'
+    async def offer_two_providers(self):
+        """and scroll to the button that shows them"""
         terms = SwapFees(percentage=Decimal(0), mining_fee=0, min_amount=1, max_forward=10**8, max_reverse=10**8)
-        await self.choose_the_amount()
         self.helper.recent_offers = [
             SwapOffer(pairs=terms, relays=[], pow_bits=20, server_pubkey=key * 32, timestamp=1) for key in ('aa', 'bb')]
         self.helper.offersUpdated.emit()
         await self.until(lambda: self.buttons().get(PROVIDER))
         await self.scroll_to_the_end()
         await self.drawn()
+
+    async def r15_two_fingers_on_ok_and_on_the_providers(self):
+        self.held(self.refuse)
+        question = 'Confirm Lightning swap?'
+        await self.choose_the_amount()
+        await self.offer_two_providers()
         at = {label: self.center(item) for label, item in self.button_items() if label in (PROVIDER, 'Ok')}
 
         async def press_both(first, second, together):
@@ -591,7 +604,7 @@ class InTheWindow(RefusedFundingCase):
             for asks in (True, False):
                 self.window.setProperty('question', asks)
                 with self.subTest(together=together, asks=asks):
-                    self.assertEqual(([providers], []), await press_both(PROVIDER, 'Ok', together))
+                    self.assertEqual(([PROVIDERS], []), await press_both(PROVIDER, 'Ok', together))
                     self.window.goBack()
                     await self.until(lambda: len(self.dialogs()) == 1)
                     await self.drawn()
@@ -605,6 +618,82 @@ class InTheWindow(RefusedFundingCase):
         self.window.setProperty('question', False)
         self.assertEqual(([], [STARTED]), await press_both('Ok', PROVIDER, True))
         self.assertFalse(self.buttons()[PROVIDER])
+
+    # --- between Ok and Android's prompt ---
+
+    async def tap(self, label):
+        """with one finger -> the dialogs over the swap window"""
+        at = self.center(dict(self.button_items())[label])
+        self.window.touch('press', at.x(), at.y(), '', 0, 0)
+        await asyncio.sleep(0.05)
+        self.window.touch('release', at.x(), at.y(), '', 0, 0)
+        await self.drawn()
+        return self.dialogs()[1:]
+
+    async def r16_the_providers_before_the_prompt(self):
+        async def the_list_opens():
+            self.assertEqual([PROVIDERS], await self.tap(PROVIDER))
+            self.window.goBack()
+            await self.until(lambda: not self.dialogs()[1:] and self.buttons().get('Ok'))
+            await self.drawn()
+
+        async def ok_and_no_list():
+            self.assertEqual([], await self.tap('Ok'))
+            self.assertEqual(([], []), (await self.tap(PROVIDER), self.states))
+        await self.choose_the_amount()
+        await self.offer_two_providers()
+        self.window.setProperty('prompt', True)
+        await the_list_opens()
+        await ok_and_no_list()
+        self.helper.authCancel()
+        await the_list_opens()
+        await ok_and_no_list()
+        self.helper.authProceed()
+        await self.refused()
+        self.assertEqual(([70], []), (self.heights(), self.dialogs()[1:]))
+
+    async def r17_the_slider_before_the_prompt(self):
+        await self.choose_the_amount()
+        await self.scroll_to_the_end()
+        await self.drawn()
+        slider = next(item for item in self.items() if item.property('usable') is not None)
+
+        def look():
+            return int(slider.property('value')), int(self.helper.sliderPos), self.rows()['You send']
+
+        async def drag():
+            """the handle, to the right"""
+            at = self.center(slider.property('handle'))
+            self.window.touch('press', at.x(), at.y(), '', 0, 0)
+            for step in range(1, 11):
+                self.window.touch('move', at.x() + 3 * step, at.y(), '', 0, 0)
+                await asyncio.sleep(0.02)
+            self.window.touch('release', at.x() + 30, at.y(), '', 0, 0)
+            await self.drawn()
+        self.window.setProperty('prompt', True)
+        await self.tap('Ok')
+        await drag()
+        self.assertEqual((100_000, 100_000, [100_000]), look())
+        self.helper.authCancel()
+        await drag()
+        value, position, sent = look()
+        self.assertGreater(value, 100_000)
+        self.assertEqual((value, [value]), (position, sent))
+
+    # --- an error after the swap is registered ---
+
+    async def r18_an_error_about_the_invoice(self):
+        async def busy():
+            raise SwapServerError('busy')
+        self.before_the_payment = busy
+        self.answer = self.accept
+        await self.confirm()
+        await self.until(lambda: self.states == [STARTED, FAILED] and self.buttons().get('Ok'))
+        self.assertEqual(('Error: busy', [STARTED, FAILED], []), (self.note(), self.states, self.left()))
+        del self.before_the_payment
+        self.press('Ok')
+        await self.until(lambda: len(self.states) == 4)
+        self.assertEqual(([STARTED, FAILED, STARTED, SUCCESS], [70]), (self.states, self.heights()))
 
 
 if __name__ == '__main__':

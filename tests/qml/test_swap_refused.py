@@ -21,6 +21,8 @@ TestTheWindow (Qt offscreen, 360x640, the real SwapDialog.qml over a stand-in he
 
 TestTheFirstSend: the first send of the window obeys, before each attempt, the conditions of the later ones.
 
+TestAnErrorAboutTheInvoice: the server answers the wallet's invoice with an error: the swap ends, unless its funding has begun.
+
 TestTheThreadOfTheRows: the real helper; the state set from another thread, as a swap that fails on the asyncio thread does.
 
 TestFromOkOn: Qt and asyncio in a thread each, as in the app: from Ok on nothing changes what is sent, and it is sent once. The
@@ -53,7 +55,8 @@ from electrum.gui.qml import qeswaphelper
 from electrum.gui.qml.qeswaphelper import QESwapHelper
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.interface import Interface, RequestTimedOut, ServerAddr
-from electrum.lnutil import ReceivedMPPHtlc, ReceivedMPPStatus, RecvMPPResolution, UpdateAddHtlc
+from electrum.lnonion import OnionRoutingFailure
+from electrum.lnutil import RECEIVED, ReceivedMPPHtlc, ReceivedMPPStatus, RecvMPPResolution, UpdateAddHtlc
 from electrum.submarine_swaps import SwapFees, SwapManager, SwapServerError, SwapServerTransport, _construct_swap_scriptcode
 from electrum.transaction import PartialTxOutput, Transaction
 from electrum.fee_policy import FeePolicy
@@ -144,8 +147,7 @@ class RefusedFundingCase(_SwapCase):
 
     async def asyncTearDown(self):
         for interface in self.connections:  # the toy server does not end while a connection it does not list is open
-            if interface is not self.net.interface:
-                await interface.close()
+            await interface.close()  # the main one too: in a red cell a swap that still runs may take it out of the network
         await super().asyncTearDown()
 
     def patch(self, target, name, value):
@@ -227,13 +229,15 @@ class RefusedFundingCase(_SwapCase):
     async def before_the_payment(self):
         """between the wallet's invoice and the server's payment"""
 
-    def payment_arrives(self, payment_hash):
+    def put_the_payment(self, payment_hash, resolution=RecvMPPResolution.SETTLING):
         htlc = UpdateAddHtlc(amount_msat=LIGHTNING * 1000, payment_hash=payment_hash,
                              cltv_abs=self.server.cur_height + 432, htlc_id=0)
         self.payment_key = self.lnw._get_payment_key(payment_hash).hex()
         self.lnw.received_mpp_htlcs[self.payment_key] = ReceivedMPPStatus(
-            resolution=RecvMPPResolution.SETTLING,
-            htlcs=frozenset({ReceivedMPPHtlc(channel_id=CHANNEL, htlc=htlc, unprocessed_onion='00')}))
+            resolution=resolution, htlcs=frozenset({ReceivedMPPHtlc(channel_id=CHANNEL, htlc=htlc, unprocessed_onion='00')}))
+
+    def payment_arrives(self, payment_hash):
+        self.put_the_payment(payment_hash)
         self.callback = asyncio.create_task(self.lnw.hold_invoice_callbacks[payment_hash](payment_hash))
 
     def start(self):
@@ -241,6 +245,7 @@ class RefusedFundingCase(_SwapCase):
         helper = QESwapHelper()
         helper._wallet = SimpleNamespace(wallet=self.wallet, password=None)
         helper.swap_transport = Transport(self)
+        helper.requestTxUpdate.disconnect()  # after Failed it starts the timer of the rows, which a later cell would fire
         helper._tx = self.wallet.make_unsigned_transaction(  # the one of the rows
             coins=self.wallet.get_spendable_coins(), fee_policy=FeePolicy('eta:2'),
             outputs=[PartialTxOutput.from_address_and_value(DummyAddress.SWAP, ONCHAIN)])
@@ -291,6 +296,15 @@ class RefusedFundingCase(_SwapCase):
 
     def payment(self):
         return self.lnw.received_mpp_htlcs[self.payment_key].resolution.name
+
+    def left(self):
+        """what the wallet still has of the swap"""
+        payment_hash, stored = sha256(self.preimage), self.wallet.db.get_dict('submarine_swaps')
+        return [what for what, there in dict(
+            callback=payment_hash in self.lnw.hold_invoice_callbacks, stored=payment_hash.hex() in stored,
+            swap=self.swap is not None, address=len(self.sm._swaps_by_lockup_address) > 0,
+            payment=self.lnw.get_payment_info(payment_hash, direction=RECEIVED) is not None,
+            awaited=self.lnw.pending_client_swaps() != (0, 0)).items() if there]
 
     def spendable(self):
         return sum(coin.value_sats() for coin in self.wallet.get_spendable_coins())
@@ -907,6 +921,78 @@ class TestTheTransactionOfTheRows(RefusedFundingCase):
             'the transaction is not the one of the amount')
 
 
+class TestAnErrorAboutTheInvoice(RefusedFundingCase):
+    """r18 is the error before any payment"""
+
+    def an_error_after(self, what):
+        async def before_the_payment():
+            await what()
+            self.raised = True
+            raise SwapServerError('busy')
+        self.raised = False
+        self.before_the_payment = before_the_payment
+
+    async def assert_failed(self):
+        await self.until(lambda: self.states == [STARTED, FAILED])
+        self.assertEqual(([STARTED, FAILED], 'Error: busy'), (self.states, self.helper.userinfo))
+
+    async def test_e1_the_payment_came_and_its_callback_has_not_begun(self):
+        async def comes():
+            self.payment_arrives(sha256(self.preimage))
+        self.an_error_after(comes)
+        self.answer = self.accept
+        self.start()
+        await self.assert_failed()
+        await self.until(self.callback.done)
+        self.assertEqual(([], [], 'FAILED'), (self.sent, self.left(), self.payment()))
+        self.assertIsInstance(self.callback.exception(), OnionRoutingFailure)
+
+    async def test_e2_a_part_of_the_payment_came(self):
+        for resolution in (RecvMPPResolution.WAITING, RecvMPPResolution.EXPIRED, RecvMPPResolution.FAILED):
+            async def comes():
+                self.put_the_payment(sha256(self.preimage), resolution)
+            with self.subTest(resolution.name):
+                self.an_error_after(comes)
+                self.start()
+                await self.assert_failed()
+                self.assertEqual(([], 'FAILED'), (self.left(), self.payment()))
+
+    async def test_e3_the_funding_is_under_way(self):
+        async def sent():
+            self.payment_arrives(sha256(self.preimage))
+            await self.until(lambda: len(self.sent) == 1)
+        self.an_error_after(sent)
+        gate = self.held(self.accept)
+        self.start()
+        await self.until(lambda: self.raised)
+        gate.set()
+        await self.assert_success()
+        self.assertEqual(([70], 'SETTLING'), (self.heights(), self.payment()))
+
+    async def test_e4_the_first_send_was_refused(self):
+        async def refused():
+            self.payment_arrives(sha256(self.preimage))
+            await self.callback
+        self.an_error_after(refused)
+        await self.start_and_be_refused()
+        self.answer = self.accept
+        await self.mine_blocks(1)
+        await self.assert_success()
+        self.assertEqual(([70, 69], True), (self.heights(), self.raised))
+
+    async def test_e5_broadcast_again_in_the_classic_window(self):
+        """its transaction dialog is still open after the error"""
+        from electrum.gui.qt.send_tab import SendTab
+        self.an_error_after(lambda: asyncio.sleep(0))
+        self.start()
+        await self.assert_failed()
+        self.sm.create_transport = lambda: self.fail('the server is asked again')
+        window = mock.Mock()
+        SendTab.broadcast_transaction(
+            SimpleNamespace(wallet=self.wallet, window=window), SimpleNamespace(swap_payment_hash=sha256(self.preimage)))
+        self.assertEqual([mock.call.show_message('Swap cancelled')], window.mock_calls)
+
+
 _WINDOW = r'''
 ApplicationWindow {
     id: app
@@ -1242,6 +1328,24 @@ class TestFromOkOn(unittest.TestCase):
                 self.in_the_loop(lambda: None)  # whatever was scheduled before has begun
                 self.assertEqual(([asked], ['Confirm Lightning swap?'], []), (self.terms.asked, self.questions, self.errors))
 
+    def test_n1_a_swap_that_ends_before_its_schedule_returns(self):
+        """the asyncio thread is quick: the window is not left in Started"""
+        self.answer = self.helper.authProceed
+        schedule = asyncio.run_coroutine_threadsafe
+
+        def ended(coro, loop):
+            future = schedule(coro, loop)
+            future.result(10)
+            return future
+        for amount, asked in ((100_000, self.FORWARD), (-50_000, self.REVERSE)):
+            with self.subTest(amount):
+                self.terms.asked.clear()
+                self.ready(amount)
+                with mock.patch.object(qeswaphelper.asyncio, 'run_coroutine_threadsafe', ended):
+                    self.helper.executeSwap()
+                self.until(lambda: self.helper.state == FAILED and self.helper.valid)
+                self.assertEqual(([asked], FAILED, True), (self.terms.asked, self.helper.state, self.helper.valid))
+
     def test_n2_everything_changes_before_the_swap_runs(self):
         self.answer = self.helper.authProceed
         for amount, asked, rows in ((100_000, self.FORWARD, (100_000, 99_500, 500, '0.00%', 3900)),
@@ -1388,6 +1492,15 @@ class TestTheRealWindow(unittest.TestCase):
 
     def test_r15_two_fingers_on_ok_and_on_the_providers(self):
         self.run_the_cell('r15_two_fingers_on_ok_and_on_the_providers')
+
+    def test_r16_the_providers_before_the_prompt(self):
+        self.run_the_cell('r16_the_providers_before_the_prompt')
+
+    def test_r17_the_slider_before_the_prompt(self):
+        self.run_the_cell('r17_the_slider_before_the_prompt')
+
+    def test_r18_an_error_about_the_invoice(self):
+        self.run_the_cell('r18_an_error_about_the_invoice')
 
     def test_a_lost_block_of_main_qml_is_named(self):
         from .swap_refused_scene import cut

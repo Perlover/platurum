@@ -1232,7 +1232,13 @@ class SwapManager(Logger):
             "invoice": invoice,
             "refundPublicKey": refund_pubkey.hex(),
         }
-        await transport.send_request_to_server('addswapinvoice', request_data)
+        try:
+            await transport.send_request_to_server('addswapinvoice', request_data)
+        except Exception as e:
+            # Platurum: the error ends the swap, unless its funding has begun
+            if self.cancel_normal_swap(swap, reason='addswapinvoice failed'):
+                raise
+            self.logger.warning(f"addswapinvoice failed, going on with the swap: {e!r}")
         # wait for funding tx
         lnaddr = decode_bolt11_invoice(invoice)
         seconds_to_expiry = (lnaddr.date + lnaddr.get_expiry()) - now()

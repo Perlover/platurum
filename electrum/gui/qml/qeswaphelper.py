@@ -178,7 +178,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         self._fut_htlc_wait = None
         self._resending = False
         self._window_gone = False
-        self._asked = False  # Platurum (BR-873): Ok was pressed, and the question is not answered yet
+        self._asked = False
 
         self._service_available = False
         self._send_amount = 0
@@ -395,6 +395,18 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         if self._resending != resending:
             self._resending = resending
             self.resendingChanged.emit()
+
+    askedChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=askedChanged)
+    def asked(self):
+        """Platurum (BR-873): Ok was pressed, and the question, which might not be there yet, is not answered"""
+        return self._asked
+
+    @asked.setter
+    def asked(self, asked):
+        if self._asked != asked:
+            self._asked = asked
+            self.askedChanged.emit()
 
     availableSwapServersChanged = pyqtSignal()
     @pyqtProperty(QESwapServerNPubListModel, notify=availableSwapServersChanged)
@@ -878,14 +890,14 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         if not self._wallet.wallet.network:
             self.error.emit(_("You are offline."))
             return
-        self._asked = True
+        self.asked = True
         self._do_execute_swap()
 
     def _may_start(self) -> bool:
         return self._valid and self._state in [QESwapHelper.State.ServiceReady, QESwapHelper.State.Failed]
 
     def _not_confirmed(self):
-        self._asked = False
+        self.asked = False
         self.swap_slider_moved()  # what the rows did not follow under the question
 
     @auth_protect(message=_('Confirm Lightning swap?'), reject='_not_confirmed')
@@ -893,7 +905,7 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         if not self._may_start():  # Platurum (BR-873): another provider or wallet under the question
             self._not_confirmed()
             return
-        self._asked = False
+        self.asked = False
         if self.isReverse:
             lightning_amount = self._send_amount
             onchain_amount = self._receive_amount

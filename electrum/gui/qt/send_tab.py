@@ -797,6 +797,9 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         if hasattr(tx, 'swap_payment_hash'):
             sm = self.wallet.lnworker.swap_manager
             swap = sm.get_swap(tx.swap_payment_hash)
+            if swap is None:  # Platurum: it was cancelled, or ended by an error, when tx was broadcast before
+                self.window.show_message(_('Swap cancelled'))
+                return
             with sm.create_transport() as transport:
                 coro = sm.wait_for_htlcs_and_broadcast(
                     transport=transport, swap=swap, invoice=tx.swap_invoice, tx=tx)

@@ -39,7 +39,7 @@ M3Page {
     // the field when «Save» kept a label with it and the invoice can still be paid (not paid, not under way, not shown
     // as expired)
     readonly property bool _savedLabelShown: invoice.isSaved === true && (invoice.bip21Label || '') !== ''
-        && !root._paid && !root._inProgress && invoice.shownExpired !== true
+        && !root._paid && !root._shownInProgress && invoice.shownExpired !== true
     function takeLabel() {
         Qt.inputMethod.commit()
         return labelField.text
@@ -111,6 +111,11 @@ M3Page {
     readonly property bool _inProgress: invoice.status == Invoice.Inflight
         || invoice.status == Invoice.Routing
         || invoice.status == Invoice.Unconfirmed
+    // Platurum (BR-885): an on-chain payment being sent, or accepted and not heard of yet, too: for «Hide», the label field
+    // and the busy mark. Not for paymentUnderway(): what a later link does with the page does not depend on it
+    readonly property bool _shownInProgress: _inProgress
+        || invoice.status == Invoice.Broadcasting
+        || invoice.status == Invoice.Broadcast
     readonly property bool _paid: invoice.status == Invoice.Paid
     // the amount is shown as a figure only when it is a real amount (InvoiceDialog.qml:166-214)
     readonly property bool _amountValid: !_invoice_amount.isMax && !_invoice_amount.isEmpty
@@ -312,7 +317,7 @@ M3Page {
         ? 'error'
         : invoice.status == Invoice.Failed || invoice.status == Invoice.Unknown
             ? 'warn'
-            : _inProgress
+            : _shownInProgress
                 ? 'progress'
                 : _paid
                     ? 'done'
@@ -1000,7 +1005,7 @@ M3Page {
                     variant: 'text'
                     visible: !root._paid  // Platurum (BR-193, design C10)
                     // a payment in progress goes on when the page is left
-                    text: root._inProgress ? qsTr('Hide') : qsTranslate('ScanDialog', 'Cancel')
+                    text: root._shownInProgress ? qsTr('Hide') : qsTranslate('ScanDialog', 'Cancel')
                     onClicked: root.close()
                 }
                 Item {

@@ -97,6 +97,9 @@ class ToyNetwork:
             before_send()
         await self.interface.broadcast_transaction(tx)
 
+    async def get_history_for_scripthash(self, sh: str) -> list[dict]:
+        return await self.interface.get_history_for_scripthash(sh)
+
     async def try_broadcasting(self, tx: Transaction, name: str) -> bool:
         try:
             await self.broadcast_transaction(tx)

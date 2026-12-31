@@ -11,7 +11,8 @@ story says p2pkh, a co-signer's or watch-only) with two coins of 300 000 sat; li
 functions (loadPage ... _dropMadePages), its authentication (handleAuthRequired ...), its Back (onClosing, goBack) and
 explainMoney are cut out of the shipped main.qml (linter in that part: nothing is asserted on the text).
 Stand-ins: the four tabs; the network (records the tx, then the wallet hears of it — or refuses, or answers after 3 s or 8 s, or
-mines it first, or takes it and tells the wallet nothing); lnworker.pay_to_node (records, then paid / no path / paid after 3 s); «Can send» 1 000 000 sat and «there
+mines it first, or takes it and tells the wallet nothing, and has lost it when asked);
+lnworker.pay_to_node (records, then paid / no path / paid after 3 s); «Can send» 1 000 000 sat and «there
 are channels» in the Lightning stories; the LNURL-pay request (made by hand, handed to the resolver's signal); fiat:
 one sat = 0.0001 EUR, a quote comes when the story says so; the clock of invoices, moved 7 s on by every link, so two taps of one link never make one id.
 A = 50 000 sat, «coffee», label «beans»; B = 70 000 sat, «book», label «shelf»; lnA / lnB = Lightning invoices of the same
@@ -104,6 +105,15 @@ ApplicationWindow {
         if (!p || p.m3InvoicePage !== true || p.superseded === true) return JSON.stringify(null)
         var b = _find(p, function(i) { return i.variant === 'filled' && i.clicked !== undefined })
         return JSON.stringify(b ? b.text + (b.enabled ? ' ON' : ' off') : null)
+    }
+    // the controls of the invoice page on top: the text of the button that leaves it, its label field shown, its busy mark
+    function controls() {
+        var p = mainStackView.currentItem
+        if (!p || p.m3InvoicePage !== true || p.superseded === true) return JSON.stringify(null)
+        var leave = _find(p, function(i) { return i.clicked !== undefined && (i.text === 'Hide' || i.text === 'Cancel') })
+        var label = _find(p, function(i) { return i.objectName === 'invoiceLabelField' })
+        var busy = _find(p, function(i) { return i.animating !== undefined && i.phase !== undefined })
+        return JSON.stringify([leave ? leave.text : null, label !== null, busy !== null])
     }
     function firstRow() {
         var d = _find(mainStackView.currentItem, function(i) { return i.getKey !== undefined && i.width > 0 })
@@ -352,8 +362,9 @@ else:
 wallet.db.put('stored_height', 1010)
 for i in range(2):
     receive(wallet, 300_000, wallet.get_receiving_addresses()[i])
-sent, broadcast = [], []
+sent, broadcast, untold = [], [], []
 answers = list(args.get('broadcast', []))
+lost, asked = threading.Event(), []
 class Net:
     proxy = None
     def is_connected(self): return True
@@ -361,6 +372,10 @@ class Net:
     def get_server_height(self): return 1010
     def has_fee_mempool(self): return False
     def __getattr__(self, n): return None   # relay_fee, fee_estimates...: not known yet
+    async def get_history_for_scripthash(self, sh):   # no answer until the step «denied»; then the transaction is not there
+        while not lost.is_set(): await asyncio.sleep(0.02)
+        asked.append(sh)
+        return []
     async def broadcast_transaction(self, tx, **kw):
         broadcast.append([[o.address, o.value] for o in tx.outputs() if not wallet.is_mine(o.address)] + [tx.txid()])
         a = answers.pop(0) if answers else 'ok'
@@ -377,7 +392,11 @@ class Net:
             raise TxBroadcastServerReturnedError('refused by the cell')
         if a != 'untold':   # else the server took it and has not told the wallet yet
             wallet.adb.receive_tx_callback(Transaction(tx.serialize()), tx_height=TX_HEIGHT_UNCONFIRMED)
+        else:
+            untold.append(Transaction(tx.serialize()))
 wallet.network = Net()
+if args.get('asks'):   # the wallet asks about what a server accepted (every 0.05 s instead of two minutes)
+    wallet.taskgroup, wallet.ACCEPTED_TX_ASK_INTERVAL = util.OldTaskGroup(), 0.05
 def synced():   # the methods, not the flag: a sync event queued while the wallet was loaded would write the flag again
     wallet.is_up_to_date = wallet.adb.is_up_to_date = lambda: True
 if args.get('synced', True):
@@ -467,6 +486,7 @@ def look():
     r['typing'] = json.loads(w.typing())
     r['made'] = [len(ALIVE), json.loads(w.made())]
     r['pay'] = json.loads(w.payState())
+    r['controls'] = json.loads(w.controls())
     # the ids of the on-chain invoices the pages hold (the wallet's id: outputs and the time the link was read)
     r['ids'] = [a()._effectiveInvoice.get_id() for a in ALIVE if a() is not None and a()._effectiveInvoice is not None]
     r['live'] = sum(1 for a in ALIVE if a() is not None and not sip.isdeleted(a()))
@@ -555,6 +575,21 @@ try:
           for b in broadcast: mine(wallet, b[-1], 1012)
           util.trigger_callback('wallet_updated', wallet); settle(0.5)
           r = [wallet.get_invoice_status(i) for i in wallet.get_invoices()]
+      elif op == 'told':   # the server tells of the first transaction it was silent about
+          wallet.adb.receive_tx_callback(untold[0], tx_height=TX_HEIGHT_UNCONFIRMED); settle(0.5); r = None
+      elif op == 'denied':   # ... or, asked, does not have it; the number of the questions
+          lost.set()
+          t0 = time.monotonic()
+          while wallet._txs_accepted and time.monotonic() - t0 < 10: settle(0.05)
+          settle(0.5); r = len(asked)
+      elif op == 'replaced':   # ... or of another one, to B, with the same coin: the first will not come
+          from electrum.transaction import PartialTxOutput
+          from electrum.fee_policy import FixedFeePolicy
+          other = wallet.make_unsigned_transaction(
+              coins=[c for c in wallet.get_utxos() if c.prevout == untold[0].inputs()[0].prevout], fee_policy=FixedFeePolicy(5000),
+              outputs=[PartialTxOutput.from_address_and_value(ADDR['B'], 10_000)])
+          wallet.sign_transaction(other, None)
+          wallet.adb.receive_tx_callback(Transaction(other.serialize()), tx_height=TX_HEIGHT_UNCONFIRMED); settle(0.5); r = None
       elif op == 'back at once': w.back(); settle(0.05); r = None   # looked at while the page still comes in
       elif op == 'compose':   # letters the keyboard has not committed yet
           from PyQt6.QtGui import QInputMethodEvent
@@ -868,8 +903,8 @@ class TestPayOnChainInstead(Stories):
                 after = self.after(link, -1)
                 paid = pages.replace('Invoice >', 'Invoice* >')
                 self.assertEqual(([], paid, page, [('lnAfb', 50_000, 'explain-next')]), after[:4])
-                # (the text of this transaction is BR-832's, not this track's)
                 self.assertEqual([('A', 50_000)], [p[:2] for p in after[4]])
+                self.assertEqual(['explain-next'], [p[2] for p in after[4]])   # the invoice's description (BR-832)
 
 
 class TestLightning(Stories):

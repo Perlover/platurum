@@ -543,6 +543,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._notice_lock = threading.Lock()
         self._notice_holds = {}  # type: dict[str, str]
 
+        # Platurum, a computer: one token per transaction on its way to the server (broadcast), read at the quit
+        # (qedesktop). Tokens, not a counter: they are added on the GUI and OTP threads and taken away on the asyncio thread
+        self._broadcasts = set()
+
         self.sync_progress_timer = QTimer(self)
         self.sync_progress_timer.setSingleShot(False)
         self.sync_progress_timer.setInterval(2000)
@@ -1307,11 +1311,22 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             if always or hold_notice:
                 self.broadcastFailed.emit(txid, code, message)
 
+        token = object()
+
         async def broadcast_coro():
+            try:
+                await send_coro()
+            finally:
+                self._broadcasts.discard(token)
+
+        async def send_coro():
+            outcome = None
             try:
                 self.wallet.set_broadcasting(tx, broadcasting_status=PR_BROADCASTING)
                 self._logger.info('broadcasting tx in coroutine')
                 await self.wallet.network.broadcast_transaction(tx)
+                # Platurum (BR-831): the wallet keeps it as accepted until it hears of it (before any signal can fail)
+                outcome = PR_BROADCAST
             except TxBroadcastError as e:
                 self._logger.error(repr(e))
                 failed('', e.get_message_for_gui())
@@ -1326,12 +1341,14 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 self.broadcastSucceeded.emit(txid)
                 self.historyModel.requestRefresh.emit()  # via qt thread
             finally:
-                self.wallet.set_broadcasting(tx, broadcasting_status=None)
+                self.wallet.set_broadcasting(tx, broadcasting_status=outcome)
 
         coro = broadcast_coro()
+        self._broadcasts.add(token)
         try:
             asyncio.run_coroutine_threadsafe(coro, get_asyncio_loop())
         except Exception as e:
+            self._broadcasts.discard(token)
             coro.close()
             self._logger.exception("could not schedule the broadcast")
             failed('', repr(e), always=False)

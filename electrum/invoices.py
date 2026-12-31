@@ -272,7 +272,6 @@ class BaseInvoice(StoredObject):
 @dataclasses.dataclass(kw_only=True)
 class Invoice(BaseInvoice):
     lightning_invoice: Optional[str]
-    _broadcasting_status = None # can be None or PR_BROADCASTING or PR_BROADCAST
 
     def __post_init__(self):
         super().__post_init__()
@@ -290,9 +289,6 @@ class Invoice(BaseInvoice):
         if self.bolt12_invoice and amount_msat != self.bolt12_invoice.invoice_amount:
             raise Exception("cannot overwrite bolt12 invoice amount, request correct invoice beforehand")
         super().set_amount_msat(amount_msat)
-
-    def get_broadcasting_status(self):
-        return self._broadcasting_status
 
     def get_address(self) -> Optional[str]:
         address = None

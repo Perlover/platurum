@@ -80,7 +80,7 @@ from .address_synchronizer import (
     TX_TIMESTAMP_INF
 )
 from .invoices import BaseInvoice, Invoice, Request, PR_PAID, PR_UNPAID, PR_EXPIRED, PR_UNCONFIRMED, PR_INFLIGHT
-from .invoices import PR_FAILED, PR_UNKNOWN
+from .invoices import PR_FAILED, PR_UNKNOWN, PR_BROADCASTING, PR_BROADCAST
 from .contacts import Contacts
 from .mnemonic import Mnemonic
 from .lnworker import LNWallet
@@ -403,6 +403,38 @@ class PiechartBalance:
         return self.confirmed + self.unconfirmed + self.unmatured + self.frozen + self.lightning + self.lightning_frozen
 
 
+class AcceptedTx:
+    """Platurum (BR-831): one acceptance of a transaction by a server (an accepted resend is another one)"""
+    __slots__ = ('tx',)
+
+    def __init__(self, tx: Transaction):
+        self.tx = tx
+
+
+def tx_pays_invoice(tx: Transaction, invoice: Invoice) -> bool:
+    """Platurum (BR-831): does each output of the invoice have an output of its own in `tx` - the same script, the same
+    amount («!»: any)? Another amount to the same address is another payment. An invoice without outputs (Lightning without
+    an address or without an amount) is not paid by any transaction."""
+    asked = [(o.scriptpubkey, o.value) for o in invoice.get_outputs()]
+    if not asked:
+        return False
+    left = [(o.scriptpubkey, o.value) for o in tx.outputs()]
+    any_amount = []
+    for spk, value in asked:
+        if parse_max_spend(value):
+            any_amount.append(spk)
+        elif (spk, value) in left:
+            left.remove((spk, value))
+        else:
+            return False
+    scripts = [spk for spk, _value in left]
+    for spk in any_amount:
+        if spk not in scripts:
+            return False
+        scripts.remove(spk)
+    return True
+
+
 class Abstract_Wallet(ABC, Logger, EventListener):
     """
     Wallet classes are created to handle various address generation methods.
@@ -411,6 +443,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
 
     max_change_outputs = 3
     gap_limit_for_change = None  # type: int | None
+    # Platurum (BR-831): how often a server is asked about a transaction it accepted and then told us nothing of (seconds).
+    # Its index may be behind its node; another server may get the transaction later
+    ACCEPTED_TX_ASK_INTERVAL = 120
 
     txin_type: str
     wallet_type: str
@@ -435,6 +470,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         self.lock = self.adb.lock
         self._last_full_history = None
         self._paid_invoice_keys_cache = set()  # type: Set[str]
+        # Platurum (BR-831, track paid-once): the transactions on their way to a server, and those a server accepted that this
+        # wallet has not heard of yet, by txid (set_broadcasting). Access with self.lock. Never in the file: after a restart
+        # the first synchronization finds the transaction, and one that never got through does not close its invoice
+        self._txs_being_sent = {}  # type: Dict[str, Transaction]
+        self._txs_accepted = {}  # type: Dict[str, AcceptedTx]
         self._coin_price_cache = {}
         self._default_labels = {}
         # Platurum (BR-654, track labels plan v2 E6): set by stop() before its last write; the deferred writes of the labels
@@ -689,6 +729,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
     def on_event_adb_added_tx(self, adb, tx_hash: str, tx: Transaction):
         if self.adb != adb:
             return
+        self._end_sent_txs_on_added_tx(tx_hash, tx)
         if not self.tx_is_related(tx):
             return
         self.clear_tx_parents_cache()
@@ -1535,7 +1576,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         the same write as the invoice; stripped, an empty one removes the kept label. None (every other caller) leaves
         the kept label as it is."""
         key = invoice.get_id()
-        if not invoice.is_lightning():
+        # Platurum (BR-832): a Lightning invoice with a fallback address too, as when the wallet is loaded
+        # (_update_onchain_invoice_paid_detection): paid on-chain, its description is the transaction's
+        if not invoice.is_lightning() or invoice.get_address():
             if self.is_onchain_invoice_paid(invoice)[0]:
                 _logger.info("saving invoice... but it is already paid!")
             with self.lock:
@@ -2784,8 +2827,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         all_strats = BumpFeeStrategy.all()
         # are we paying max?
         invoices = self.get_relevant_invoices_for_tx(tx.txid())
-        if len(invoices) == 1 and len(invoices[0].outputs) == 1:
-            if invoices[0].outputs[0].value == '!':
+        # (get_outputs: a Lightning invoice paid through its fallback address holds no `outputs`, BR-832)
+        if len(invoices) == 1 and len(invoices[0].get_outputs()) == 1:
+            if invoices[0].get_outputs()[0].value == '!':
                 return all_strats, all_strats.index(BumpFeeStrategy.DECREASE_PAYMENT)
         # do not decrease payment if it is a swap
         if self.get_swaps_by_funding_tx(tx):
@@ -3385,19 +3429,29 @@ class Abstract_Wallet(ABC, Logger, EventListener):
     def get_invoice_status(self, invoice: BaseInvoice):
         """Returns status of (incoming) request or (outgoing) invoice."""
         # PR_PAID is terminal (reorgs clear the cache in _update_onchain_invoice_paid_detection)
-        if isinstance(invoice, Invoice) and invoice.get_id() in self._paid_invoice_keys_cache:
+        is_outgoing = isinstance(invoice, Invoice)
+        if is_outgoing and invoice.get_id() in self._paid_invoice_keys_cache:
             return PR_PAID
         # lightning invoices can be paid onchain
+        unpaid_status = PR_UNPAID
         if invoice.is_lightning() and self.lnworker:
             status = self.lnworker.get_invoice_status(invoice)
-            if status != PR_UNPAID:
+            # Platurum (BR-832): a failed Lightning attempt does not hide a payment to the fallback address
+            if is_outgoing and status == PR_FAILED:
+                unpaid_status = status
+            elif status != PR_UNPAID:
                 return self.check_expired_status(invoice, status)
+        if is_outgoing and invoice.is_lightning() and invoice.get_amount_msat() is None:
+            # Platurum (BR-832): the amount typed for it is in the stored invoice of the same payment hash
+            invoice = self._invoices.get(invoice.get_id()) or invoice
+        # Platurum (BR-831): read before the on-chain payment is looked for: a transaction that arrives in between takes its
+        # mark away, and would be seen by neither
+        sent_status = self._get_sent_status(invoice) if is_outgoing else None
         paid, conf = self.is_onchain_invoice_paid(invoice)
         if not paid:
-            if isinstance(invoice, Invoice):
-                if status := invoice.get_broadcasting_status():
-                    return status
-            status = PR_UNPAID
+            if sent_status:
+                return sent_status
+            status = unpaid_status
         elif conf == 0:
             status = PR_UNCONFIRMED
         else:
@@ -3511,16 +3565,108 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             util.trigger_callback('request_status', self, request.get_id(), status)
         self._update_onchain_invoice_paid_detection(invoice_keys)
 
-    def set_broadcasting(self, tx: Transaction, *, broadcasting_status: Optional[int]):
+    # --- Platurum (BR-831, track paid-once plan v1 D1-D4 + check E1-E7): what was sent and is not in the wallet yet. The
+    # state is the wallet's, by transaction, not a mark on an invoice object: every copy, id and page of what the
+    # transaction pays gets one answer ---
+    def set_broadcasting(self, tx: Transaction, *, broadcasting_status: Optional[int]) -> None:
+        """PR_BROADCASTING: `tx` is on its way to a server; PR_BROADCAST: a server accepted it; None: it was refused, or the
+        sending ended in some other way - an earlier acceptance of the same transaction stays."""
+        txid = tx.txid()
+        accepted = None
+        with self.lock:
+            if broadcasting_status == PR_BROADCASTING:
+                self._txs_being_sent[txid] = tx
+            else:
+                self._txs_being_sent.pop(txid, None)
+                # (kept only while the wallet has not got it, and only if it will hear of it)
+                if (broadcasting_status == PR_BROADCAST and self.db.get_transaction(txid) is None
+                        and self.tx_is_related(tx)):
+                    accepted = self._txs_accepted[txid] = AcceptedTx(tx)
+        if accepted:
+            self._start_following_accepted_tx(txid, accepted)
+        self._trigger_status_of_invoices_touched_by_tx(tx)
+
+    def _get_sent_status(self, invoice: Invoice) -> Optional[int]:
+        with self.lock:
+            accepted = [a.tx for a in self._txs_accepted.values()]
+            being_sent = list(self._txs_being_sent.values())
+        if any(tx_pays_invoice(tx, invoice) for tx in accepted):
+            return PR_BROADCAST
+        if any(tx_pays_invoice(tx, invoice) for tx in being_sent):
+            return PR_BROADCASTING
+        return None
+
+    def _end_sent_txs_on_added_tx(self, txid: str, tx: Transaction) -> None:
+        """the wallet got `tx`: its own status takes over from here; and the accepted ones it replaced will not come. Only a
+        transaction the server told of replaces: one the wallet made itself (local) may spend the same coin, while the
+        accepted one is in the network."""
+        replaced = []
+        with self.lock:
+            self._txs_being_sent.pop(txid, None)
+            self._txs_accepted.pop(txid, None)
+            if self._txs_accepted and self.adb.get_tx_height(txid).height() >= TX_HEIGHT_UNCONF_PARENT:
+                spent = {txin.prevout for txin in tx.inputs()}
+                for other_txid, other in list(self._txs_accepted.items()):
+                    if any(txin.prevout in spent for txin in other.tx.inputs()):
+                        replaced.append(self._txs_accepted.pop(other_txid).tx)
+        for other_tx in replaced:
+            self.logger.info(f'accepted tx {other_tx.txid()} was replaced by {txid}')
+            self._trigger_status_of_invoices_touched_by_tx(other_tx)
+
+    def _start_following_accepted_tx(self, txid: str, accepted: AcceptedTx) -> None:
+        network, taskgroup = self.network, self.taskgroup
+        if network is None or taskgroup is None:
+            return
+
+        async def spawn():
+            try:
+                await taskgroup.spawn(self._follow_accepted_tx(txid, accepted))
+            except Exception as e:  # the wallet is being stopped
+                self.logger.info(f'accepted tx {txid} is not followed: {type(e).__name__}')
+        asyncio.run_coroutine_threadsafe(spawn(), util.get_asyncio_loop())
+
+    async def _follow_accepted_tx(self, txid: str, accepted: AcceptedTx) -> None:
+        """Until the wallet hears of the transaction the server is asked for it. Two denials in a row: it is not in the
+        network, its invoice can be paid again. One is not enough: a server's index may be behind its node. No answer says
+        nothing. (An exception must not leave this task: it would end the wallet's task group.)"""
+        denials = 0
+        while denials < 2:
+            await asyncio.sleep(self.ACCEPTED_TX_ASK_INTERVAL)
+            if self._txs_accepted.get(txid) is not accepted:
+                return
+            try:
+                denials = 0 if await self._server_has_tx(txid, accepted.tx) else denials + 1
+            except Exception as e:
+                self.logger.info(f'no answer about accepted tx {txid}: {type(e).__name__}')
+        with self.lock:
+            if self._txs_accepted.get(txid) is not accepted:
+                return
+            self._txs_accepted.pop(txid)
+        self.logger.info(f'accepted tx {txid} is not known to the server')
+        try:
+            self._trigger_status_of_invoices_touched_by_tx(accepted.tx)
+        except Exception as e:  # a listener's
+            self.logger.info(f'the end of accepted tx {txid} was not told to all: {type(e).__name__}')
+
+    async def _server_has_tx(self, txid: str, tx: Transaction) -> bool:
+        """by the history of an address of ours that `tx` spends from or pays to. (Not by network.get_transaction: it answers
+        from our own copy of what we sent.) None left (an imported one was deleted): we will not hear of `tx`, a denial."""
+        addresses = [self.adb.get_txin_address(txin) for txin in tx.inputs()] + [o.address for o in tx.outputs()]
+        address = next((addr for addr in addresses if self.is_mine(addr)), None)
+        if address is None:
+            return False
+        history = await self.network.get_history_for_scripthash(bitcoin.address_to_scripthash(address))
+        return any(item['tx_hash'] == txid for item in history)
+
+    def _trigger_status_of_invoices_touched_by_tx(self, tx: Transaction) -> None:
         request_keys, invoice_keys = self.get_invoices_and_requests_touched_by_tx(tx)
         for key in invoice_keys:
             if key in self._paid_invoice_keys_cache:
-                # already-paid invoices ignore _broadcasting_status; skip the prevout scan
+                # already-paid invoices ignore what is being sent; skip the prevout scan
                 continue
             invoice = self._invoices.get(key)
             if not invoice:
                 continue
-            invoice._broadcasting_status = broadcasting_status
             status = self.get_invoice_status(invoice)
             util.trigger_callback('invoice_status', self, key, status)
 

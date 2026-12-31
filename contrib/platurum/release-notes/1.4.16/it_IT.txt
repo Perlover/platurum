@@ -1,0 +1,3 @@
+• Se apri di nuovo la stessa fattura subito dopo averla pagata on-chain, il portafoglio non propone più di pagarla una seconda volta.
+• Due tocchi in rapida successione nella finestra di scambio non avviano più due scambi.
+• Se paghi on-chain una fattura Lightning, la sua descrizione ora appare subito nella cronologia.

@@ -1,0 +1,3 @@
+• Se abrir novamente a mesma fatura logo depois de a pagar on-chain, a carteira já não propõe que a pague uma segunda vez.
+• Dois toques rápidos na janela de swap já não iniciam dois swaps.
+• Se pagar on-chain uma fatura Lightning, a descrição da fatura aparece agora de imediato no histórico.

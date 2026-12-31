@@ -14,10 +14,13 @@ from the function under test.
 - TestReadAgain: a channel read again from the wallet file.
 - TestRebuild: the commitment rebuilt for a number has the txid the other side holds for it.
 - TestValidate, TestOpening: the two sides' keys must differ; such an opening ends before funding_created.
-- TestBackups: an imported backup answers as before.
+- TestOursWithoutToLocal: our commitment, not in this copy of the channel, with a payment and without a share of ours.
+- TestTheirPaymentsWithoutOurShare: the remote's commitment with a payment that we know and without a share of ours.
+- TestBackups, TestBackupsNoAnchors: imported backups; one that shares only the payment key answers as before.
 """
 import asyncio
 import contextlib
+import dataclasses
 import logging
 import os
 import re
@@ -29,10 +32,11 @@ from electrum.lnchannel import Channel, ChannelBackup, ChannelState
 from electrum.lnutil import LOCAL, REMOTE, UpdateAddHtlc, OnlyPubkeyKeypair, ChannelConfig, ChannelType, LnFeatures
 from electrum.penalty_presign import sweep_their_ctx_watchtower
 from electrum.storage import WalletStorage
-from electrum.transaction import PartialTransaction
+from electrum.transaction import PartialTransaction, Transaction
 from electrum.wallet_db import WalletDB
 
 from . import ElectrumTestCase, restore_wallet_from_text__for_unittest
+from . import test_copy_htlcs as _cp
 from . import test_our_newer_ctx as _on
 from . import test_to_remote_without_pcp as _tr
 from .channel_backup_helpers import AnyKeystoreFactory, ELECTRUM_WORDS, _config, _finish
@@ -110,6 +114,22 @@ class _Side(_tr._Closed):
             root.removeHandler(handler)
             root.setLevel(level)
         return is_local, kinds(infos), lines
+
+    async def take_all(self, ctx) -> dict:
+        """all that the batcher has, anchors apart, is swept and mined: {outpoint: sat}, for ctx and what spends it"""
+        taken, queue = {}, self.alice.network.tx_queue
+        for batch in list(self.alice.wallet.txbatcher.tx_batches.values()):  # what the remote can take too has its own
+            if all(info.is_anchor() for info in batch.batch_inputs.values()):
+                continue
+            await batch.run_iteration()
+            while not queue.empty():
+                tx = Transaction(queue.get_nowait().serialize_to_network())
+                for txin in tx.inputs():
+                    prev = self.adb.db.get_transaction(txin.prevout.txid.hex())
+                    if prev and (prev.txid() == ctx.txid() or ctx.txid() in {i.prevout.txid.hex() for i in prev.inputs()}):
+                        taken[txin.prevout.to_str()] = prev.outputs()[txin.prevout.out_idx].value
+                self.mined(tx)
+        return taken
 
     def fundee_with(self, seed: int, sat: int, **kw):
         """bob opened the channel and pays its fees; alice has `sat` in it. (alice's channel, bob's channel)"""
@@ -453,6 +473,11 @@ class TestWhoseCommitmentNoAnchors(_Side):
         self.pay(a, b, 0x39)
         self.alice._add_channel(old)
         self.assertEqual((False, [], [self.NOT_SURE]), self.answer(old, self.ctx_of(b)))
+
+    async def test_ours_without_to_local(self):
+        """who closed is known; as in a channel that shares no key, nothing is taken"""
+        a, _b, old = TestOursWithoutToLocal.older_file(self, 0x9e, ('delayed_basepoint',))
+        self.assertEqual((True, [], [WE_CLOSED]), self.answer(old, self.ctx_of(a)))
 
     async def test_ours(self):
         a, b = self.pair_with(0x9d)
@@ -905,8 +930,223 @@ class TestOpening(_Pair):
         self.assertEqual(('refused', [KEYS_MUST_DIFFER], False, 0, []), outcome)
 
 
-class TestBackups(_Side):
-    """an imported backup answers as before"""
+TO_LOCAL_KEYS = TestWhoseCommitment.OTHER_KEYS
+MIRROR = dict(points=True, delay=True)
+NOT_SURE = 'not sure who closed. maybe co-op close?'
+
+
+class TestOursWithoutToLocal(_Side, _on._Newer):
+    """our commitment that another copy of this wallet has published: all we had is in payments, or below the dust limit.
+    The two sides share a key"""
+    # without the payment key
+    KEY_SETS = ((('delayed_basepoint',), {}), (('revocation_basepoint',), {}), (TO_LOCAL_KEYS, MIRROR))
+
+    def older_file(self, seed: int, names, **kw):
+        """(alice's channel in the copy that went on, bob's, alice's in the older file): all alice had is in a payment"""
+        a, b = self.fundee_with(seed, 100_000)
+        old, old_b = self.fundee_with(seed, 100_000)
+        for x, y in ((a, b), (old, old_b)):
+            same_keys(x, y, names, **kw)
+        self.alice._channels.clear()
+        self.alice._add_channel(old)
+        self.offer(a, b, preimage=b'\x41' * 32, sat=99_950)
+        force_state_transition(a, b)
+        self.assertEqual((0, 1), (old.get_latest_ctn(LOCAL), a.get_latest_ctn(LOCAL)))
+        return a, b, old
+
+    def of_one_number(self, seed: int, names, **kw):
+        """each copy has another commitment 1; in that of the other copy there are two payments to alice, and no share of
+        hers. (alice's channel in the other copy, bob's, alice's in this copy, bob's as this copy knows it)"""
+        a, b = self.fundee_with(seed, 100)
+        old, old_b = self.fundee_with(seed, 100)
+        for x, y in ((a, b), (old, old_b)):
+            same_keys(x, y, names, **kw)
+            self.offer(y, x, preimage=_tr.PREIMAGE, sat=200_000)
+        self.alice._channels.clear()
+        self.alice._add_channel(old)
+        self.offer(b, a, preimage=_on.HELD, sat=300_000)
+        force_state_transition(b, a)
+        force_state_transition(old_b, old)
+        self.assertEqual((1, 1), (old.get_latest_ctn(LOCAL), a.get_latest_ctn(LOCAL)))
+        self.assertNotEqual(self.ctx_of(a).txid(), self.ctx_of(old).txid())
+        return a, b, old, old_b
+
+    async def test_the_second_stage_is_swept(self):
+        for i, (names, kw) in enumerate(self.KEY_SETS):
+            with self.subTest(names=names):
+                a, _b, old = self.older_file(0xb1 + i, names, **kw)
+                ctx = self.ctx_of(a)
+                first = self.first_stage([self.info(a, ctx, 'offered-htlc')])
+                states = []
+                with self.up_to_date():
+                    self.mined(ctx)
+                    self.mine_blocks(_tr.DEEP)
+                    states.append(await self.watch(old, ctx))
+                    self.mined(first)
+                    states.append(await self.watch(old, ctx))
+                    self.mine_blocks(5)  # our delay
+                    taken = await self.take_all(ctx)
+                    self.mine_blocks(_tr.DEEP)
+                    states.append(await self.watch(old, ctx))
+                self.assertEqual(([CLOSED, CLOSED, REDEEMED], {f'{first.txid()}:0': 99_950}), (states, taken))
+
+    async def test_of_one_number(self):
+        for i, (names, kw) in enumerate(self.KEY_SETS):
+            with self.subTest(names=names):
+                a, _b, old, _old_b = self.of_one_number(0xb5 + i, names, **kw)
+                self.assertEqual((True, ['local_anchor'] + ['our_ctx_htlc_no_remote_sig'] * 2, [WE_CLOSED]),
+                                 self.answer(old, self.ctx_of(a)))
+
+    async def test_revoked_by_us(self):
+        """there is nothing to claim in it: as before, our anchor is not spent"""
+        for i, (names, kw) in enumerate(self.KEY_SETS):
+            with self.subTest(names=names):
+                a, _b, old, old_b = self.of_one_number(0xb9 + i, names, **kw)
+                self.pay(old_b, old, 0x62)
+                self.assertEqual(3, old.get_oldest_unrevoked_ctn(LOCAL))
+                self.assertEqual((False, [], [NOT_SURE]), self.answer(old, self.ctx_of(a)))
+
+    async def test_payment_key_too(self):
+        """as before"""
+        for i, (names, kw) in enumerate(((('payment_basepoint',), {}), (('payment_basepoint',) + TO_LOCAL_KEYS, MIRROR))):
+            with self.subTest(names=names):
+                a, _b, old = self.older_file(0xbd + i, names, **kw)
+                self.assertEqual(THEIRS, self.answer(old, self.ctx_of(a)))
+
+    async def test_a_collaborative_close_paying_to_their_to_remote_script(self):
+        for i, (names, kw) in enumerate(self.KEY_SETS):
+            with self.subTest(names=names):
+                a, b = self.pair(0xc1 + i)
+                same_keys(a, b, names, **kw)
+                self.pay(a, b, 0x34)
+                their_script = b'\x00\x20' + sha256(_tr.to_remote_script(b))
+                self.assertEqual((False, [], [NOT_SURE]), self.answer(a, self.coop_close(a, b, their_script)))
+
+
+class TestTheirPaymentsWithoutOurShare(_Side, _on._Newer):
+    """the remote's commitment, where our share is below the dust limit: the payments that this copy knows are taken"""
+
+    def we_opened(self, seed: int, *, behind: bool, preimages=(_tr.PREIMAGE, _on.HELD)):
+        """(bob's channel, alice's in this copy). Alice pays the fees, and has 1100 sat. Two copies of one channel: with
+        `behind`, this one does not have the last payment. Alice may reveal the first of `preimages` by default"""
+        out = []
+        for payments in (2 if behind else 1, 1):
+            a, b = create_test_channels(alice_lnwallet=self.alice, bob_lnwallet=self.bob, random_seed=bytes([seed]) * 32,
+                                        local_msat=1_100_000, remote_msat=1_000_000_000, feerate=253)
+            same_keys(a, b, TO_LOCAL_KEYS, **MIRROR)
+            for preimage, sat in list(zip(preimages, (200_000, 300_000)))[:payments]:
+                self.offer(b, a, preimage=preimage, sat=sat)
+                force_state_transition(b, a)
+            out.append((a, b))
+        (_a, b), (old, _old_b) = out
+        self.alice._channels.clear()
+        self.alice._add_channel(old)
+        return b, old
+
+    async def taken_from(self, chan, ctx) -> list:
+        with self.up_to_date():
+            self.mined(ctx)
+            self.mine_blocks(5)  # our delay
+            await self.watch(chan, ctx)
+            return sorted((await self.take_all(ctx)).values())
+
+    async def test_the_file_is_not_behind(self):
+        b, chan = self.we_opened(0xc5, behind=False)
+        self.assertEqual([200_000], await self.taken_from(chan, self.ctx_of(b)))
+
+    async def test_the_file_is_one_behind(self):
+        """what it took before is still taken"""
+        b, chan = self.we_opened(0xc6, behind=True)
+        ctx = self.ctx_of(b)
+        self.assertEqual([330, 330, 200_000, 300_000, 500_000], [o.value for o in ctx.outputs()])
+        self.assertEqual([200_000, 500_000], await self.taken_from(chan, ctx))
+
+    async def test_the_file_is_one_behind_and_we_cannot_take_the_payment(self):
+        """its preimage is not public: the output is watched as before, not only until the payment expires"""
+        b, chan = self.we_opened(0xc9, behind=True, preimages=(_on.HELD, _tr.PREIMAGE))
+        self.assertEqual(
+            (True, ['local_anchor', 'our_ctx_htlc_no_remote_sig', 'our_ctx_htlc_no_remote_sig', 'our_ctx_to_local'], [WE_CLOSED]),
+            self.answer(chan, self.ctx_of(b)))
+
+    async def test_revoked(self):
+        _a, b, old, old_b = TestOursWithoutToLocal.of_one_number(self, 0xc7, TO_LOCAL_KEYS, **MIRROR)
+        self.pay(old_b, old, 0x62)
+        self.assertEqual(3, old.get_oldest_unrevoked_ctn(REMOTE))
+        self.assertEqual((True, ['local_anchor', 'our_ctx_to_local', 'their_ctx_htlc_for_revoked_ctx'], [WE_CLOSED]),
+                         self.answer(old, self.ctx_of(b)))
+
+    async def test_the_htlc_key_too(self):
+        """no commitment of ours can have a payment then, that could be taken for one of the remote's"""
+        for sent in (True, False):
+            with self.subTest(sent=sent):
+                a, b = self.pair(0xc8)
+                same_keys(a, b, TO_LOCAL_KEYS + ('htlc_basepoint',), **MIRROR)
+                src, dst = (a, b) if sent else (b, a)
+                self.offer(src, dst, preimage=_tr.PREIMAGE, sat=100_000)
+                with self.assertRaisesRegex(lnutil.LNProtocolWarning, 'failed verifying HTLC signatures'):
+                    force_state_transition(src, dst)
+
+
+class _Backups(_Side, _cp._Copy):
+
+    def imported(self, a, ctx, *, version: int = 3) -> ChannelBackup:
+        """the copy of alice's channel, as this version of the app or an older one made it, in a wallet without the channel"""
+        self.alice._channels.clear()
+        self.alice._add_channel(a)
+        backup = self.only_a_copy(a, ctx)
+        if version == 3:
+            return backup
+        ours = a.config[LOCAL].payment_basepoint.pubkey if version else None
+        storage = dataclasses.replace(backup.cb, backup_version=version, local_payment_basepoint=ours)
+        old = ChannelBackup(storage, lnworker=self.alice)
+        old.get_funding_tx = backup.get_funding_tx
+        self.alice._channel_backups[old.channel_id] = old
+        return old
+
+    @staticmethod
+    def amounts(ctx, infos) -> dict:
+        """{name: sat}, without the anchors"""
+        return {info.name: ctx.outputs()[int(prevout.split(':')[1])].value
+                for prevout, info in infos.items() if not info.name.endswith('_anchor')}
+
+    def closed_by(self, seed: int, names, **kw):
+        """name -> (alice's channel, the commitment that closed it)"""
+        a, b = self.pair(seed)
+        same_keys(a, b, names, **kw)
+        self.pay(a, b, 0x51)
+        yield 'ours', a, self.ctx_of(a)
+        yield 'theirs', a, self.ctx_of(b)
+        a, b = self.pair(seed + 1)
+        same_keys(a, b, names, **kw)
+        self.with_htlcs(a, b)
+        yield 'theirs, with payments', a, self.ctx_of(b)
+        a, b = self.fundee_with(seed + 2, 300_000)
+        same_keys(a, b, names, **kw)
+        self.pay(b, a, 0x52, sat=1_000)
+        revoked = self.ctx_of(b)
+        self.pay(b, a, 0x53, sat=400_000)
+        yield 'theirs, revoked', a, revoked
+
+    async def until_redeemed(self, backup, ctx):
+        """(all that is taken, the states, can it be deleted, is it still there)"""
+        states, deletable, there = [], [], []
+
+        async def step():
+            states.append(await self.watch(backup, ctx))
+            deletable.append(backup.can_be_deleted())
+            there.append(self.is_there(backup))
+        with self.up_to_date():
+            self.mined(ctx)
+            self.mine_blocks(5)  # our delay
+            await step()
+            taken = await self.take_all(ctx)
+            self.mine_blocks(_tr.DEEP)
+            await step()
+        return sorted(taken.values()), states, deletable, there
+
+
+class TestBackups(_Backups):
+    """imported backups; the answers for one that shares only the payment key are as before"""
 
     async def test_imported(self):
         a, b = self.pair(0x71)
@@ -921,6 +1161,82 @@ class TestBackups(_Side):
             got[name] = is_local, kinds(infos)
         self.assertEqual(RECORDED_IMPORTED, got)
 
+    # the shares, in sat: 5 BTC each and a payment of 10 000; or two payments; or the remote had 1 000 000 and we 300 000,
+    # and it paid 1 000. The opener pays 1124 weight units and 172 for each payment, at 6000 sat/kw, and both anchors
+    CALM = (500_000_000 - 10_000 - 6_744 - 660, 500_000_000 + 10_000)
+    WITH_PAYMENTS = (500_000_000 - 100_000 - 8_808 - 660, 500_000_000 - 200_000)
+    REVOKED = (300_000 + 1_000, 1_000_000 - 1_000 - 6_744 - 660)
+
+    async def test_other_keys(self):
+        """the remote's commitments are the remote's, whatever version made the copy. Our share comes back, and so does the
+        output that has the script of our to_local"""
+        def theirs(ours, other):
+            return False, {'their_ctx_to_remote_backup': ours, 'our_ctx_to_local': other}
+        for version in (3, 2):
+            with self.subTest(version=version):
+                got = {}
+                for name, a, ctx in self.closed_by(0xd1, TO_LOCAL_KEYS, **MIRROR):
+                    is_local, infos = self.imported(a, ctx, version=version).get_ctx_sweep_info(ctx)
+                    got[name] = is_local, self.amounts(ctx, infos)
+                self.assertEqual({
+                    'ours': (True, {'our_ctx_to_local': self.CALM[0]}),
+                    'theirs': theirs(*self.CALM),
+                    'theirs, with payments': theirs(*self.WITH_PAYMENTS),
+                    'theirs, revoked': theirs(*self.REVOKED)}, got)
+
+    async def test_payment_key_too(self):
+        """the outputs do not tell the two sides apart: both shares are taken, whosever commitment it is"""
+        for version in (3, 2):
+            with self.subTest(version=version):
+                got = {}
+                for name, a, ctx in self.closed_by(0xd5, ('payment_basepoint',) + TO_LOCAL_KEYS, **MIRROR):
+                    is_local, infos = self.imported(a, ctx, version=version).get_ctx_sweep_info(ctx)
+                    got[name] = is_local, kinds(infos), sorted(
+                        sat for info_name, sat in self.amounts(ctx, infos).items() if not info_name.endswith('_no_remote_sig'))
+                both = ['local_anchor', 'our_ctx_to_local', 'their_ctx_to_remote_backup']
+                self.assertEqual({
+                    'ours': (True, both, sorted(self.CALM)),
+                    'theirs': (True, both, sorted(self.CALM)),
+                    'theirs, with payments': (True, sorted(both + ['our_ctx_htlc_no_remote_sig'] * 2),
+                                              sorted(self.WITH_PAYMENTS)),
+                    'theirs, revoked': (True, both, sorted(self.REVOKED))}, got)
+
+    async def _until_redeemed(self, seed: int, names, scenes: dict):
+        for name, a, ctx in list(self.closed_by(seed, names, **MIRROR)):
+            if name in scenes:
+                with self.subTest(name=name):
+                    backup = self.imported(a, ctx)
+                    self.assertEqual((sorted(scenes[name]), [CLOSED, REDEEMED], [False, True], [True, False]),
+                                     await self.until_redeemed(backup, ctx))
+
+    async def test_other_keys_until_redeemed(self):
+        """nothing in the remote's commitment is waited for as a payment that another copy could take"""
+        await self._until_redeemed(0xd9, TO_LOCAL_KEYS, {
+            'theirs': self.CALM, 'theirs, with payments': self.WITH_PAYMENTS, 'theirs, revoked': self.REVOKED})
+
+    async def test_payment_key_too_until_redeemed(self):
+        await self._until_redeemed(0xdd, ('payment_basepoint',) + TO_LOCAL_KEYS, {
+            'theirs': self.CALM, 'theirs, revoked': self.REVOKED})
+        await self._until_redeemed(0xf1, ('payment_basepoint',) + TO_LOCAL_KEYS, {'ours': self.CALM})
+
+    async def test_other_keys_in_a_wallet_with_other_lightning_keys(self):
+        """a copy of version 2 does not have the key of to_remote, and this wallet cannot derive it: the rest is taken"""
+        (a, ctx), = [(a, ctx) for name, a, ctx in self.closed_by(0xe1, TO_LOCAL_KEYS, **MIRROR) if name == 'theirs']
+        backup = self.imported(a, ctx, version=2)
+        backup.lnworker = self.bob
+        is_local, infos = backup.get_ctx_sweep_info(ctx)
+        self.assertEqual((False, {'our_ctx_to_local': self.CALM[1]}), (is_local, self.amounts(ctx, infos)))
+
+    async def test_other_keys_with_the_saved_state(self):
+        """the saved state shows that the commitment is revoked: the penalty takes that output, without a delay"""
+        (a, ctx), = [(a, ctx) for name, a, ctx in self.closed_by(0xe5, TO_LOCAL_KEYS, **MIRROR) if name == 'theirs, revoked']
+        record = a.state_backup_record(lambda *_a: 1_700_000_123)
+        backup = self.imported(a, ctx)
+        with mock.patch.object(self.alice, 'saved_state_justice_record', return_value=record):
+            is_local, infos = backup.get_ctx_sweep_info(ctx)
+        self.assertEqual((False, {'their_ctx_to_remote_backup': self.REVOKED[0], 'to_local_for_revoked_ctx': self.REVOKED[1]}),
+                         (is_local, self.amounts(ctx, infos)))
+
     async def test_onchain_backup_has_no_configs(self):
         a, b = self.pair(0x72)
         self.alice._add_channel(a)
@@ -930,6 +1246,34 @@ class TestBackups(_Side):
             funding_address=st.funding_address, is_initiator=st.is_initiator), lnworker=self.alice)
         self.assertEqual({}, onchain.config)
         self.assertIs(False, lnsweep.the_two_sides_share_a_key(onchain))
+
+
+class TestBackupsNoAnchors(_Backups):
+    """to_remote is an address of the wallet"""
+    TEST_ANCHOR_CHANNELS = False
+
+    async def test_other_keys(self):
+        got = {}
+        for name, a, ctx in self.closed_by(0xe9, TO_LOCAL_KEYS, **MIRROR):
+            is_local, infos = self.imported(a, ctx).get_ctx_sweep_info(ctx)
+            got[name] = is_local, self.amounts(ctx, infos)
+        self.assertEqual({
+            'ours': (True, {'our_ctx_to_local': 500_000_000 - 10_000 - 4_344}),  # 724 weight units
+            'theirs': (False, {'our_ctx_to_local': 500_000_000 + 10_000}),
+            'theirs, with payments': (False, {'our_ctx_to_local': 500_000_000 - 200_000}),
+            'theirs, revoked': (False, {'our_ctx_to_local': 1_000_000 - 1_000 - 4_344})}, got)
+
+    async def test_a_copy_without_our_payment_key(self):
+        """as the oldest version made them: nothing can be told, and nothing fails"""
+        got = {}
+        for i, (names, kw) in enumerate(((('revocation_basepoint',), {}), (TO_LOCAL_KEYS, MIRROR))):
+            for name, a, ctx in self.closed_by(0xed + 4 * i, names, **kw):
+                backup = self.imported(a, ctx, version=0)
+                got[names, name] = backup.get_ctx_sweep_info(ctx), backup.can_be_deleted()
+        self.assertEqual(8, len(got))
+        self.assertEqual([((False, {}), True)] * 8, list(got.values()))
+        a, _b = self.pair(0xf5)  # the control: no key is shared
+        self.assertIs(False, lnsweep.the_two_sides_share_a_key(self.imported(a, self.ctx_of(a), version=0)))
 
 
 # recorded before BR-742

@@ -188,22 +188,11 @@ _CHANNEL_BASEPOINTS = ('payment_basepoint', 'multisig_key', 'htlc_basepoint', 'd
 
 def the_two_sides_share_a_key(chan: 'AbstractChannel') -> bool:
     """Platurum (BR-742): whether a key of the remote's channel config is one of ours. Then is_our_ctx tells
-    whose commitment a ctx is. (For a channel with its state.)"""
-    if chan.is_backup():
+    whose commitment a ctx is. (A backup has only some of the keys, or none: those that it has are compared.)"""
+    if not chan.config:
         return False
-    ours = {getattr(chan.config[LOCAL], name).pubkey for name in _CHANNEL_BASEPOINTS}
+    ours = {getattr(chan.config[LOCAL], name).pubkey for name in _CHANNEL_BASEPOINTS} - {None}
     return any(getattr(chan.config[REMOTE], name).pubkey in ours for name in _CHANNEL_BASEPOINTS)
-
-
-def _our_ctx_to_local_address(chan: 'Channel', ctn: int) -> str:
-    """The address of the to_local output of our commitment number ctn (as sweep_our_ctx makes it, from pubkeys)."""
-    our_conf, their_conf = get_ordered_channel_configs(chan=chan, for_us=True)
-    our_pcp = chan.keys.per_commitment_point(ctn)
-    witness_script = make_commitment_output_to_local_witness_script(
-        derive_blinded_pubkey(their_conf.revocation_basepoint.pubkey, our_pcp),
-        their_conf.to_self_delay,
-        derive_pubkey(our_conf.delayed_basepoint.pubkey, our_pcp))
-    return redeem_script_to_address('p2wsh', witness_script)
 
 
 def _their_ctx_txid(chan: 'Channel', ctn: int) -> Optional[str]:
@@ -218,32 +207,63 @@ def _their_ctx_txid(chan: 'Channel', ctn: int) -> Optional[str]:
     return chan.make_commitment(REMOTE, point, ctn).txid()
 
 
-def is_our_ctx(*, chan: 'Channel', ctx: Transaction, found_to_local: Optional[bool] = None) -> bool:
+def is_our_ctx(*, chan: 'AbstractChannel', ctx: Transaction, found_to_local: bool = False) -> bool:
     """Platurum (BR-742): whose commitment it is, for a channel where the two sides share a key (see
     the_two_sides_share_a_key). It is ours if it is the commitment we build ourselves for its number, whatever its
     outputs, and the remote's if it is the one we build for the remote. A commitment that this copy of the wallet does not
-    have is told by its outputs.
+    have is told by its outputs, and so is each one for a backup, which has no commitments.
 
-    found_to_local: whether ctx has the to_local output of our commitment of its number, if known.
+    found_to_local: whether ctx has the to_local output of our commitment of its number.
     """
+    local, remote = chan.config[LOCAL], chan.config[REMOTE]
+
+    def has_to_remote_output(payment_pubkey: bytes) -> bool:
+        address = make_commitment_output_to_remote_address(payment_pubkey, has_anchors=chan.has_anchors())
+        return bool(ctx.get_output_idxs_from_address(address))
+    # if these keys differ: a commitment of ours has no output on our payment key, and one of the remote none on theirs
+    payment_keys_differ = remote.payment_basepoint.pubkey != local.payment_basepoint.pubkey
+    if chan.is_backup():
+        # note: an old backup might not have our payment key, and without it there is no ctn. found_to_local is False then
+        return found_to_local and not (payment_keys_differ and has_to_remote_output(local.payment_basepoint.pubkey))
     ctn = extract_ctn_from_tx_and_chan(ctx, chan)
     if ctn <= chan.get_latest_ctn(LOCAL) and chan.get_commitment(LOCAL, ctn=ctn).txid() == ctx.txid():
         return True
-    if found_to_local is None:
-        found_to_local = bool(ctx.get_output_idxs_from_address(_our_ctx_to_local_address(chan, ctn)))
     if not found_to_local:
-        return False
+        # our share can be below the dust limit.
+        # note: a collaborative close can pay to any script. And not asked for a ctx that we have revoked, see sweep_our_ctx
+        return (payment_keys_differ and is_commitment_tx(ctx) and ctn >= chan.get_oldest_unrevoked_ctn(LOCAL)
+                and has_to_remote_output(remote.payment_basepoint.pubkey))
     if _their_ctx_txid(chan, ctn) == ctx.txid():
         return False
     # not a commitment that we have: look at its outputs
-    local, remote = chan.config[LOCAL], chan.config[REMOTE]
     if (remote.revocation_basepoint.pubkey == local.revocation_basepoint.pubkey
             and remote.delayed_basepoint.pubkey == local.delayed_basepoint.pubkey):
-        # a commitment of ours has no output on our payment key
-        our_to_remote_address = make_commitment_output_to_remote_address(
-            local.payment_basepoint.pubkey, has_anchors=chan.has_anchors())
-        return not ctx.get_output_idxs_from_address(our_to_remote_address)
+        return not has_to_remote_output(local.payment_basepoint.pubkey)
     return True
+
+
+def with_outputs_of_their_ctx(
+        *, chan: 'AbstractChannel',
+        our_sweep_info: Dict[str, 'MaybeSweepInfo'],
+        their_sweep_info: Optional[Dict[str, 'MaybeSweepInfo']],
+) -> Dict[str, 'MaybeSweepInfo']:
+    """Platurum: for a channel where the two sides share a key, and a ctx that is_our_ctx takes for ours: our_sweep_info, and
+    what we can sweep if it is a commitment of the remote: the payments that we know. For a backup where both the payment
+    and the revocation keys are shared, to_remote too: there the outputs do not tell whose ctx it is, and only our key
+    opens that one.
+    Nothing that we can sweep already is replaced, only what we would just wait for."""
+    names = ('their_ctx_htlc_',)
+    local, remote = chan.config[LOCAL], chan.config[REMOTE]
+    if (chan.is_backup()
+            and remote.payment_basepoint.pubkey == local.payment_basepoint.pubkey
+            and remote.revocation_basepoint.pubkey == local.revocation_basepoint.pubkey):
+        names += ('their_ctx_to_remote_backup',)
+    txs = dict(our_sweep_info)
+    for prevout, info in (their_sweep_info or {}).items():
+        if (isinstance(info, SweepInfo) and info.name.startswith(names)
+                and (prevout not in txs or isinstance(txs[prevout], WatchSpenderTXO))):
+            txs[prevout] = info
+    return txs
 
 
 def sweep_our_htlctx(
@@ -255,6 +275,63 @@ def sweep_our_htlctx(
         ctx=ctx,
         actual_htlc_tx=htlc_tx)
     return txs
+
+
+class _OurToLocal(NamedTuple):
+    """The script of the to_local output of a commitment of ours, and what opens it after the delay."""
+    witness_script: bytes
+    address: str
+    privkey: ecc.ECPrivkey
+    to_self_delay: int
+
+
+def _our_to_local(*, chan: 'AbstractChannel', our_pcp: bytes) -> _OurToLocal:
+    our_conf, their_conf = get_ordered_channel_configs(chan=chan, for_us=True)
+    our_delayed_bp_privkey = ecc.ECPrivkey(chan.keys.delayed_basepoint.privkey)
+    our_localdelayed_privkey = derive_privkey(our_delayed_bp_privkey.secret_scalar, our_pcp)
+    our_localdelayed_privkey = ecc.ECPrivkey.from_secret_scalar(our_localdelayed_privkey)
+    their_revocation_pubkey = derive_blinded_pubkey(their_conf.revocation_basepoint.pubkey, our_pcp)
+    to_self_delay = their_conf.to_self_delay
+    our_localdelayed_pubkey = our_localdelayed_privkey.get_public_key_bytes(compressed=True)
+    witness_script = make_commitment_output_to_local_witness_script(
+        their_revocation_pubkey, to_self_delay, our_localdelayed_pubkey)
+    return _OurToLocal(
+        witness_script=witness_script,
+        address=redeem_script_to_address('p2wsh', witness_script),
+        privkey=our_localdelayed_privkey,
+        to_self_delay=to_self_delay)
+
+
+def _sweep_our_to_local(*, ctx: Transaction, to_local: _OurToLocal) -> Dict[str, SweepInfo]:
+    output_idxs = ctx.get_output_idxs_from_address(to_local.address)
+    if not output_idxs:
+        return {}
+    output_idx = output_idxs.pop()
+    txin = sweep_ctx_to_local(
+        ctx=ctx,
+        output_idx=output_idx,
+        witness_script=to_local.witness_script,
+        privkey=to_local.privkey.get_secret_bytes(),
+        is_revocation=False,
+        to_self_delay=to_local.to_self_delay,
+    )
+    if not txin:
+        return {}
+    return {ctx.txid() + ':%d'%output_idx: SweepInfo(
+        name='our_ctx_to_local',
+        our_cltv_abs=None,
+        txin=txin,
+        txout=None,
+        can_be_contested=False,
+        dust_override=False,
+    )}
+
+
+def sweep_output_with_our_to_local_script(*, chan: 'AbstractChannel', ctx: Transaction) -> Dict[str, SweepInfo]:
+    """Platurum: the output of ctx, whosever commitment it is, that has the script of the to_local of our commitment of its
+    number: only we have the keys. (see the_two_sides_share_a_key)"""
+    ctn = extract_ctn_from_tx_and_chan(ctx, chan)
+    return _sweep_our_to_local(ctx=ctx, to_local=_our_to_local(chan=chan, our_pcp=chan.keys.per_commitment_point(ctn)))
 
 
 def sweep_our_ctx(
@@ -280,17 +357,10 @@ def sweep_our_ctx(
     our_conf, their_conf = get_ordered_channel_configs(chan=chan, for_us=True)
     our_per_commitment_secret = chan.keys.per_commitment_secret(ctn)
     our_pcp = ecc.ECPrivkey(our_per_commitment_secret).get_public_key_bytes(compressed=True)
-    our_delayed_bp_privkey = ecc.ECPrivkey(chan.keys.delayed_basepoint.privkey)
-    our_localdelayed_privkey = derive_privkey(our_delayed_bp_privkey.secret_scalar, our_pcp)
-    our_localdelayed_privkey = ecc.ECPrivkey.from_secret_scalar(our_localdelayed_privkey)
-    their_revocation_pubkey = derive_blinded_pubkey(their_conf.revocation_basepoint.pubkey, our_pcp)
-    to_self_delay = their_conf.to_self_delay
     our_htlc_privkey = derive_privkey(secret=int.from_bytes(chan.keys.htlc_basepoint.privkey, 'big'),
                                        per_commitment_point=our_pcp).to_bytes(32, 'big')
-    our_localdelayed_pubkey = our_localdelayed_privkey.get_public_key_bytes(compressed=True)
-    to_local_witness_script = make_commitment_output_to_local_witness_script(
-        their_revocation_pubkey, to_self_delay, our_localdelayed_pubkey)
-    to_local_address = redeem_script_to_address('p2wsh', to_local_witness_script)
+    to_local = _our_to_local(chan=chan, our_pcp=our_pcp)
+    to_local_witness_script, to_local_address, our_localdelayed_privkey, to_self_delay = to_local
     to_remote_address = None
     # test if this is our_ctx
     found_to_local = bool(ctx.get_output_idxs_from_address(to_local_address))
@@ -333,26 +403,8 @@ def sweep_our_ctx(
             )
 
     # to_local
-    output_idxs = ctx.get_output_idxs_from_address(to_local_address)
-    if actual_htlc_tx is None and output_idxs:
-        output_idx = output_idxs.pop()
-        if txin := sweep_ctx_to_local(
-                ctx=ctx,
-                output_idx=output_idx,
-                witness_script=to_local_witness_script,
-                privkey=our_localdelayed_privkey.get_secret_bytes(),
-                is_revocation=False,
-                to_self_delay=to_self_delay,
-        ):
-            prevout = ctx.txid() + ':%d'%output_idx
-            txs[prevout] = SweepInfo(
-                name='our_ctx_to_local',
-                our_cltv_abs=None,
-                txin=txin,
-                txout=None,
-                can_be_contested=False,
-                dust_override=False,
-            )
+    if actual_htlc_tx is None:
+        txs.update(_sweep_our_to_local(ctx=ctx, to_local=to_local))
     we_breached = ctn < chan.get_oldest_unrevoked_ctn(LOCAL)
     if we_breached:
         chan.logger.info(f"(lnsweep) we breached. txid: {ctx.txid()}")

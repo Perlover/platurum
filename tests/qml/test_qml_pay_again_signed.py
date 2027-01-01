@@ -12,12 +12,13 @@ import os
 import threading
 from unittest import mock
 
+from electrum import util
 from electrum.address_synchronizer import TX_HEIGHT_UNCONFIRMED
 from electrum.daemon import Daemon
 from electrum.gui.qml import qewallet as qewallet_module
 from electrum.gui.qml.qetypes import QEAmount
 from electrum.gui.qml.qewallet import QEWallet
-from electrum.invoices import Invoice, PR_BROADCAST, PR_UNPAID, PR_UNCONFIRMED
+from electrum.invoices import Invoice, PR_BROADCAST, PR_BROADCASTING, PR_UNPAID, PR_UNCONFIRMED
 from electrum.transaction import tx_from_any
 from electrum.wallet import Abstract_Wallet
 
@@ -261,6 +262,35 @@ class TestTheFile(_Signed):
         self.assertEqual([], self.on_a_daemon_thread(the_code_is_right))
         await self.settle()
         self.assertEqual([(50_000_000, [(self.outside, 50_000)])], seen)
+
+    def told_to_the_list(self):
+        """each event of the invoice's status: the status it carries, what is stored by then"""
+        told = []
+
+        def on_status(_wallet, key, status):
+            if key == self.key:
+                told.append((status, self.stored(self.w, key)))
+        util.register_callback(on_status, ['invoice_status'])
+        self.addCleanup(util.unregister_callback, on_status)   # (it holds the listener too: the events keep a weak reference)
+        return told
+
+    # the row of the list takes the status its event carries: the new amount is told first, then «being sent»; told later, the row
+    # would say «Unpaid» of an invoice that is being paid
+    TOLD = [(PR_UNPAID, 50_000_000), (PR_BROADCASTING, 50_000_000), (PR_BROADCAST, 50_000_000)]
+
+    async def test_the_list_is_told_before_the_sending(self):
+        told = self.told_to_the_list()
+        self.fin.signAndSend()
+        self.qw.authProceed()
+        await self.settle()
+        self.assertEqual(self.TOLD, told)
+
+    async def test_the_list_is_told_before_the_sending_2fa(self):
+        told = self.told_to_the_list()
+        the_code_is_right = self.asked_for_the_code()
+        self.assertEqual([], self.on_a_daemon_thread(the_code_is_right))
+        await self.settle()
+        self.assertEqual(self.TOLD, told)
 
     async def test_written_from_the_daemon_thread_of_2fa(self):
         seen = self.watch_the_network(self.w, self.key)

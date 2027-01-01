@@ -326,6 +326,9 @@ msgstr "Platurum sẽ giữ máy chủ bạn đã chọn. Ứng dụng sẽ cả
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum sẽ giữ máy chủ bạn đã chọn và sẽ không kết nối với các nút khác. Việc này sẽ tắt tính năng phát hiện phân nhánh. Chế độ này chỉ dành cho việc kết nối với máy chủ riêng mà bạn hoàn toàn tin tưởng. Dùng tuỳ chọn này với máy chủ công cộng là một rủi ro bảo mật và không được khuyến khích."
 
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. If you lose this computer, your seed words and the backup in a place outside it get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you save yourself only lets you ask the node to close the channel."
+msgstr ""
+
 msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 msgstr "Các kênh của bạn được sao lưu vào những nơi bạn đánh dấu trong Cài đặt → “Bản sao lưu kênh”: bản sao lưu các kênh của bạn và trạng thái mới nhất của chúng, do chính ví cập nhật. Khi bạn mở một kênh mới, bản sao lưu của nó sẽ được ghi vào đó: việc mở kênh sẽ chờ đến khi bản sao lưu được ghi xong, hoặc đến khi bạn xác nhận rằng bạn đã tự lưu nó, trừ khi chỉ riêng các từ hạt giống của bạn đã đủ để tìm lại kênh đó. Nếu chỉ đánh dấu “Chia sẻ thủ công”, ví sẽ yêu cầu bạn gửi bản sao lưu ngay sau khi mở kênh. Nếu bạn mất điện thoại này, các từ hạt giống của bạn và bản sao lưu ở một nơi bạn đã đánh dấu sẽ giúp bạn lấy lại tiền Lightning: bạn có thể tự đóng một kênh, ngay cả khi nút của kênh đó không phản hồi, miễn là bản sao lưu đó đã được cập nhật mới nhất. Bản sao lưu bạn tự gửi chỉ cho phép bạn yêu cầu nút đóng kênh."
 
@@ -495,6 +498,11 @@ msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ hơn của
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this computer has. Nothing is overwritten. Do not force-close the channel from this computer: ask the node to close it."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} chứa trạng thái mới hơn của kênh với {} so với điện thoại này. Không có gì bị ghi đè. Đừng buộc đóng kênh từ điện thoại này: hãy yêu cầu nút đóng kênh."
 
@@ -540,8 +548,37 @@ msgstr "{}: quyền truy cập tài khoản đã bị thu hồi. Thay đổi m�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
 msgstr "{}: không tìm thấy tệp hoặc không còn được cấp quyền. Thay đổi mới chỉ có trên điện thoại này."
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the wallet is locked."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The wallet writes its backup to this file by itself. Choose another file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: this file is not empty. Choose another name."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: no access to the file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file does not hold what was written to it."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file could not be written."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -556,8 +593,16 @@ msgid "This wallet does not back up its channels by itself"
 msgstr "Ví này không tự sao lưu các kênh của mình"
 
 msgctxt "ChannelBackup"
+msgid "It has no private keys. Save the backup to a file after each new channel."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "It has no private keys. Share the backup after each new channel."
 msgstr "Ví không có khoá riêng. Hãy chia sẻ bản sao lưu sau mỗi kênh mới."
+
+msgctxt "ChannelBackup"
+msgid "Save to a file"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share"
@@ -567,6 +612,10 @@ msgstr "Chia sẻ"
 msgctxt "ChannelBackup"
 msgid "The channel from {} is not protected yet"
 msgstr "Kênh từ {} chưa được bảo vệ"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this computer, the funds in this channel can be lost with the computer; recovery from the words alone is not guaranteed."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
@@ -638,8 +687,17 @@ msgid "Save now"
 msgstr "Lưu ngay"
 
 msgctxt "ChannelBackup"
+msgid "If this computer is lost, the funds in your channels can be lost."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
 msgstr "Nếu mất điện thoại, tiền trong các kênh của bạn có thể bị mất."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Saved manually: {}"
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -652,12 +710,21 @@ msgstr "Kênh mới chưa được gửi."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The file “{}” is only on this phone."
 msgstr "Tệp “{}” chỉ có trên điện thoại này."
 
 msgctxt "ChannelBackup"
 msgid "Protect"
 msgstr "Bảo vệ"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
@@ -793,6 +860,10 @@ msgstr "Không được cấp quyền truy cập Google Drive. Hãy chọn nơi 
 msgctxt "ChannelBackup"
 msgid "In the channel backup · {}, {}"
 msgstr "Trong bản sao lưu kênh · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Only on this phone"
@@ -994,8 +1065,18 @@ msgstr "{node} đã công bố một trạng thái cũ của kênh và tự lấ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Bản sao này được lưu vào {date} lúc {time}. Nếu sau thời điểm đó có khoản thanh toán được gửi hoặc nhận trên điện thoại cũ, hoặc bản sao chưa rời khỏi điện thoại (ví dụ: không có Wi-Fi), thì bản sao đã lỗi thời. Khi đó, nếu {node} quay lại trước khi ví lấy tiền về và phát hiện ra điều đó, nút sẽ lấy mọi thứ trong kênh này, kể cả phần của bạn hiển thị ở trên. Nếu {node} đã biến mất vĩnh viễn và không có watchtower, thì không ai có thể lấy số tiền đó. Không chắc chắn? Thay vào đó hãy chọn “Yêu cầu buộc đóng”: nếu {node} không phản hồi, ví sẽ đề nghị chờ một ngày hoặc 7 ngày, và trong lúc đó hỏi lại {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1113,6 +1194,18 @@ msgid "The opening transaction did not pass its signature check and was not sent
 msgstr "Giao dịch mở kênh không vượt qua kiểm tra chữ kí và không được gửi. Tiền của bạn không bị di chuyển."
 
 msgctxt "ChannelBackup"
+msgid "Is the saved file kept outside this computer?"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Bạn đã gửi bản sao lưu chưa?"
+
+msgctxt "ChannelBackup"
+msgid "The saved file does not hold this channel. Save it again."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Giao dịch mở kênh không được gửi: không thể mở kênh này nữa. Hãy huỷ mở kênh: tiền của bạn không bị di chuyển."
 
@@ -1128,6 +1221,10 @@ msgstr "Không có quyền truy cập {}"
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."
 msgstr "Việc mở kênh sẽ chờ đến khi bản sao lưu được ghi. Hãy kiểm tra nơi lưu hoặc chọn nơi khác."
+
+msgctxt "ChannelBackup"
+msgid "Save manually · you save it to a file after opening"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share manually · you send it after opening"
@@ -1204,10 +1301,6 @@ msgctxt "ChannelBackup"
 msgid "Backup not saved"
 msgstr "Không thể lưu bản sao lưu"
 
-msgctxt "ChannelBackup"
-msgid "Did you send the backup?"
-msgstr "Bạn đã gửi bản sao lưu chưa?"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is waiting for its backup"
@@ -1229,6 +1322,10 @@ msgstr "Đã ghi bản sao lưu kênh: {}."
 msgctxt "ChannelBackup"
 msgid "Send the channel backup: it now holds the new channel."
 msgstr "Hãy gửi bản sao lưu kênh: giờ đây nó có chứa kênh mới."
+
+msgctxt "ChannelBackup"
+msgid "Save the backup to a file"
+msgstr ""
 
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Chưa có nút nào trong bản đồ mạng đáp ứng các điều kiện. Bạn có thể dán địa chỉ của một nút."
@@ -1296,6 +1393,11 @@ msgctxt "ChannelBackup"
 msgid "{} record could not be read: update the app and open this backup again."
 msgid_plural "{} records could not be read: update the app and open this backup again."
 msgstr[0] "Không đọc được {} bản ghi: hãy cập nhật ứng dụng rồi mở lại bản sao lưu này."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channels added from a backup that is too old to get their funds back: {}. Make a new backup on the old device, if you still have it."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1473,6 +1575,11 @@ msgstr "Ví chờ {node} đến thời hạn. Bạn có thể đóng kênh ngay,
 msgctxt "ChannelBackup"
 msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
 msgstr "Ví đã yêu cầu {node} đóng kênh, nhưng nút không phản hồi. Bản sao lưu có trạng thái đã lưu của kênh, nên ví có thể đóng kênh từ bản sao đó. Chọn thời điểm:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old device after that, or a copy had not left that device yet (for example, without the Internet), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"

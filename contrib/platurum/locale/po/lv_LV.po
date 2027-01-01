@@ -330,6 +330,9 @@ msgstr "Platurum paliks pie jūsu izvēlētā servera. Tas jūs brīdinās, ja j
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum paliks pie jūsu izvēlētā servera un nesavienosies ar papildu mezgliem. Tas atspējos atzarojumu atklāšanu. Šis režīms ir paredzēts tikai savienojumam ar jūsu paša pilnībā uzticamu serveri. Šīs opcijas izmantošana ar publisku serveri ir drošības risks, un tā nav ieteicama."
 
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. If you lose this computer, your seed words and the backup in a place outside it get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you save yourself only lets you ask the node to close the channel."
+msgstr ""
+
 msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 msgstr "Jūsu kanāliem tiek veidota rezerves kopija vietās, kuras atzīmējat sadaļā Iestatījumi → Kanālu rezerves kopija: tā ir jūsu kanālu un to jaunākā stāvokļa rezerves kopija, ko atjaunina pats maciņš. Kad atverat jaunu kanālu, tā rezerves kopija tiek ierakstīta tur: atvēršana gaida, līdz rezerves kopija ir ierakstīta vai līdz apstiprināsiet, ka to saglabājāt patstāvīgi, izņemot gadījumu, kad šo kanālu var atrast pēc jūsu sēklas vārdiem vien. Ja atzīmēts tikai „Dalīties manuāli“, maciņš lūdz jūs nosūtīt rezerves kopiju uzreiz pēc atvēršanas. Ja pazaudēsiet šo tālruni, ar jūsu sēklas vārdiem un rezerves kopiju vietā, kuru atzīmējāt, var atgūt jūsu Lightning līdzekļus: jūs varat aizvērt kanālu patstāvīgi, pat ja tā mezgls neatbild, ja vien šī rezerves kopija ir aktuāla. Rezerves kopija, ko nosūtāt patstāvīgi, ļauj tikai palūgt mezglam aizvērt kanālu."
 
@@ -499,6 +502,11 @@ msgstr "Sinhronizācijas lietotne atgrieza faila „{}“ agrāku kopiju ({}). J
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this computer has. Nothing is overwritten. Do not force-close the channel from this computer: ask the node to close it."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{}: kanālam ar {} ir jaunāks stāvoklis nekā šajā tālrunī. Nekas netiek pārrakstīts. Neaizveriet kanālu piespiedu kārtā no šī tālruņa: lūdziet mezglu to aizvērt."
 
@@ -544,8 +552,37 @@ msgstr "{}: piekļuve kontam ir atsaukta. Jaunās izmaiņas ir tikai šajā tāl
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
 msgstr "{}: fails nav atrasts vai piekļuve tam vairs nav atļauta. Jaunās izmaiņas ir tikai šajā tālrunī."
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the wallet is locked."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The wallet writes its backup to this file by itself. Choose another file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: this file is not empty. Choose another name."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: no access to the file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file does not hold what was written to it."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file could not be written."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -560,8 +597,16 @@ msgid "This wallet does not back up its channels by itself"
 msgstr "Šis maciņš pats neveido savu kanālu rezerves kopiju"
 
 msgctxt "ChannelBackup"
+msgid "It has no private keys. Save the backup to a file after each new channel."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "It has no private keys. Share the backup after each new channel."
 msgstr "Tam nav privāto atslēgu. Pēc katra jauna kanāla dalieties ar rezerves kopiju."
+
+msgctxt "ChannelBackup"
+msgid "Save to a file"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share"
@@ -571,6 +616,10 @@ msgstr ""
 msgctxt "ChannelBackup"
 msgid "The channel from {} is not protected yet"
 msgstr "Kanāls no {} vēl nav aizsargāts"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this computer, the funds in this channel can be lost with the computer; recovery from the words alone is not guaranteed."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
@@ -642,8 +691,17 @@ msgid "Save now"
 msgstr "Saglabāt tagad"
 
 msgctxt "ChannelBackup"
+msgid "If this computer is lost, the funds in your channels can be lost."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
 msgstr "Ja pazaudēsiet tālruni, jūsu kanālu līdzekļus var zaudēt."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Saved manually: {}"
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -656,12 +714,21 @@ msgstr "Jaunais kanāls vēl nav nosūtīts."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The file “{}” is only on this phone."
 msgstr "Fails „{}“ ir tikai šajā tālrunī."
 
 msgctxt "ChannelBackup"
 msgid "Protect"
 msgstr "Aizsargāt"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
@@ -801,6 +868,10 @@ msgstr "Piekļuve Google diskam netika piešķirta. Izvēlieties citu vietu vai 
 msgctxt "ChannelBackup"
 msgid "In the channel backup · {}, {}"
 msgstr "Kanālu rezerves kopijā · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Only on this phone"
@@ -1008,8 +1079,18 @@ msgstr "Mezgls {node} publicēja vecu kanāla stāvokli un pats paņēma šī st
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Šī kopija tika saglabāta {date} plkst. {time}. Ja pēc šī brīža vecajā tālrunī tika nosūtīti vai saņemti maksājumi vai kopija vēl nebija nonākusi ārpus tālruņa (piemēram, bez Wi-Fi), kopija ir novecojusi. Tad, ja mezgls {node} atgriežas, pirms maciņš paņem līdzekļus, un to pamana, tas paņem visu, kas ir šajā kanālā, arī jūsu daļu, kas parādīta augstāk. Ja mezgls {node} ir pazudis uz visiem laikiem un tam nav sargtorņa (watchtower), neviens tos nevar paņemt. Neesat pārliecināti? Labāk izvēlieties „Pieprasīt piespiedu aizvēršanu“: ja mezgls {node} neatbild, maciņš piedāvā gaidīt vienu dienu vai 7 dienas un pa to laiku atkal vēršas pie mezgla {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1131,6 +1212,18 @@ msgid "The opening transaction did not pass its signature check and was not sent
 msgstr "Atvēršanas transakcija neizturēja parakstu pārbaudi un netika nosūtīta. Jūsu līdzekļi nav pārvietoti."
 
 msgctxt "ChannelBackup"
+msgid "Is the saved file kept outside this computer?"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Vai nosūtījāt rezerves kopiju?"
+
+msgctxt "ChannelBackup"
+msgid "The saved file does not hold this channel. Save it again."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Atvēršanas transakcija netika nosūtīta: šo kanālu vairs nevar atvērt. Atceliet atvēršanu: jūsu līdzekļi nav pārvietoti."
 
@@ -1146,6 +1239,10 @@ msgstr "Nav piekļuves: {}"
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."
 msgstr "Atvēršana gaidīs, līdz rezerves kopija būs ierakstīta. Pārbaudiet vietu vai izvēlieties citu."
+
+msgctxt "ChannelBackup"
+msgid "Save manually · you save it to a file after opening"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share manually · you send it after opening"
@@ -1224,10 +1321,6 @@ msgctxt "ChannelBackup"
 msgid "Backup not saved"
 msgstr "Rezerves kopija nav saglabāta"
 
-msgctxt "ChannelBackup"
-msgid "Did you send the backup?"
-msgstr "Vai nosūtījāt rezerves kopiju?"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is waiting for its backup"
@@ -1249,6 +1342,10 @@ msgstr "Kanālu rezerves kopija ierakstīta: {}."
 msgctxt "ChannelBackup"
 msgid "Send the channel backup: it now holds the new channel."
 msgstr "Nosūtiet kanālu rezerves kopiju: tagad tajā ir jaunais kanāls."
+
+msgctxt "ChannelBackup"
+msgid "Save the backup to a file"
+msgstr ""
 
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Lightning tīkla kartē pagaidām neviens mezgls neatbilst nosacījumiem. Varat ielīmēt mezgla adresi."
@@ -1318,6 +1415,11 @@ msgid_plural "{} records could not be read: update the app and open this backup 
 msgstr[0] "Neizdevās nolasīt {} ierakstu: atjauniniet lietotni un atveriet šo rezerves kopiju vēlreiz."
 msgstr[1] "Neizdevās nolasīt {} ierakstus: atjauniniet lietotni un atveriet šo rezerves kopiju vēlreiz."
 msgstr[2] "Neizdevās nolasīt {} ierakstus: atjauniniet lietotni un atveriet šo rezerves kopiju vēlreiz."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channels added from a backup that is too old to get their funds back: {}. Make a new backup on the old device, if you still have it."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1511,6 +1613,11 @@ msgstr "Maciņš gaida mezglu {node} līdz termiņam. Jūs varat aizvērt kanāl
 msgctxt "ChannelBackup"
 msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
 msgstr "Maciņš lūdza mezglu {node} aizvērt kanālu, bet mezgls neatbildēja. Rezerves kopijā ir kanāla saglabātais stāvoklis, tāpēc maciņš var to aizvērt no šīs kopijas. Izvēlieties, kad:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old device after that, or a copy had not left that device yet (for example, without the Internet), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"

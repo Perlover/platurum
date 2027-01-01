@@ -332,6 +332,9 @@ msgstr "Platurum bo ostal pri strežniku, ki ste ga izbrali. Opozoril vas bo, č
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum bo ostal pri strežniku, ki ste ga izbrali, in se ne bo povezoval z dodatnimi vozlišči. S tem bo zaznavanje razcepov izklopljeno. Ta način je namenjen le povezovanju z vašim lastnim, popolnoma zaupanja vrednim strežnikom. Uporaba te možnosti z javnim strežnikom je varnostno tveganje in je odsvetovana."
 
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. If you lose this computer, your seed words and the backup in a place outside it get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you save yourself only lets you ask the node to close the channel."
+msgstr ""
+
 msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 msgstr "Vaši kanali se varnostno kopirajo na mesta, ki jih označite v Nastavitvah → „Varnostna kopija kanalov“: varnostna kopija vaših kanalov in njihovega zadnjega stanja, ki jo denarnica posodablja sama. Varnostna kopija novega kanala se zapiše tja, ko ga odprete: odpiranje počaka, dokler se varnostna kopija ne zapiše ali dokler ne potrdite, da ste jo shranili sami, razen če je ta kanal mogoče najti iz samih besed semena. Če je označeno samo „Deli ročno“, vas denarnica prosi, da varnostno kopijo pošljete takoj po odprtju. Če izgubite ta telefon, vam besede semena in varnostna kopija na mestu, ki ste ga označili, vrnejo sredstva Lightning: kanal lahko zaprete sami, tudi če vozlišče soležnika ne odgovori, pod pogojem, da je ta varnostna kopija posodobljena. Varnostna kopija, ki jo pošljete sami, vam omogoča le, da vozlišče soležnika prosite, naj zapre kanal."
 
@@ -501,6 +504,11 @@ msgstr "Aplikacija za sinhronizacijo je vrnila starejšo kopijo datoteke „{}�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this computer has. Nothing is overwritten. Do not force-close the channel from this computer: ask the node to close it."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "V {} je novejše stanje kanala z vozliščem {}, kot ga ima ta telefon. Nič ni prepisano. Kanala ne zapirajte prisilno s tega telefona: prosite vozlišče, naj ga zapre."
 
@@ -546,8 +554,37 @@ msgstr "{}: dostop do računa je bil preklican. Nove spremembe so samo na tem te
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
 msgstr "{}: datoteka ni bila najdena ali dostop do nje ni več dovoljen. Nove spremembe so samo na tem telefonu."
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the wallet is locked."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The wallet writes its backup to this file by itself. Choose another file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: this file is not empty. Choose another name."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: no access to the file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file does not hold what was written to it."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file could not be written."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -562,8 +599,16 @@ msgid "This wallet does not back up its channels by itself"
 msgstr "Ta denarnica sama ne ustvarja varnostne kopije svojih kanalov"
 
 msgctxt "ChannelBackup"
+msgid "It has no private keys. Save the backup to a file after each new channel."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "It has no private keys. Share the backup after each new channel."
 msgstr "Nima zasebnih ključev. Po vsakem novem kanalu delite varnostno kopijo."
+
+msgctxt "ChannelBackup"
+msgid "Save to a file"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share"
@@ -573,6 +618,10 @@ msgstr "Deli"
 msgctxt "ChannelBackup"
 msgid "The channel from {} is not protected yet"
 msgstr "Kanal od {} še ni zaščiten"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this computer, the funds in this channel can be lost with the computer; recovery from the words alone is not guaranteed."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
@@ -644,8 +693,17 @@ msgid "Save now"
 msgstr "Shrani zdaj"
 
 msgctxt "ChannelBackup"
+msgid "If this computer is lost, the funds in your channels can be lost."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
 msgstr "Če izgubite telefon, lahko izgubite sredstva v svojih kanalih."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Saved manually: {}"
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -658,12 +716,21 @@ msgstr "Novi kanal še ni poslan."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The file “{}” is only on this phone."
 msgstr "Datoteka „{}“ je samo na tem telefonu."
 
 msgctxt "ChannelBackup"
 msgid "Protect"
 msgstr "Zaščiti"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
@@ -805,6 +872,10 @@ msgstr "Dostop do Google Drive ni bil odobren. Izberite drugo mesto ali poskusit
 msgctxt "ChannelBackup"
 msgid "In the channel backup · {}, {}"
 msgstr "V varnostni kopiji kanalov · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Only on this phone"
@@ -1015,8 +1086,18 @@ msgstr "Vozlišče {node} je objavilo staro stanje kanala in samo vzelo sredstva
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Ta kopija je bila shranjena {date} ob {time}. Če so bila po tem trenutku na starem telefonu poslana ali prejeta plačila ali kopija še ni zapustila telefona (na primer brez Wi-Fi), je kopija zastarela. Če se tedaj vozlišče {node} vrne, preden denarnica prevzame sredstva, in to opazi, vzame vse v tem kanalu, vključno z vašim delom, prikazanim zgoraj. Če je vozlišče {node} izginilo za vedno in nima nadzorne službe (watchtower), jih ne more vzeti nihče. Niste prepričani? Raje izberite „Zahtevaj prisilno zaprtje“: če se vozlišče {node} ne odzove, denarnica ponudi, da počakate en dan ali 7 dni, in medtem znova vpraša vozlišče {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1140,6 +1221,18 @@ msgid "The opening transaction did not pass its signature check and was not sent
 msgstr "Transakcija odprtja ni prestala preverjanja podpisov in ni bila poslana. Vaša sredstva se niso premaknila."
 
 msgctxt "ChannelBackup"
+msgid "Is the saved file kept outside this computer?"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Ali ste poslali varnostno kopijo?"
+
+msgctxt "ChannelBackup"
+msgid "The saved file does not hold this channel. Save it again."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Transakcija odprtja ni bila poslana: tega kanala ni več mogoče odpreti. Prekličite odpiranje: vaša sredstva se niso premaknila."
 
@@ -1155,6 +1248,10 @@ msgstr "Ni dostopa do {}"
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."
 msgstr "Odpiranje bo počakalo, da se varnostna kopija zapiše. Preverite mesto ali izberite drugo."
+
+msgctxt "ChannelBackup"
+msgid "Save manually · you save it to a file after opening"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share manually · you send it after opening"
@@ -1234,10 +1331,6 @@ msgctxt "ChannelBackup"
 msgid "Backup not saved"
 msgstr "Varnostna kopija ni shranjena"
 
-msgctxt "ChannelBackup"
-msgid "Did you send the backup?"
-msgstr "Ali ste poslali varnostno kopijo?"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is waiting for its backup"
@@ -1259,6 +1352,10 @@ msgstr "Varnostna kopija kanalov zapisana: {}."
 msgctxt "ChannelBackup"
 msgid "Send the channel backup: it now holds the new channel."
 msgstr "Pošljite varnostno kopijo kanalov: zdaj vsebuje nov kanal."
+
+msgctxt "ChannelBackup"
+msgid "Save the backup to a file"
+msgstr ""
 
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Nobeno vozlišče v zemljevidu omrežja še ne izpolnjuje pogojev. Prilepite lahko naslov vozlišča."
@@ -1329,6 +1426,11 @@ msgstr[0] "{} zapis ni bil prebran: posodobite aplikacijo in to varnostno kopijo
 msgstr[1] "{} zapisa nista bila prebrana: posodobite aplikacijo in to varnostno kopijo odprite znova."
 msgstr[2] "{} zapisi niso bili prebrani: posodobite aplikacijo in to varnostno kopijo odprite znova."
 msgstr[3] "{} zapisov ni bilo prebranih: posodobite aplikacijo in to varnostno kopijo odprite znova."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channels added from a backup that is too old to get their funds back: {}. Make a new backup on the old device, if you still have it."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1530,6 +1632,11 @@ msgstr "Denarnica čaka na vozlišče {node} do roka. Kanal lahko zaprete zdaj a
 msgctxt "ChannelBackup"
 msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
 msgstr "Denarnica je prosila vozlišče {node}, naj zapre kanal, vendar se vozlišče ni odzvalo. Varnostna kopija hrani shranjeno stanje kanala, zato ga denarnica lahko zapre iz te kopije. Izberite, kdaj:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old device after that, or a copy had not left that device yet (for example, without the Internet), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"

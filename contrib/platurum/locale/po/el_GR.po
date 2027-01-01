@@ -328,6 +328,9 @@ msgstr "Το Platurum θα παραμείνει στον διακομιστή π
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Το Platurum θα παραμείνει στον διακομιστή που επιλέξατε και δεν θα συνδεθεί σε επιπλέον κόμβους. Αυτό θα απενεργοποιήσει τον εντοπισμό διακλαδώσεων. Αυτή η λειτουργία προορίζεται μόνο για σύνδεση στον δικό σας, πλήρως έμπιστο διακομιστή. Η χρήση αυτής της επιλογής σε δημόσιο διακομιστή αποτελεί κίνδυνο ασφαλείας και δεν συνιστάται."
 
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. If you lose this computer, your seed words and the backup in a place outside it get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you save yourself only lets you ask the node to close the channel."
+msgstr ""
+
 msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 msgstr "Για τα κανάλια σας κρατιέται αντίγραφο ασφαλείας στις τοποθεσίες που επιλέγετε στις Ρυθμίσεις → «Αντίγραφο ασφαλείας καναλιών»: το αντίγραφο ασφαλείας των καναλιών σας και της τελευταίας τους κατάστασης, που το ενημερώνει το ίδιο το πορτοφόλι. Όταν ανοίγετε ένα νέο κανάλι, το αντίγραφο ασφαλείας του γράφεται εκεί: το άνοιγμα περιμένει μέχρι να γραφτεί ή μέχρι να επιβεβαιώσετε ότι το αποθηκεύσατε μόνοι σας, εκτός αν οι λέξεις ανάκτησής σας αρκούν από μόνες τους για να βρεθεί αυτό το κανάλι. Όταν είναι επιλεγμένη μόνο η «Χειροκίνητη κοινοποίηση», το πορτοφόλι σας ζητά να στείλετε το αντίγραφο ασφαλείας αμέσως μετά το άνοιγμα. Αν χάσετε αυτό το τηλέφωνο, με τις λέξεις ανάκτησής σας και το αντίγραφο ασφαλείας σε μια τοποθεσία που επιλέξατε ανακτάτε τα κεφάλαια Lightning: μπορείτε να κλείσετε ένα κανάλι μόνοι σας, ακόμη κι αν ο κόμβος του δεν απαντά, εφόσον αυτό το αντίγραφο ασφαλείας είναι ενημερωμένο. Ένα αντίγραφο ασφαλείας που στέλνετε μόνοι σας σάς επιτρέπει μόνο να ζητήσετε από τον κόμβο να κλείσει το κανάλι."
 
@@ -497,6 +500,11 @@ msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα �
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this computer has. Nothing is overwritten. Do not force-close the channel from this computer: ask the node to close it."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "Το {} περιέχει νεότερη κατάσταση του καναλιού με {} από αυτήν που έχει αυτό το τηλέφωνο. Τίποτα δεν αντικαθίσταται. Μην κλείσετε αναγκαστικά το κανάλι από αυτό το τηλέφωνο: ζητήστε από τον κόμβο να το κλείσει."
 
@@ -542,8 +550,37 @@ msgstr "{}: η πρόσβαση στον λογαριασμό ανακλήθηκ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
 msgstr "{}: το αρχείο δεν βρέθηκε ή δεν επιτρέπεται πλέον η πρόσβαση. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the wallet is locked."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The wallet writes its backup to this file by itself. Choose another file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: this file is not empty. Choose another name."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: no access to the file."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file does not hold what was written to it."
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The backup was not saved: the file could not be written."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -558,8 +595,16 @@ msgid "This wallet does not back up its channels by itself"
 msgstr "Αυτό το πορτοφόλι δεν κάνει μόνο του αντίγραφο ασφαλείας των καναλιών του"
 
 msgctxt "ChannelBackup"
+msgid "It has no private keys. Save the backup to a file after each new channel."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "It has no private keys. Share the backup after each new channel."
 msgstr "Δεν έχει ιδιωτικά κλειδιά. Κοινοποιείτε το αντίγραφο ασφαλείας μετά από κάθε νέο κανάλι."
+
+msgctxt "ChannelBackup"
+msgid "Save to a file"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share"
@@ -569,6 +614,10 @@ msgstr "Κοινοποίηση"
 msgctxt "ChannelBackup"
 msgid "The channel from {} is not protected yet"
 msgstr "Το κανάλι από {} δεν προστατεύεται ακόμη"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this computer, the funds in this channel can be lost with the computer; recovery from the words alone is not guaranteed."
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
@@ -640,8 +689,17 @@ msgid "Save now"
 msgstr "Αποθήκευση τώρα"
 
 msgctxt "ChannelBackup"
+msgid "If this computer is lost, the funds in your channels can be lost."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
 msgstr "Αν χαθεί το τηλέφωνο, τα κεφάλαια στα κανάλια σας μπορεί να χαθούν."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Saved manually: {}"
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -654,12 +712,21 @@ msgstr "Το νέο κανάλι δεν έχει σταλεί ακόμη."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this computer."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The file “{}” is only on this phone."
 msgstr "Το αρχείο «{}» υπάρχει μόνο σε αυτό το τηλέφωνο."
 
 msgctxt "ChannelBackup"
 msgid "Protect"
 msgstr "Προστασία"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
@@ -797,6 +864,10 @@ msgstr "Δεν δόθηκε πρόσβαση στο Google Drive. Επιλέξτ
 msgctxt "ChannelBackup"
 msgid "In the channel backup · {}, {}"
 msgstr "Στο αντίγραφο ασφαλείας καναλιών · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this computer"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Only on this phone"
@@ -1001,8 +1072,18 @@ msgstr "Ο κόμβος {node} δημοσίευσε μια παλιά κατάσ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Αυτό το αντίγραφο αποθηκεύτηκε στις {date}, ώρα {time}. Αν μετά από εκείνη τη στιγμή στάλθηκαν ή λήφθηκαν πληρωμές στο παλιό τηλέφωνο ή αν το αντίγραφο δεν είχε φύγει ακόμη από το τηλέφωνο (για παράδειγμα, χωρίς Wi-Fi), το αντίγραφο είναι παρωχημένο. Τότε, αν ο κόμβος {node} επιστρέψει πριν το πορτοφόλι πάρει τα κεφάλαια και το αντιληφθεί, παίρνει τα πάντα σε αυτό το κανάλι, μαζί και το μερίδιό σας που φαίνεται παραπάνω. Αν ο κόμβος {node} έχει χαθεί οριστικά και δεν έχει υπηρεσία επιτήρησης (watchtower), κανείς δεν μπορεί να τα πάρει. Δεν είστε σίγουροι; Αντί γι’ αυτό, επιλέξτε «Αίτημα αναγκαστικού κλεισίματος»: αν ο κόμβος {node} δεν απαντήσει, το πορτοφόλι προτείνει να περιμένετε μία ημέρα ή 7 ημέρες και στο μεταξύ ρωτά ξανά τον κόμβο {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old device after that moment, or the copy had not left that device yet (for example, without the Internet), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1122,6 +1203,18 @@ msgid "The opening transaction did not pass its signature check and was not sent
 msgstr "Η συναλλαγή ανοίγματος δεν πέρασε τον έλεγχο υπογραφών και δεν στάλθηκε. Τα κεφάλαιά σας δεν μετακινήθηκαν."
 
 msgctxt "ChannelBackup"
+msgid "Is the saved file kept outside this computer?"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Στείλατε το αντίγραφο;"
+
+msgctxt "ChannelBackup"
+msgid "The saved file does not hold this channel. Save it again."
+msgstr ""
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Η συναλλαγή ανοίγματος δεν στάλθηκε: αυτό το κανάλι δεν μπορεί πλέον να ανοίξει. Ακυρώστε το άνοιγμα: τα κεφάλαιά σας δεν μετακινήθηκαν."
 
@@ -1137,6 +1230,10 @@ msgstr "Χωρίς πρόσβαση στο {}"
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."
 msgstr "Το άνοιγμα θα περιμένει την εγγραφή του αντιγράφου. Ελέγξτε την τοποθεσία ή επιλέξτε άλλη."
+
+msgctxt "ChannelBackup"
+msgid "Save manually · you save it to a file after opening"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Share manually · you send it after opening"
@@ -1214,10 +1311,6 @@ msgctxt "ChannelBackup"
 msgid "Backup not saved"
 msgstr "Το αντίγραφο δεν αποθηκεύτηκε"
 
-msgctxt "ChannelBackup"
-msgid "Did you send the backup?"
-msgstr "Στείλατε το αντίγραφο;"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is waiting for its backup"
@@ -1239,6 +1332,10 @@ msgstr "Το αντίγραφο ασφαλείας καναλιών γράφτη
 msgctxt "ChannelBackup"
 msgid "Send the channel backup: it now holds the new channel."
 msgstr "Στείλτε το αντίγραφο ασφαλείας καναλιών: τώρα περιέχει το νέο κανάλι."
+
+msgctxt "ChannelBackup"
+msgid "Save the backup to a file"
+msgstr ""
 
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Κανένας κόμβος στον χάρτη του δικτύου δεν πληροί ακόμη τις προϋποθέσεις. Μπορείτε να επικολλήσετε τη διεύθυνση ενός κόμβου."
@@ -1307,6 +1404,11 @@ msgid "{} record could not be read: update the app and open this backup again."
 msgid_plural "{} records could not be read: update the app and open this backup again."
 msgstr[0] "{} εγγραφή δεν ήταν δυνατό να διαβαστεί: ενημερώστε την εφαρμογή και ανοίξτε ξανά αυτό το αντίγραφο ασφαλείας."
 msgstr[1] "{} εγγραφές δεν ήταν δυνατό να διαβαστούν: ενημερώστε την εφαρμογή και ανοίξτε ξανά αυτό το αντίγραφο ασφαλείας."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channels added from a backup that is too old to get their funds back: {}. Make a new backup on the old device, if you still have it."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1492,6 +1594,11 @@ msgstr "Το πορτοφόλι περιμένει τον κόμβο {node} μέ
 msgctxt "ChannelBackup"
 msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
 msgstr "Το πορτοφόλι ζήτησε από τον κόμβο {node} να κλείσει το κανάλι, αλλά ο κόμβος δεν απάντησε. Το αντίγραφο ασφαλείας περιέχει την αποθηκευμένη κατάσταση του καναλιού, οπότε το πορτοφόλι μπορεί να το κλείσει από αυτό το αντίγραφο. Επιλέξτε πότε:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old device after that, or a copy had not left that device yet (for example, without the Internet), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"

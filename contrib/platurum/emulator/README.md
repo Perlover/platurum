@@ -607,6 +607,6 @@ before it ran beside its first form, which they did not use).
 The review's fix round changed `s41.py` after these proofs: the waits before Ok (a fee event hides «Mining fee» and has Ok off for a part
 of a second; S41 now waits it out, and presses Ok once more when the event fell on the press itself), what an error leaves in the
 verdict, and `s41.held_open` is red when Back was not pressed at all.
-Proven again on the file as it is now: `s41-receive-without-server-fee` (`@@RUN1@@`) and `s41-back-closes` (`@@RUN2@@`). The proofs of
+Proven again on the file as it is now: `s41-receive-without-server-fee` (`48ac4dfcf-20270101-151912-prove`) and `s41-back-closes` (`48ac4dfcf-20270101-154330-prove`). The proofs of
 the other four stay in force, though the hash of S41 differs: their fault files and the judges of their checks are byte for byte the
 same, and the waits and the second press decide when a swap begins, not what is judged.

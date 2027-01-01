@@ -125,8 +125,14 @@ class QEAbstractInvoiceListModel(QAbstractListModel):
                 invoice = self.get_invoice_for_key(key)
                 item['status'] = status
                 item['status_str'] = invoice.get_status_str(status)
+                roles = [self._ROLE_RMAP['status'], self._ROLE_RMAP['status_str']]
+                # Platurum (BR-884): a Lightning invoice without an amount is stored with the amount that is paid for it
+                shown, amount = item['amount'], QEAmount(from_invoice=invoice)
+                if shown != amount:   # (`shown` lives until the row has been told)
+                    item['amount'] = amount
+                    roles.append(self._ROLE_RMAP['amount'])
                 index = self.index(i, 0)
-                self.dataChanged.emit(index, index, [self._ROLE_RMAP['status'], self._ROLE_RMAP['status_str']])
+                self.dataChanged.emit(index, index, roles)
                 return
 
     def invoice_to_model(self, invoice: BaseInvoice):

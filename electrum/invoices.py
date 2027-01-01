@@ -163,6 +163,10 @@ class BaseInvoice(StoredObject):
                 outputs = [PartialTxOutput.from_address_and_value(address, int(amount))]
         return outputs
 
+    def get_least_outputs(self) -> Sequence[PartialTxOutput]:
+        """Platurum (BR-889): what has to be paid for the invoice to count as paid on-chain"""
+        return self.get_outputs()
+
     def get_expiration_date(self):
         # 0 means never
         return self.exp + self.time if self.exp else 0
@@ -284,6 +288,37 @@ class Invoice(BaseInvoice):
 
     def is_lightning(self):
         return self.lightning_invoice is not None
+
+    def has_own_amount(self) -> bool:
+        """Platurum (BR-884): the amount is the invoice's own, not one a person typed for it"""
+        bolt11_invoice = self.bolt11_invoice
+        return bolt11_invoice is None or bool(bolt11_invoice.get_amount_msat())
+
+    def get_outputs(self) -> Sequence[PartialTxOutput]:
+        """Platurum (BR-889): a Lightning invoice paid on-chain asks for the larger of the link's own amount (0: the link
+        had none) and the invoice's amount rounded up to a sat"""
+        outputs = super().get_outputs()
+        if not self._has_lightning_amount(outputs):
+            return outputs
+        value = max(outputs[0].value, (self.amount_msat + 999) // 1000)
+        return self._with_value(outputs, value)
+
+    def get_least_outputs(self) -> Sequence[PartialTxOutput]:
+        """Platurum (BR-889): rounded down counts as paid too: 1.4.16 and older paid that. (At least 1 sat: a payment of
+        nothing is none.)"""
+        outputs = super().get_outputs()
+        if not self._has_lightning_amount(outputs):
+            return outputs
+        return self._with_value(outputs, max(1, self.amount_msat // 1000))
+
+    def _has_lightning_amount(self, outputs: Sequence[PartialTxOutput]) -> bool:
+        return self.is_lightning() and len(outputs) == 1 and isinstance(self.amount_msat, int) and self.amount_msat > 0
+
+    @staticmethod
+    def _with_value(outputs: Sequence[PartialTxOutput], value: int) -> Sequence[PartialTxOutput]:
+        if outputs[0].value == value:
+            return outputs
+        return [PartialTxOutput(scriptpubkey=outputs[0].scriptpubkey, value=value)]
 
     def set_amount_msat(self, amount_msat: Union[int, str]) -> None:
         if self.bolt12_invoice and amount_msat != self.bolt12_invoice.invoice_amount:

@@ -447,6 +447,7 @@ class QETxFinalizer(TxFeeSlider):
         # Platurum (BR-657, track labels plan v2 Р4): the label typed in the payment window, set on the tx once its txid
         # is final (on_signed_tx, saveOrShow); '' = none (the tx keeps its default label: the invoice's message)
         self._label = ''
+        self._invoice_key = ''  # Platurum (BR-884): the stored Lightning invoice this payment pays, '' for any other
         # Platurum (BR-665, track send-outcome plan v2 D1 + edits N2, N5, N9 of its check): the outcome of signAndSend,
         # owned here and shown by the payment window (ConfirmTxDialog.showsOutcome). '' — nothing broadcast (the tx may be
         # partly signed in place: a 2FA code cancelled, a sign error); 'sending'; 'failed' — the signed tx was broadcast
@@ -552,6 +553,29 @@ class QETxFinalizer(TxFeeSlider):
         if self._label != label:
             self._label = label
             self.labelChanged.emit()
+
+    invoiceKeyChanged = pyqtSignal()
+    @pyqtProperty(str, notify=invoiceKeyChanged)
+    def invoiceKey(self):
+        return self._invoice_key
+
+    @invoiceKey.setter
+    def invoiceKey(self, key: str):
+        key = key or ''
+        if self._invoice_key != key:
+            self._invoice_key = key
+            self.invoiceKeyChanged.emit()
+
+    def _keep_what_is_paid(self, tx) -> None:
+        """Platurum (BR-884, track pay-again-2): the transaction is made: its invoice is stored with what it pays, before
+        anything is sent or saved. Never raises: the payment goes on (the log gets no address and no amount)"""
+        if not self._invoice_key:
+            return
+        try:
+            self._wallet.wallet.keep_what_is_paid(
+                self._invoice_key, address=self._address, amount_sat=recipient_sat(tx, address_to_script(self._address)))
+        except Exception as e:
+            self._logger.error(f'what is paid could not be kept with its invoice: {type(e).__name__}')
 
     def _apply_label(self, tx) -> None:
         """BR-657 (plan v2 Р4, E3): the typed label on the tx, written at once (Abstract_Wallet.set_label; on the OTP
@@ -715,6 +739,7 @@ class QETxFinalizer(TxFeeSlider):
 
         saved = False
         if self._tx.txid():
+            self._keep_what_is_paid(self._tx)
             if self._wallet.save_tx(self._tx):
                 saved = True
         self._apply_label(self._tx)  # BR-657
@@ -777,6 +802,9 @@ class QETxFinalizer(TxFeeSlider):
                     self._back_to_idle()
                 else:  # 2FA: the OTP daemon thread — the state is written on the GUI thread
                     self._idleRequested.emit()
+        # (a transaction that is neither complete nor saved goes nowhere)
+        if tx is not None and (tx.is_complete() or (save and self._tx.txid())):
+            self._keep_what_is_paid(tx)
         self._apply_label(tx)  # BR-657: before `finished`, never blocking it
         saved = False
         if save and self._tx.txid():

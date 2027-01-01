@@ -450,9 +450,12 @@ Item {
         var pageLabel = invoicedialog && invoicedialog.m3InvoicePage === true && invoicedialog.labelFieldShown === true
         var dialog = confirmPaymentDialog.createObject(mainView, {
                 address: invoice.address,
-                satoshis: invoice.amountOverride.isEmpty
-                    ? invoice.amount
-                    : invoice.amountOverride,
+                // Platurum (BR-889): what a Lightning invoice asks on-chain: whole sat, never less than its amount
+                satoshis: invoice.invoiceType === Invoice.LightningInvoice
+                    ? invoice.onchainAmount
+                    : invoice.amountOverride.isEmpty
+                        ? invoice.amount
+                        : invoice.amountOverride,
                 message: invoice.message,
                 // Platurum (BR-657, track labels plan v2 Р4 + Q1): the label field, prefilled by the amount screen's label
                 // (BR-669) or the URI's BIP21 `label`
@@ -466,6 +469,11 @@ Item {
         // would take the page away
         if (invoicedialog)
             invoicedialog.paymentWindow = dialog
+        // Platurum (BR-884): the stored Lightning invoice takes the payment when its transaction is made (QETxFinalizer)
+        var keepsInvoice = function() {
+            if (invoice.invoiceType === Invoice.LightningInvoice)
+                dialog.finalizer.invoiceKey = invoice.key
+        }
         // a wallet that cannot complete the tx alone (watch-only, a co-signer): the window closes, as before
         dialog.accepted.connect(function() {
             // the window that shows the outcome sends by sendRequested only: an accept there never signs a tx it would
@@ -476,6 +484,7 @@ Item {
             if (invoice.canSave)
                 if (!invoice.saveInvoice())
                     return
+            keepsInvoice()
             if (Daemon.currentWallet.isWatchOnly) {
                 dialog.finalizer.saveOrShow()
             } else {
@@ -489,6 +498,7 @@ Item {
             if (invoice.canSave)
                 if (!invoice.saveInvoice())
                     return
+            keepsInvoice()
             // store txid in invoicedialog: its paymentUnderway() while the payment is under way (no more than that: empty
             // when the txid is known only after signing, still set after «No» — what was sent is the finalizer's sendState)
             invoicedialog.broadcastTxid = dialog.finalizer.finalizedTxid

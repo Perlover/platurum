@@ -24,6 +24,7 @@ import os
 import queue
 import threading
 import time
+import types
 import weakref
 import dataclasses
 import concurrent.futures
@@ -41,7 +42,7 @@ from electrum.lnchannel import ChannelState
 from electrum.lnutil import (channel_backup_package_hash, ImportedChannelBackupStorage, STATE_CLEAN, STATE_STALE, STATE_FINAL,
                              ChannelStateRecord, LOCAL)
 
-from . import qesaf
+from . import platurum_messages, qesaf
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
@@ -87,6 +88,11 @@ STOP_DEADLINE = 5.0                 # s: ONE deadline for the joins of all walle
 # for writing any more: a file emptied and not written is worse than the `stale` one it was
 QUIT_WAIT = 3.0                     # s
 QUIT_NO_OPEN = 1.0                  # s
+# on a computer: nobody freezes a program that ends there, its window is closed already, and a disk that others keep busy takes seconds
+# for each file that must be on it: the wallet's own (it holds the number of the copy) and then the copy. Only a shutdown or the end of
+# the session may still cut the program short: what is not written by then waits for the next start. It is a limit: a quit waits for what
+# it has to hand out, no longer. STOP_DEADLINE grows by as much
+QUIT_WAIT_ON_COMPUTER = 10.0        # s
 # BR-794 (track calm-copy, plan v1 D2 + edits E1, E2): what follows a `stale` waits until every channel has been calm for QUIET,
 # at most HOLD_MAX (QEChannelBackup._said). QUIET: above the pause between two attempts of a payment, below the ~10 s after which
 # Android freezes an app that was left; HOLD_MAX: a whole payment (lnworker.PAYMENT_TIMEOUT) and its settling
@@ -697,8 +703,22 @@ def _fmt_when(ts) -> str:
     return _fmt_time(ts)
 
 
+def on_this_device(place: dict) -> bool:
+    """its file is in the memory of this very device, as far as the wallet can tell; whether an app copies it elsewhere, the person
+    says (`synced`). On a computer every file is, also a place stored without `local`"""
+    if not platurum_messages.on_computer():
+        return bool(place.get('local'))
+    return bool(place.get('local')) or place_class(place) == 'file'
+
+
 def outside(place: dict) -> bool:
-    return not place.get('local') or place.get('synced') is True
+    return not on_this_device(place) or place.get('synced') is True
+
+
+def manual_counts(store: dict) -> bool:
+    """«Share manually» is a choice of where the backup is kept: on a phone. On a computer nothing stands behind it that would take the
+    file anywhere, so it neither chooses a place nor lets an opening go"""
+    return bool(store.get('manual')) and not platurum_messages.on_computer()
 
 
 def valid_written_state(place: dict) -> Optional[dict]:
@@ -850,9 +870,12 @@ def _error_node(p: dict, node_name: Optional[Callable[[bytes], str]]) -> str:
 
 
 def _state_ahead_text(p: dict, node_name=None) -> str:
-    return _('{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not '
-             'force-close the channel from this phone: ask the node to close it.',
-             context='ChannelBackup').format(place_label(p), _error_node(p, node_name))
+    text = _('{} holds a newer state of the channel with {} than this computer has. Nothing is overwritten. Do not '
+             'force-close the channel from this computer: ask the node to close it.',
+             context='ChannelBackup') if platurum_messages.on_computer() else \
+        _('{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not '
+          'force-close the channel from this phone: ask the node to close it.', context='ChannelBackup')
+    return text.format(place_label(p), _error_node(p, node_name))
 
 
 def _state_conflict_text(p: dict, node_name=None) -> str:
@@ -909,8 +932,27 @@ def _noaccess_line(p: dict, note: Collection[str] = ()) -> str:
             return _no_services_text()
         return _('{}: access to the account was withdrawn. New changes are only on this phone.',
                  context='ChannelBackup').format(place_label(p))
-    return _('{}: the file was not found or is no longer allowed. New changes are only on this phone.',
-             context='ChannelBackup').format(place_label(p))
+    text = _('{}: the file was not found or is no longer allowed. New changes are only on this computer.',
+             context='ChannelBackup') if platurum_messages.on_computer() else \
+        _('{}: the file was not found or is no longer allowed. New changes are only on this phone.', context='ChannelBackup')
+    return text.format(place_label(p))
+
+
+def not_saved_text(why: str) -> str:
+    """on a computer: why the backup was not saved to the file the person chose ('': it was)"""
+    if not why:
+        return ''
+    if why == 'locked':
+        return _('The backup was not saved: the wallet is locked.', context='ChannelBackup')
+    if why == 'held':
+        return _('The wallet writes its backup to this file by itself. Choose another file.', context='ChannelBackup')
+    if why == 'not_empty':
+        return _('The backup was not saved: this file is not empty. Choose another name.', context='ChannelBackup')
+    if why == 'no_access':
+        return _('The backup was not saved: no access to the file.', context='ChannelBackup')
+    if why == 'differs':
+        return _('The backup was not saved: the file does not hold what was written to it.', context='ChannelBackup')
+    return _('The backup was not saved: the file could not be written.', context='ChannelBackup')
 
 
 def _checking_text(p: Optional[dict]) -> str:
@@ -940,6 +982,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     behind in the channel states}; such a place counts as written for STATE_GRACE. BR-726: `notes` — see
     QEChannelBackup.place_notes; BR-798: `seen` — see QEChannelBackup.seen_ids"""
     now = time.time() if now is None else now
+    on_computer = platurum_messages.on_computer()
 
     def note(p):
         return notes.get(p.get('id'), ())
@@ -950,8 +993,11 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
     if nokeys:
         return StateView(7, 'warn', _('This wallet does not back up its channels by itself', context='ChannelBackup'),
-                         [_('It has no private keys. Share the backup after each new channel.', context='ChannelBackup')],
-                         [{'action': 'share', 'text': _('Share', context='ChannelBackup')}])
+                         [_('It has no private keys. Save the backup to a file after each new channel.', context='ChannelBackup')
+                          if on_computer else
+                          _('It has no private keys. Share the backup after each new channel.', context='ChannelBackup')],
+                         [{'action': 'share', 'text': _('Save to a file', context='ChannelBackup') if on_computer
+                           else _('Share', context='ChannelBackup')}])
     written = [p for p in places if shown_written(p, package, verified, anchors, now)]
     in_written = set()
     for p in places:
@@ -966,7 +1012,10 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         # fix round 1 (B N2 = A N1): the node's alias
         line, action = _failing_place_line(failing, node_name, note(failing))
         return StateView(2, 'warn', _('The channel from {} is not protected yet', context='ChannelBackup').format(node_alias(cid)),
-                         [_('Until it is saved outside this phone, the funds in this channel can be lost with the phone; '
+                         [_('Until it is saved outside this computer, the funds in this channel can be lost with the '
+                            'computer; recovery from the words alone is not guaranteed.', context='ChannelBackup')
+                          if on_computer else
+                          _('Until it is saved outside this phone, the funds in this channel can be lost with the phone; '
                             'recovery from the words alone is not guaranteed.', context='ChannelBackup'), line],
                          ([action] if action else [])
                          + [{'action': 'share', 'text': _('Save manually', context='ChannelBackup')}])
@@ -1047,18 +1096,25 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             buttons = [{'action': 'savenow', 'text': _('Save now', context='ChannelBackup')}]
         return StateView(5, 'progress', title, [sub, where] + rollback_lines, buttons)
     if not written_outside:
-        lines = [_('If the phone is lost, the funds in your channels can be lost.', context='ChannelBackup')]
+        lines = [_('If this computer is lost, the funds in your channels can be lost.', context='ChannelBackup') if on_computer
+                 else _('If the phone is lost, the funds in your channels can be lost.', context='ChannelBackup')]
         if store.get('shared_ts'):
-            lines.append(_('Sent manually: {}', context='ChannelBackup').format(_fmt_time(store['shared_ts'])))
-        notsent = bool(store.get('manual')) and not package.ids <= {bytes.fromhex(x) for x in store.get('shared_ids') or []}
+            by_hand = _('Saved manually: {}', context='ChannelBackup') if on_computer \
+                else _('Sent manually: {}', context='ChannelBackup')
+            lines.append(by_hand.format(_fmt_time(store['shared_ts'])))
+        notsent = manual_counts(store) and not package.ids <= {bytes.fromhex(x) for x in store.get('shared_ids') or []}
         if notsent:
             lines.append(_('The new channel has not been sent yet.', context='ChannelBackup'))
         for p in places:
-            if p.get('local') and p.get('synced') is not True:
-                lines.append(_('The file “{}” is only on this phone.', context='ChannelBackup').format(place_label(p)))
+            if on_this_device(p) and p.get('synced') is not True:
+                only_here = _('The file “{}” is only on this computer.', context='ChannelBackup') if on_computer \
+                    else _('The file “{}” is only on this phone.', context='ChannelBackup')
+                lines.append(only_here.format(place_label(p)))
         button = ({'action': 'share', 'text': _('Share', context='ChannelBackup')} if notsent
                   else {'action': 'protect', 'text': _('Protect', context='ChannelBackup')})
-        return StateView(6, 'warn', _('Backup only on this phone', context='ChannelBackup'), lines, [button])
+        title = _('Backup only on this computer', context='ChannelBackup') if on_computer \
+            else _('Backup only on this phone', context='ChannelBackup')
+        return StateView(6, 'warn', title, lines, [button])
     unverified = [p for p in written_outside if p.get('id') not in verified]
     if unverified:
         return StateView(8, 'calm', _checking_text(unverified[0]), rollback_lines, [])
@@ -1777,6 +1833,7 @@ class QEChannelBackup(QObject):
         self._leaves_read = 0
         self._leaves_out = 0
         self._away = False
+        self._in_round = False       # (read by the quit on a computer only: _has_an_event, _is_handing_out)
         self.open_until = None       # type: Optional[float]  # monotonic: the app quits; no write begins after it (_quit)
         self._stamps = {}            # channel id -> (ctn, kind, saved_at) of the last round (rebound, never mutated; D4)
         self._stamp_seed = self._seed_stamps()  # (channel id, ctn, kind) -> the earliest saved_at the places hold (R5)
@@ -1859,12 +1916,18 @@ class QEChannelBackup(QObject):
         the app: a wallet in which a record waits, or is on its way to a place, makes one round first, and its places without an error are
         waited for, `quit_wait` at most for all wallets together, inside `deadline`. Neither: not a round, not a moment.
         Not covered: a quit in the pause after the last event (DEBOUNCE: no round has seen the calm state yet), and one wallet that is
-        unloaded while the app goes on (stop())"""
+        unloaded while the app goes on (stop()). On a computer the pause is covered: there an event that no round has seen, or that came
+        during one, makes the wallet wait too (_has_an_event), and a round that ends without a package does not hold the quit
+        (_settle_leaves); and both limits are longer (QUIT_WAIT_ON_COMPUTER)"""
         objects = list(cls._instances)
         start = time.monotonic()
-        end, until = start + deadline, start + min(cls.quit_wait, deadline)
+        longer = QUIT_WAIT_ON_COMPUTER - QUIT_WAIT if platurum_messages.on_computer() else 0.0
+        end, until = start + deadline + longer, start + min(cls.quit_wait, deadline) + longer
+        # read in the order the work goes, from the event to the writer: what ends meanwhile is seen at the next step
+        with_event = [o for o in objects if o._coordinator is not None and not o._stopping.is_set() and o._has_an_event()]
         waiting = [o for o in objects if o._coordinator is not None and not o._stopping.is_set()
                    and (o._again_at is not None or o._has_jobs())]
+        waiting += [o for o in with_event if o not in waiting]
         for o in objects:
             if o in waiting:
                 o.open_until = until - QUIT_NO_OPEN
@@ -1885,8 +1948,25 @@ class QEChannelBackup(QObject):
                 if t is not None and t is not threading.current_thread():
                     t.join(max(0.0, end - time.monotonic()))
 
+    def _has_an_event(self) -> bool:
+        """on a computer: an event waits for its round, or a round is under way"""
+        return platurum_messages.on_computer() and (self._dirty.is_set() or self._in_round) and not self.nokeys()
+
+    def _settle_leaves(self, leaves: int) -> None:
+        """the end of a round, whatever its end; `leaves`: those counted when it began. While the app quits on a computer, a round answers
+        these and no other: one that handed nothing out (no package, it raised) as well, for the next one would come after the quit;
+        and never a leave during it, which may tell of an event the round did not see (it looks at the channels first, at the counter
+        later)"""
+        if platurum_messages.on_computer() and self.open_until is not None and self._leaves_out != leaves:
+            self._leaves_read = self._leaves_out = leaves
+
     def _is_handing_out(self) -> bool:
-        """the round of the last leave is not out yet, or a place without an error still has a job (one that fails gets its error)"""
+        """the round of the last leave is not out yet, or a place without an error still has a job (one that fails gets its error).
+        On a computer also while a round is under way: one that has nothing to write counts a leave that came during it as answered, and
+        takes that back only at its very end (_settle_leaves), which may wait for the wallet's file on a busy disk. Asked before the
+        counters: the round may put them right a moment later"""
+        if platurum_messages.on_computer() and self._in_round:
+            return True
         if not self._coordinator.is_alive():
             return False
         return self._leaves_out != self._leaves or self._has_jobs()
@@ -2129,9 +2209,11 @@ class QEChannelBackup(QObject):
                     # left calm (BR-267, plan v2 D8) — also one that leaves it during the pause
                     if self._debounce_wait():
                         break
+                self._in_round = True  # before the event is taken: one of the two always tells of it
                 self._dirty.clear()
                 self._urgent.clear()  # before the compute (E8): an urgent event during the round makes the next urgent
                 first = False
+                leaves = self._leaves
                 try:
                     self._round()
                     self._raised = 0
@@ -2144,6 +2226,9 @@ class QEChannelBackup(QObject):
                     # row. Only this wake is put off: an event, a request and the leave of the app start a round as ever
                     self._again_at = time.monotonic() + self.retry_delays[min(self._raised, len(self.retry_delays) - 1)]
                     self._raised += 1
+                finally:
+                    self._settle_leaves(leaves)
+                    self._in_round = False
         finally:
             for r, _pids, _f in self._drain_requests():
                 r.resolve_all(PlaceResult(False, 'timeout'))
@@ -3099,7 +3184,7 @@ class QEChannelBackup(QObject):
         store = self._store()
         if self.nokeys():
             return bool(store['manual'])
-        return bool(store['places']) or bool(store['manual'])
+        return bool(store['places']) or manual_counts(store)
 
     def request_write(self, place_ids: Optional[Sequence[str]] = None, *, _force: bool = False) -> WriteRound:
         """a round on a package computed AFTER this call; returns at once (safe on the asyncio thread)"""
@@ -3268,7 +3353,7 @@ class QEChannelBackup(QObject):
         cloud = is_cloud_place(p)
         if cloud:  # BR-260 (plan v2 D2): the headline is the stored name (no quotes), the second line says where it is — BR-368
             second = cloud_second(p)  # (plan v2 D5): the account, when the place knows it
-        elif p.get('local'):
+        elif on_this_device(p):
             if p.get('synced') is True:
                 second = _('Phone memory · copied by Syncthing or another app', context='ChannelBackup')
             elif p.get('synced') is False:
@@ -3286,7 +3371,7 @@ class QEChannelBackup(QObject):
         where, folder = place_where(p, second)
         return {'id': p.get('id'), 'name': p.get('name'), 'provider': provider, 'second': second,
                 # never None: a None reaches QML as undefined, not null (the emulator, session 2)
-                'status': status, 'local': bool(p.get('local')), 'synced': p.get('synced') is True,
+                'status': status, 'local': on_this_device(p), 'synced': p.get('synced') is True,
                 'answered': p.get('synced') is not None,
                 'error': p.get('error') or '', 'checking': bool(p.get('checking')),
                 'rollback': ticked and rollback_warning(p, now),
@@ -3392,23 +3477,28 @@ class QEChannelBackup(QObject):
     def share_text(self) -> Optional[str]:
         """the string a person sends: the wallet's package (the cached one, else a new one with the next number); a wallet
         without private keys: the legacy strings, one per line (BR-258's export_channel_backup, as before)"""
+        return self._share_now()[0]
+
+    def _share_now(self) -> Tuple[Optional[str], FrozenSet[bytes]]:
+        """the text and the channels it holds, of one look at the wallet; no text, but channels: the wallet is locked"""
         lw = self.lnworker
         if lw is None:
-            return None
+            return None, frozenset()
         if self.nokeys():
-            lines = []
+            lines, ids = [], set()
             for cid, chan in lw.channels.items():
                 if chan.get_state() == ChannelState.REDEEMED or not chan.is_static_remotekey_enabled():
                     continue
                 lines.append(lw.export_channel_backup(cid))
-            return '\n'.join(lines) or None
+                ids.add(cid)
+            return '\n'.join(lines) or None, frozenset(ids)
         records = lw.wallet_channel_backup_records()
         if not records:
-            return None
+            return None, frozenset()
         store = self._store()
         package = self._package_of(records, frozenset(), frozenset(), store['gone_ids'])
         text, _seq = self._share_text_for(package, records)
-        return text
+        return text, package.ids
 
     def _share_text_for(self, package: Package, records) -> Tuple[Optional[str], int]:
         """BR-267 (plan v2 D9, M10, Д7): «Share»'s own cache by the static hash — the package carries field 4 with flag
@@ -3475,7 +3565,11 @@ class QEChannelBackup(QObject):
         to the app records "sent manually" (the plain documents: at once). With `on_return` (track open-gate, plan v2
         Р5: «Save manually» of an opening that waits) the return calls it INSTEAD and records nothing: the gate asks
         "Did you send the backup?" and records only its «Yes». BR-767: the app that is picked gets a copy of the file;
-        when that could not be made no system window opens, a message names the file in Downloads, and nothing is recorded."""
+        when that could not be made no system window opens, a message names the file in Downloads, and nothing is recorded.
+        On a computer: save_as."""
+        if platurum_messages.on_computer():
+            self.save_as()
+            return
         try:
             text = self.share_text()
         except InvalidPassword:
@@ -3513,6 +3607,109 @@ class QEChannelBackup(QObject):
         if not getattr(self, '_follows_state', False):
             self._follows_state = qeapp.follow_application_state(self._on_app_state)
         self.shareRequested.emit()
+
+    # --- on a computer: «Share» saves a file, and the person takes it where they want ---
+
+    @pyqtProperty(bool, notify=changed)
+    def shareWritesFile(self):
+        return platurum_messages.on_computer()
+
+    def save_as(self, on_saved: Optional[Callable[[FrozenSet[bytes], str], None]] = None) -> None:
+        """the system "Save as", then the package is written there and read back; only what came back whole is recorded as saved. The
+        window closed: nothing. With `on_saved` (the gate of an opening) it is told instead and nothing is recorded: the channels the
+        file holds and '', or no channel and why it was not saved. GUI thread; nothing is raised"""
+        try:
+            text, ids = self._share_now()
+            if not text:
+                if ids:
+                    self._tell_saved(on_saved, frozenset(), 'locked')
+                return
+
+            def chosen(self, uri):
+                try:
+                    self._save_to(uri, on_saved)
+                except Exception:
+                    _logger.exception('channel backup: the file to save to')
+                    self._not_saved(uri, on_saved, 'io')
+            # (a method of this object: the documents of a computer know by it who asks)
+            self.documents.create(self.share_file_name(), 'text/plain', types.MethodType(chosen, self))
+        except InvalidPassword:
+            self._tell_saved(on_saved, frozenset(), 'locked')
+        except Exception:
+            _logger.exception('channel backup: save as')
+            self._tell_saved(on_saved, frozenset(), 'io')
+
+    def _save_to(self, uri: Optional[str], on_saved) -> None:
+        if uri is None:
+            return
+        held = list(self._store()['places']) + list(self._unticked.values()) + list(self._draft['places'] if self._draft else ())
+        if uri in {p.get('uri') for p in held}:  # the wallet writes there by itself: never two that write one file
+            self._tell_saved(on_saved, frozenset(), 'held')
+            return
+        self.documents.persist(uri, write=True)
+        try:
+            text, ids = self._share_now()  # as the wallet is now: the window may have been open for an hour
+        except InvalidPassword:
+            text, ids = None, frozenset()
+        if not text:
+            self._not_saved(uri, on_saved, 'locked')
+            return
+        if not getattr(self, '_saved_connected', False):
+            self._saved.connect(self._on_saved, Qt.ConnectionType.QueuedConnection)
+            self._saved_connected = True
+        docs, data = self.documents, text.encode('utf8')
+
+        def task():
+            why = 'io'
+            try:
+                if docs.read(uri, MAX_READ):  # also: the documents of a computer write only over what they have read
+                    why = 'not_empty'
+                else:
+                    docs.write_truncate(uri, data)
+                    why = '' if docs.read(uri, len(data)) == data else 'differs'
+            except (qesaf.DocumentGone, qesaf.DocumentNoAccess):
+                why = 'no_access'
+            except Exception as e:
+                _logger.info(f'channel backup: a file saved by hand: {type(e).__name__}')
+            finally:
+                docs.thread_done()
+            try:
+                self._saved.emit(uri, on_saved, ids, why)
+            except RuntimeError:  # the wallet was closed for good while the folder did not answer: nobody waits for this any more
+                pass
+        # a folder that does not answer holds nothing but this thread: another file can be chosen meanwhile
+        threading.Thread(target=task, name='channel-backup-save-as', daemon=True).start()
+
+    _saved = pyqtSignal(object, object, object, str)  # uri, on_saved, the channels in the file, why it was not saved
+
+    @pyqtSlot(object, object, object, str)
+    def _on_saved(self, uri, on_saved, ids, why):
+        if why:
+            self._not_saved(uri, on_saved, why)
+        else:
+            self._tell_saved(on_saved, ids, '')
+
+    def _not_saved(self, uri: Optional[str], on_saved, why: str) -> None:
+        try:
+            self._release_if_unused(uri)
+        except Exception:
+            _logger.exception('channel backup: the release of a file')
+        self._tell_saved(on_saved, frozenset(), why)
+
+    def _tell_saved(self, on_saved, ids: FrozenSet[bytes], why: str) -> None:
+        try:
+            if on_saved is not None:
+                on_saved(ids, not_saved_text(why))
+            elif not why:
+                self.record_shared(ids)
+            else:
+                from . import qeapp
+                if qeapp.QEAppController.instance is not None:
+                    qeapp.QEAppController.instance.userNotify.emit('', not_saved_text(why))
+        except WalletStopped:
+            pass
+        except Exception:
+            _logger.exception('channel backup: the answer to save as')
 
     def _follow_app_state(self) -> None:
         """the GUI's application state, once (held weakly there: qeapp._AppStateSource); no GUI application: nothing to follow"""
@@ -3653,8 +3850,8 @@ class QEChannelBackup(QObject):
         d = self._draft
         if d is None:
             return False
-        if not d['places'] and not d['manual']:
-            return False
+        if not d['places'] and not manual_counts(d) and not (d['manual'] and self.nokeys()):
+            return False  # (a wallet without keys has no other choice: place_chosen)
         if self._cloud_busy:  # BR-260 (plan v2 N4): the consent the person just gave is not dropped by «Done»
             return False
         return all(p.get('existing') or self._new_place_ready(p) for p in d['places'])
@@ -3662,7 +3859,7 @@ class QEChannelBackup(QObject):
     @staticmethod
     def _new_place_ready(p: dict) -> bool:
         """a new place may become a place: read, its question answered, not another wallet's or node's file"""
-        return not (p.get('checking') or (p.get('local') and p.get('synced') is None)
+        return not (p.get('checking') or (on_this_device(p) and p.get('synced') is None)
                     or p.get('error') in ('unreadable', 'other_node'))
 
     @pyqtSlot(bool)
@@ -4148,7 +4345,8 @@ class QEChannelBackup(QObject):
                 return locked_text()
             return changed_text() if 'unwritten' in note else unchecked_text()
         if not any(outside(p) for p in places):
-            return _('Only on this phone', context='ChannelBackup')
+            return _('Only on this computer', context='ChannelBackup') if platurum_messages.on_computer() \
+                else _('Only on this phone', context='ChannelBackup')
         return _('Not in the backup yet', context='ChannelBackup')
 
 

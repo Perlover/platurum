@@ -9,6 +9,20 @@
 from electrum.i18n import _
 from electrum.gui import messages
 
+# The channel backup speaks of the device it is on, and «Share» there is a file the person saves: a computer or a phone. Not
+# platform.is_android(): the cells of the phone run on a computer. Set by the start of the window on a computer, and by nobody else;
+# asked at every call, never kept (a module's constant, a `constant` property)
+_on_computer = False
+
+
+def on_computer() -> bool:
+    return _on_computer
+
+
+def set_on_computer(value: bool = True) -> None:
+    global _on_computer
+    _on_computer = bool(value)
+
 
 def _platurum_texts() -> dict:
     # evaluated on each call, so a language set after import is used (as _() itself does)
@@ -40,6 +54,8 @@ def _platurum_texts() -> dict:
         # states in the places the person ticks (qechannelbackup), the opening that waits for it (qechannelgate) unless the channel is
         # truly recoverable from the seed (lnworker.is_truly_recoverable: sent at once), closing alone from the backup (lnworker)
         'MSG_LIGHTNING_WARNING': _(
+            "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. If you lose this computer, your seed words and the backup in a place outside it get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you save yourself only lets you ask the node to close the channel."
+        ) if on_computer() else _(
             "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
         ),
     }

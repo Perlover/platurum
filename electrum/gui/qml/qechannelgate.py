@@ -37,9 +37,10 @@ from electrum.util import register_callback, unregister_callback, get_asyncio_lo
 from electrum.lnchannel import ChannelState
 from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 
+from . import platurum_messages
 from .qechannelbackup import (load_store, update_store, set_gate, clear_gate, WalletStopped, StateView, FAILED, STOPPED,
                               place_status_text, PlaceResult, place_label, is_cloud_place, no_cloud_in_build,
-                              nocloud_line)
+                              nocloud_line, manual_counts)
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
@@ -76,6 +77,17 @@ def _cancelled_text() -> str:
 def _unverified_text() -> str:
     return _('The opening transaction did not pass its signature check and was not sent. Your funds have not moved.',
              context='ChannelBackup')
+
+
+def _question_text() -> str:
+    """what the person answers for, before the opening goes on their word: on a computer the wallet has seen the file itself"""
+    if platurum_messages.on_computer():
+        return _('Is the saved file kept outside this computer?', context='ChannelBackup')
+    return _('Did you send the backup?', context='ChannelBackup')
+
+
+def _not_in_file_text() -> str:
+    return _('The saved file does not hold this channel. Save it again.', context='ChannelBackup')
 
 
 def _notsent_text() -> str:
@@ -162,7 +174,7 @@ def badge_view(store: dict, *, nokeys: bool,
                notes: Mapping[str, Collection[str]] = MappingProxyType({})) -> Dict[str, Any]:
     """the badge of the opening window (design v2 §2.1); BR-726: `notes` — see QEChannelBackup.place_notes"""
     places = [] if nokeys else _places(store)
-    manual = bool(store.get('manual'))
+    manual = bool(store.get('manual')) if nokeys else manual_counts(store)
     title = _('Channel backup', context='ChannelBackup')
     if not places and not manual:
         return {'chosen': False, 'tone': 'none', 'title': title,
@@ -175,8 +187,16 @@ def badge_view(store: dict, *, nokeys: bool,
                          else _('No access to {}', context='ChannelBackup').format(place_label(failing[0]))),
                 'sub': _('Opening will wait until the backup is written. Check the place or choose another.',
                          context='ChannelBackup')}
+    # on a computer also a file that was not written for another reason (a full disk, a folder that does not answer): the card that says
+    # why is not seen from the window of the opening
+    unwritten = [p for p in places if p.get('error') in ('io', 'timeout')] if platurum_messages.on_computer() else []
+    if unwritten:
+        return {'chosen': True, 'tone': 'noaccess', 'title': title, 'line': place_label(unwritten[0]),
+                'sub': _('Opening will wait until the backup is written. Check the place or choose another.',
+                         context='ChannelBackup')}
     if not places:
-        line = _('Share manually · you send it after opening', context='ChannelBackup')
+        line = (_('Save manually · you save it to a file after opening', context='ChannelBackup') if platurum_messages.on_computer()
+                else _('Share manually · you send it after opening', context='ChannelBackup'))
     elif manual:
         line = _('{} · updates by itself · and manually', context='ChannelBackup').format(place_label(places[0]))
     elif len(places) == 1:
@@ -207,6 +227,7 @@ class _Gate:
     timer: Any = None
     timed_out: bool = False
     share_ids: frozenset = frozenset()
+    not_saved: str = ''                     # on a computer: why the last «Save manually» saved nothing
     shown: bool = False                     # its row was shown in this process (the dot is raised once)
     told: Optional[tuple] = None            # BR-727, BR-726: what the window was last redrawn for (_window_facts)
 
@@ -411,7 +432,7 @@ class QEChannelGate(QObject):
         if self._stopping:  # fix round 1 (A N2): stop() ran before the future existed — it could not cancel it
             raise GateStopped()
         store = self._store()
-        if not _places(store) and store.get('manual'):
+        if not _places(store) and manual_counts(store):
             self._resolve(g, 'written')  # only "Share manually": no saving (design v2 §2.4)
         else:
             # review round 1 A-F2 (drive-account): no place and no «Share manually» — the last place was unticked after
@@ -515,6 +536,7 @@ class QEChannelGate(QObject):
         if g.resolution is not None or self._stopping:
             return
         store = self._store()
+        store['manual'] = manual_counts(store)
         if g.phase == 'cancel_only':
             return
         # BR-379 (plan v2 check E3): `written` only with a place stored (or «Share manually») — all_written of no place is True,
@@ -764,6 +786,11 @@ class QEChannelGate(QObject):
             g = self._gate(cid)
             if g is None or g.resolution is not None or g.phase == 'cancel_only':
                 return
+            if platurum_messages.on_computer():
+                with self._lock:
+                    g.not_saved = ''
+                self.backup.save_as(lambda ids, why: self._post(self._saved, cid, ids, why))
+                return
             ids = self.backup.package().ids
             self.backup.share(on_return=lambda: self._post(self._asked, cid, ids))
             return
@@ -776,6 +803,23 @@ class QEChannelGate(QObject):
         with self._lock:
             g.share_ids = frozenset(ids)
             g.phase = 'ask_sent'
+        self._changed()
+
+    def _saved(self, cid: bytes, ids, why: str) -> None:
+        """on a computer: a «Save manually» has ended, maybe not the last one that was begun. The question is asked only of a file that
+        holds this channel"""
+        g = self._gate(cid)
+        if g is None or g.resolution is not None or g.phase == 'cancel_only':
+            return
+        if not why and cid not in ids:
+            why = _not_in_file_text()
+        with self._lock:
+            if why and g.phase == 'ask_sent':
+                return  # another file is saved already
+            g.not_saved = why
+            if not why:
+                g.share_ids = frozenset(ids)
+                g.phase = 'ask_sent'
         self._changed()
 
     def _act_on_loop(self, action: str, cid: bytes) -> None:
@@ -791,6 +835,7 @@ class QEChannelGate(QObject):
             failed = [pid for pid, _error in self._failing(g, self._store())]
             with self._lock:
                 g.auto = False
+                g.not_saved = ''
                 for pid in [pid for pid, r in g.results.items() if not r.ok]:  # also of a place written since (check E6)
                     g.results.pop(pid, None)
             # nothing fails: every place is asked, but the sending does not wait for their reads: `rounds_done` counts the rounds before
@@ -799,6 +844,11 @@ class QEChannelGate(QObject):
             if not g.live:
                 with self._lock:
                     g.phase = 'decide'
+        elif action == 'yes' and g.phase == 'ask_sent' and platurum_messages.on_computer() and cid not in g.share_ids:
+            with self._lock:
+                g.not_saved = _not_in_file_text()
+                g.phase = 'backup_failed' if g.live else 'decide'
+            self._changed()
         elif action == 'yes' and g.phase == 'ask_sent':
             if self._resolve(g, 'yes'):
                 try:
@@ -827,7 +877,8 @@ class QEChannelGate(QObject):
             return _('No access to the file.', context='ChannelBackup')
         if error == 'io':  # BR-260 (plan v2 E8): a place in the cloud is «Google Drive» whatever its provider field holds
             return _('{} does not answer.', context='ChannelBackup').format(
-                place_label(p) if cloud else (p.get('provider') or p.get('name')))
+                # (on a computer the provider of a file is its whole path)
+                place_label(p) if cloud or platurum_messages.on_computer() else (p.get('provider') or p.get('name')))
         # the sheet's line of slice 1; BR-267 (plan v2 D7): the two stops of rule (г)
         if error in ('unreadable', 'other_node', 'diverged', 'second_device', 'state_ahead', 'state_conflict'):
             return place_status_text(dict(p, error=error), self.backup.package(), set(), in_sheet=True,
@@ -848,6 +899,8 @@ class QEChannelGate(QObject):
             lines.append(_('The channel with {} is ready, but its backup could not be written to {}.',
                            context='ChannelBackup').format(self._alias(g.cid), place_label(p)))
             lines.append(self._reason(p, err))
+        if g.not_saved:
+            lines.append(g.not_saved)
         lines.append(_('The opening transaction has not been sent yet: your funds have not moved.',
                        context='ChannelBackup'))
         return lines
@@ -897,7 +950,7 @@ class QEChannelGate(QObject):
                     'title': _('Backup not saved', context='ChannelBackup'),
                     'lines': self._fail_lines(g, store), 'buttons': self._buttons_decide()}
         if phase == 'ask_sent':
-            return {'state': 'ask_sent', 'cid': cid.hex(), 'title': _('Did you send the backup?', context='ChannelBackup'),
+            return {'state': 'ask_sent', 'cid': cid.hex(), 'title': _question_text(),
                     'lines': self._ask_lines(), 'buttons': self._buttons_ask()}
         return {'state': '', 'cid': cid.hex(), 'title': '', 'lines': [], 'buttons': []}
 
@@ -916,7 +969,7 @@ class QEChannelGate(QObject):
         def tag(buttons):
             return [dict(b, action='gate_' + b['action'], place=g.cid.hex()) for b in buttons]
         if g.phase == 'ask_sent':
-            return [StateView(1, 'error', title, [_('Did you send the backup?', context='ChannelBackup')]
+            return [StateView(1, 'error', title, [_question_text()]
                               + self._ask_lines(), tag(self._buttons_ask()))]
         if g.phase == 'cancel_only':
             return [StateView(1, 'error', title, [_notsent_text()],
@@ -963,15 +1016,17 @@ class QEChannelGate(QObject):
                            context='ChannelBackup'))
         elif outcome == 'written' and places:
             lines.append(_('Channel backup written: {}.', context='ChannelBackup').format(_names(places)))
-        if store.get('manual'):
+        if manual_counts(store):
             lines.append(_('Send the channel backup: it now holds the new channel.', context='ChannelBackup'))
         return lines
 
     @pyqtProperty(bool, notify=badgeChanged)
     def manualTicked(self):
-        return bool(self._store().get('manual'))
+        return manual_counts(self._store())
 
-    @pyqtProperty(str, constant=True)
+    @pyqtProperty(str, notify=badgeChanged)
     def shareText(self):
+        if platurum_messages.on_computer():
+            return _('Save the backup to a file', context='ChannelBackup')
         return _('Share the backup', context='ChannelBackup')
 

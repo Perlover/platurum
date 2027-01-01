@@ -1,0 +1,12 @@
+{
+ "id": "s41-back-closes",
+ "layer": "qml",
+ "scenario": "S41",
+ "check": "s41.held_open",
+ "br": "BR-871",
+ "why": "the swap window lets Android's Back close it in every state (its X stays hidden while the swap is unsent, so nothing but Back differs): the window that holds an unsent swap goes, and nobody sends it any more. The guard that holds it on the device is the popup's closePolicy: with the one of goBack() in main.qml taken away alone the window stayed",
+ "target": "electrum/gui/qml/components_m3/SwapDialog.qml",
+ "old": "    allowClose: !swaphelper.resending  // Platurum (BR-836): left through Cancel, which says how the swap ended\n",
+ "new": "    allowClose: !swaphelper.resending  // Platurum (BR-836): left through Cancel, which says how the swap ended\n    closePolicy: Popup.CloseOnEscape  // PLATURUM-FAULT s41-back-closes\n",
+ "expect": "the window gone after the first Back, the transaction nowhere"
+}

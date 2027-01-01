@@ -159,6 +159,15 @@ docker run --rm --name "pemu-$RUN-cmk" "${OFFLINE[@]}" -w /tmp "$STAND_IMAGE" \
   bash -c 'for i in 1 2 3 4 5; do python3 /ref/run_electrum --regtest -D /work/c$i --offline create >/dev/null; done'
 for i in $(seq 1 $NC); do [ -s "$S/c$i/regtest/wallets/default_wallet" ] || die "C$i's wallet was not made"; done
 conf "$S/b" "$B_RPC" stand-b "127.0.0.1:$B_LN"
+# S41 (Ф5): B also serves swaps, Electrum's own plugin over HTTP on the namespace's 127.0.0.1:5455 (the app: 10.0.2.2:5455);
+# in a session with S41 alone, so every other session's B stays as it was. No Nostr: no relay, no proof of work
+if python3 -I -c 'import json,sys; sys.exit(0 if "S41" in json.load(open(sys.argv[1]))["scenarios"] else 1)' "$W/run.json"; then
+  python3 -I -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+d.update({"plugins":{"swapserver":{"enabled":True,"port":5455}},"nostr_relays":"","log_to_file":True})
+json.dump(d,open(sys.argv[1],"w"))' "$S/b/regtest/config"
+  say "B serves swaps (127.0.0.1:5455)"
+fi
 conf "$S/cli" "$W1_RPC" stand-w1
 for i in $(seq 1 $NC); do conf "$S/c$i" "$((7720 + i))" "stand-c$i" "127.0.0.1:$((9735 + i))"; done
 docker run -d --name "pemu-$RUN-b" "${COMMON[@]}" -w /tmp "$STAND_IMAGE" \

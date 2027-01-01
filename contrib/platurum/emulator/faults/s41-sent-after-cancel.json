@@ -1,0 +1,12 @@
+{
+ "id": "s41-sent-after-cancel",
+ "layer": "py",
+ "scenario": "S41",
+ "check": "s41.silent",
+ "br": "BR-871",
+ "why": "Cancel ends what the window shows and not the sending: the transaction goes out with the next block after the person was told that it most likely did not",
+ "target": "electrum/gui/qml/qeswaphelper.py",
+ "old": "                        else:\n                            self._set_funding_unknown()\n",
+ "new": "                        else:\n                            _platurum_fault = 'PLATURUM-FAULT s41-sent-after-cancel'\n                            swap_manager._platurum_task = asyncio.create_task(swap_manager.resend_funding(\n                                self._swap, tx, on_not_accepted=lambda: None, is_wanted=lambda: True))\n                            self._set_funding_unknown()\n",
+ "expect": "one broadcast after Cancel, the transaction in bitcoind, Home less by the swap"
+}

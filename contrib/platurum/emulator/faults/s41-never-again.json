@@ -1,0 +1,12 @@
+{
+ "id": "s41-never-again",
+ "layer": "py",
+ "scenario": "S41",
+ "check": "s41.again",
+ "br": "BR-871",
+ "why": "the wallet says that it keeps trying and never does: the refused transaction is sent at no later block",
+ "target": "electrum/submarine_swaps.py",
+ "old": "            if interface and attempt not in tried and not self.network.blockchain().is_tip_stale():\n                tried.append(attempt)\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s41-never-again'\n            if False and interface and attempt not in tried:\n                tried.append(attempt)\n",
+ "expect": "no broadcast after the blocks, the refusal lifted or not; the note stays, no «Success!»"
+}

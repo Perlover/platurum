@@ -1,0 +1,12 @@
+{
+ "id": "s41-success-though-refused",
+ "layer": "py",
+ "scenario": "S41",
+ "check": "s41.refused",
+ "br": "BR-871",
+ "why": "BR-836 undone: a funding transaction that was sent counts as one the network took, so the window says «Success!» over a refusal",
+ "target": "electrum/gui/qml/qeswaphelper.py",
+ "old": "                if txid and not swap_manager.is_funding_accepted(self._swap):\n",
+ "new": "                _platurum_fault = 'PLATURUM-FAULT s41-success-though-refused'\n                if False and not swap_manager.is_funding_accepted(self._swap):\n",
+ "expect": "«Success!» on the screen, no note, the mempool empty"
+}

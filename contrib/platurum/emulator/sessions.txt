@@ -36,3 +36,6 @@ S35
 # S36–S40 (BR-819, BR-820) stand in one session: what a person does every day, over B's one channel. S36 ends the app and S40
 # kills it; each starts it again in its own end.
 S36 S37 S38 S39 S40
+# S41 (BR-836, BR-871) stands alone: the app's Electrum server is the runner's relay, and B serves swaps (stand.sh turns that on for
+# a session with S41). Its six faults are proven one per session (prove ONLY=S41:<fault>).
+S41

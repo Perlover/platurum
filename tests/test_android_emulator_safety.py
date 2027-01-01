@@ -223,15 +223,15 @@ class TestSettleInFinally(unittest.TestCase):
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
                            'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27',
-                           'S28', 'S29', 'S30', 'S31', 'S32', 'S33', 'S34', 'S35', 'S36', 'S37', 'S38', 'S39', 'S40'],
+                           'S28', 'S29', 'S30', 'S31', 'S32', 'S33', 'S34', 'S35', 'S36', 'S37', 'S38', 'S39', 'S40', 'S41'],
                           # BR-618 (track amount-btc): S24's request is paid by B; BR-632 (track emu-offer): S25 pays CLN,
                           # never B; BR-644 (track emu-update): S26 pays B over its own channel, read by its own Peer;
                           # BR-654 (track labels): S27 pays the miner on-chain, never B; BR-704: S28 pays nobody;
                           # BR-679 (track emu-lnurl): S29 pays CLN, never B; BR-732 (track emu-close): S30–S33 close
                           # channels of C1–C5 and pay nothing over B's; BR-747 (track emu-sharelog): S34 pays nobody;
                           # BR-738 (track emu-away): S35 pays B; BR-819, BR-820 (track emu-daily): S36, S37 and S40 are paid
-                          # by B, S38 pays it, S39 pays nobody
-                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18', 'S24', 'S35', 'S36', 'S37', 'S38', 'S40']),
+                          # by B, S38 pays it, S39 pays nobody; BR-871 (track emu-swap): S41 swaps with B over its channel
+                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18', 'S24', 'S35', 'S36', 'S37', 'S38', 'S40', 'S41']),
                          (sids, settled))
 
 

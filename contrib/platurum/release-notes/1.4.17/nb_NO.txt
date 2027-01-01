@@ -1,3 +1,2 @@
 • Når to ulike fakturaer betales på kjeden rett etter hverandre, blir den første betalingen ikke lenger kansellert av den andre.
 • Når en Lightning-faktura uten beløp er betalt på kjeden, ber lommeboken deg ikke lenger om å betale den på nytt.
-• Hvis en betalingslenke ber om et beløp med en brøkdel av en satoshi, rundes en betaling på kjeden nå opp i stedet for ned.

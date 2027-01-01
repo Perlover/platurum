@@ -1,3 +1,2 @@
 • Si vous payez sur la chaîne deux factures différentes, l'une juste après l'autre, le premier paiement n'est plus annulé par le second.
 • Une fois que vous avez payé sur la chaîne une facture Lightning sans montant, le portefeuille ne vous demande plus de la payer à nouveau.
-• Si un lien de paiement demande un montant avec une fraction de satoshi, un paiement sur la chaîne est désormais arrondi vers le haut et non plus vers le bas.

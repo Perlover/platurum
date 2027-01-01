@@ -1,3 +1,2 @@
 • Dacă plătești on-chain două facturi diferite una imediat după alta, prima plată nu mai este anulată de a doua.
 • După ce plătești on-chain o factură Lightning fără sumă, portofelul nu îți mai cere să o plătești din nou.
-• Dacă un link de plată cere o sumă cu o fracțiune de satoshi, plata on-chain se rotunjește acum în sus, nu în jos.

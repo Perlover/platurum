@@ -1,3 +1,2 @@
 • Se paghi on-chain due fatture diverse, una subito dopo l'altra, il primo pagamento non viene più annullato dal secondo.
 • Dopo che hai pagato on-chain una fattura Lightning senza importo, il portafoglio non ti chiede più di pagarla di nuovo.
-• Se un link di pagamento richiede un importo con una frazione di satoshi, un pagamento on-chain ora viene arrotondato per eccesso e non più per difetto.

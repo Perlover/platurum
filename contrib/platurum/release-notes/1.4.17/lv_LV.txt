@@ -1,3 +1,2 @@
 • Ja uz ķēdes samaksājat divus dažādus rēķinus uzreiz vienu pēc otra, otrais maksājums vairs neatceļ pirmo.
 • Kad uz ķēdes samaksājat Lightning rēķinu bez norādītas summas, maciņš vairs neprasa to samaksāt vēlreiz.
-• Ja maksājuma saitē norādīta summa ar satoshi daļu, maksājums uz ķēdes tagad tiek noapaļots uz augšu, nevis uz leju.

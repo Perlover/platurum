@@ -1,3 +1,2 @@
 • Wenn Sie zwei verschiedene Rechnungen direkt nacheinander On-Chain bezahlen, wird die erste Zahlung nicht mehr durch die zweite rückgängig gemacht.
 • Wenn Sie eine Lightning-Rechnung ohne Betragsangabe On-Chain bezahlt haben, bietet die Geldbörse nicht mehr an, sie noch einmal zu bezahlen.
-• Enthält der Betrag in einem Zahlungslink Bruchteile eines Satoshi, wird er bei einer On-Chain-Zahlung jetzt aufgerundet statt abgerundet.

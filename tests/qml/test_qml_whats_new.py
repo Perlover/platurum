@@ -1054,19 +1054,15 @@ class TestTheTreesVersion(_NewsBase):
     # row (notes/tracks/release-<version without the dots>, en-draft.txt and ru-draft.txt, where the row says nothing
     # else), U+00A0 written as an escape
     TABLE = [
-        # BR-905, the texts after its second round
+        # BR-905, the texts after its reviews
         ('1.4.17', [
             'If you pay two different invoices on-chain one right after the other, the first payment is no longer '
             'cancelled by the second.',
             'After you pay a Lightning invoice without an amount on-chain, the wallet no longer asks you to pay it '
             'again.',
-            'If a payment link asks for an amount with a fraction of a satoshi, an on-chain payment is now rounded up '
-            'instead of down.',
         ], [
             'Если оплатить ончейн два разных счёта, один сразу за другим, второй платёж больше не отменяет первый.',
             'Если счёт Lightning без указанной суммы оплатить ончейн, кошелёк больше не предлагает оплатить его снова.',
-            'Если в\xa0платёжной ссылке указано дробное число сатоши, сумма ончейн-платежа теперь округляется вверх, '
-            'а\xa0не вниз.',
         ]),
         # BR-881
         ('1.4.16', [
@@ -1375,8 +1371,8 @@ class TestTheTreesVersion(_NewsBase):
                          ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2', '1.0.1'])
 
     def test_an_update_from_1_4_16_seen(self):
-        # BR-905 acceptance: after 1.4.16 the sheet shows the three lines of 1.4.17 alone, and 1.4.16 sits below them
-        # behind "Earlier versions", with its three lines. The versions are written out here: nothing is counted from
+        # BR-905 acceptance: after 1.4.16 the sheet shows the lines of 1.4.17 alone, and 1.4.16 sits below them
+        # behind "Earlier versions", with its own. The versions are written out here: nothing is counted from
         # VERSIONS, as the walk below does
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.16'}, platurum_whatsnew_from='1.4.15')

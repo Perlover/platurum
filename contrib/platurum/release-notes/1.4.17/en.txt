@@ -1,0 +1,3 @@
+• If you pay two different invoices on-chain one right after the other, the first payment is no longer cancelled by the second.
+• After you pay a Lightning invoice without an amount on-chain, the wallet no longer asks you to pay it again.
+• If a payment link asks for an amount with a fraction of a satoshi, an on-chain payment is now rounded up instead of down.

@@ -1,0 +1,3 @@
+• Ha a blokkláncon két különböző fizetési kérelmet fizetsz ki közvetlenül egymás után, a második fizetés már nem érvényteleníti az elsőt.
+• Miután a blokkláncon kifizettél egy összeg nélküli Lightning fizetési kérelmet, a tárca már nem kéri, hogy fizesd ki újra.
+• Ha egy fizetési link tört satoshit is tartalmazó összeget kér, a tárca a blokkláncos fizetést mostantól felfelé kerekíti, nem lefelé.

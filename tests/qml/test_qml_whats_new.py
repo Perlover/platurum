@@ -38,26 +38,22 @@ Behaviour (the real code):
   (BR-634), of 1.4.1 (BR-661), of 1.4.2 (BR-674), of 1.4.3 (BR-678), of 1.4.4 (BR-686), of 1.4.5
   (BR-693), of 1.4.6 (BR-706), of 1.4.7 (BR-719), of 1.4.8 (BR-730), of 1.4.9 (BR-741),
   of 1.4.10 (BR-761), of 1.4.11 (BR-774), of 1.4.12 (BR-788), of 1.4.13 (BR-815), of
-  1.4.14 (BR-849), of 1.4.15 (BR-868) and of 1.4.16 (BR-881).
-- TestTheTreesVersion (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575, BR-587, BR-604, BR-609, BR-628, BR-634,
-  BR-661, BR-674, BR-678, BR-686, BR-693, BR-706, BR-719, BR-730, BR-741, BR-761, BR-774, BR-788, BR-815, BR-849,
-  BR-868, BR-881): the real QENews with the tree's own version and notes (nothing passed in) takes 1.4.16 as current:
-  after 1.4.15 was seen the dots are lit and the sheet shows 1.4.16 with its lines in en and ru as the cell writes them,
-  1.4.15 below behind "Earlier versions"; after 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8, 1.4.7, 1.4.6,
-  1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1 or 1.2.0 was seen it shows 1.4.16 and every version
-  above the seen one, newest first, each with its lines as the cell writes them; after an older version was seen it
-  shows 1.4.16 and every version above the seen one, newest first (seen 1.1.2, 1.1.1, 1.1.0, 1.0.4, 1.0.3, 1.0.2,
-  1.0.1); a fresh install starts at 1.4.16.
-  BR-263: the tree's notes give the button
-  "Earlier versions" every version
-  below the shown one down to 1.0.1, newest first, and nothing below 1.0.1. (The
-  cells above pass CURRENT = 1.0.1 and temporary notes themselves: they do not depend on the tree's version.)
+  1.4.14 (BR-849), of 1.4.15 (BR-868), of 1.4.16 (BR-881) and of 1.4.17 (BR-905).
+- TestTheTreesVersion (BR-378 and every release since; 1.4.17: BR-905): the real QENews with the tree's own version and
+  notes (nothing passed in) takes 1.4.17 as current. The versions in their order and the lines of each in en and ru
+  are literals of the class. One walk takes every older version as the last one seen, each with a config of its own:
+  the dots are lit, the sheet shows all the versions above the seen one, newest first, each with its lines (1.2.0 and
+  older: the numbers alone), the seen one is the next behind "Earlier versions", the opened sheet stores 1.4.17 and puts
+  the dots out, and opened once more it shows the same. Cells of their own: the update from 1.4.16; a fresh install,
+  which starts at 1.4.17; the button "Earlier versions" (BR-263), which gives every version below the shown one down to
+  1.0.1, newest first, and nothing below 1.0.1. (The cells above pass CURRENT = 1.0.1 and temporary notes themselves:
+  they do not depend on the tree's version.)
 - TestReleaseApkNotesCount: the real contrib/platurum/build-release-apk.sh --verify-only (the stand-in docker of
   tests/test_android_release_id.py printing a recorded verification output, with release_note lines added here): a
   tree with release notes needs en.txt + one file per language of version 1.2.3 in the APK; a draft refuses.
 
 Linters (they read product sources as text):
-- TestTheTreesNotesLinter: the sheet of 1.4.16 shows the lines of the tree's en.txt and ru_RU.txt of 1.4.16 as written.
+- TestTheTreesNotesLinter: the sheet of 1.4.17 shows the lines of the tree's en.txt and ru_RU.txt of 1.4.17 as written.
 - TestFloorLinter: the four copies of the floor (qenews.py, check.py, release-tag.sh, build-release-apk.sh) say 1.0.0.
 - TestStartOrderLinter: ElectrumQmlApplication.__init__ creates QENews right after QEConfig and before anything loads
   QML; ElectrumGui.__init__ makes the application before it calls _load_main_qml.
@@ -477,15 +473,15 @@ class TestStartOrder(unittest.TestCase):
     def test_installed_from_is_in_the_config_before_main_qml(self):
         with tempfile.TemporaryDirectory() as tmp:
             fresh = self.start(os.path.join(tmp, 'fresh'), 0)
-            self.assertEqual(fresh, {'installed_from': '1.4.16', 'roots': 0, 'news': 'QENews',
+            self.assertEqual(fresh, {'installed_from': '1.4.17', 'roots': 0, 'news': 'QENews',
                                      'news_is_app_news': True, 'lit': []})
             update = self.start(os.path.join(tmp, 'update'), 1)
             self.assertEqual(update['installed_from'], '1.0.0')
             self.assertEqual(update['roots'], 0)
             self.assertEqual(update['lit'], NODES)  # the tree's own notes (contrib/platurum/release-notes)
-            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.4.16
+            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.4.17
             again = self.start(os.path.join(tmp, 'fresh'), 1)
-            self.assertEqual(again['installed_from'], '1.4.16')
+            self.assertEqual(again['installed_from'], '1.4.17')
             self.assertEqual(again['lit'], [])
 
 
@@ -1029,1370 +1025,432 @@ class TestReleaseNotesOfTheTree(unittest.TestCase):
                            timeout=60)
         self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.4.16: ok\n'))
 
+    def test_the_notes_of_1_4_17(self):
+        # BR-905: the notes of 1.4.17 are complete (en.txt + one file per po language) and pass the release check of
+        # 1.4.17, which also checks 1.0.1 to 1.4.16 again and holds every language to the number of items of en.txt
+        po = os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po')
+        langs = sorted(n[:-3] for n in os.listdir(po) if n.endswith('.po'))
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.4.17')
+        self.assertEqual(sorted(os.listdir(d)), sorted(['en.txt'] + [lang + '.txt' for lang in langs]))
+        r = subprocess.run([sys.executable, '-I', CHECK_PY, '--release', '1.4.17'], capture_output=True, text=True,
+                           timeout=60)
+        self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.4.17: ok\n'))
+
 
 class TestTheTreesVersion(_NewsBase):
-    """behaviour (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575, BR-587, BR-604, BR-609, BR-628, BR-634, BR-661,
-    BR-674, BR-678, BR-686, BR-693, BR-706, BR-719, BR-730, BR-741, BR-761, BR-774, BR-788, BR-815, BR-849, BR-868,
-    BR-881): the real QENews with nothing passed in — the app's version from electrum/version.py and the notes of the
-    source tree (contrib/platurum/release-notes; the APK's copy is absent here) — takes 1.4.16 as current and shows its
-    notes"""
+    """behaviour (BR-378 and every release since; 1.4.17: BR-905): the real QENews with nothing passed in — the app's
+    version from electrum/version.py and the notes of the source tree (contrib/platurum/release-notes; the APK's copy
+    is absent here) — takes 1.4.17 as current and shows its notes. What is expected stands in VERSIONS and TABLE, both
+    written by hand: a release adds its version to the first and its row to the second, each at the top"""
 
-    # the lines of 1.4.16, written here by hand: en and ru are the coordinator's texts of BR-881
-    # (notes/tracks/release-1416, en-draft.txt and ru-draft.txt; ru has two U+00A0, written \xa0 here)
-    EN_1_4_16 = [
-        'If you open the same invoice again right after paying it on-chain, the wallet no longer asks you to pay it a '
-        'second time.',
-        'Two quick taps in the swap window no longer start two swaps.',
-        'If you pay a Lightning invoice on-chain, the invoice\'s description now appears in the history right away.',
-    ]
-    RU_1_4_16 = [
-        'Если снова открыть тот же счёт сразу после его ончейн-оплаты, кошелёк больше не предлагает оплатить его '
-        'второй раз.',
-        'Два быстрых нажатия в\xa0окне обмена больше не запускают два обмена.',
-        'Если оплатить счёт Lightning ончейн, его описание теперь сразу видно в\xa0истории.',
+    # the versions of the tree's notes, newest first
+    VERSIONS = [
+        '1.4.17', '1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9',
+        '1.4.8', '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1',
+        '1.3.0', '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2', '1.0.1',
     ]
 
-    # the lines of 1.4.15, written here by hand: en and ru are the coordinator's texts of BR-868
-    # (notes/tracks/release-1415, en-draft.txt and ru-draft.txt; ru has two U+00A0, written \xa0 here)
-    EN_1_4_15 = [
-        'If a channel closes while nearly all of its money is in unfinished payments, the wallet now gets your part '
-        'back.',
-        'If the network does not accept the transaction of a swap to Lightning, the wallet now sends it again while '
-        'the swap window is open, and no longer says that the swap succeeded.',
-    ]
-    RU_1_4_15 = [
-        'Если канал закрылся, когда почти все его деньги были в\xa0незавершённых платежах, кошелёк теперь возвращает '
-        'вам вашу часть.',
-        'Если сеть не приняла транзакцию обмена на Lightning, кошелёк теперь отправляет её снова, пока открыто окно '
-        'обмена, и\xa0больше не говорит, что обмен удался.',
-    ]
-
-    # the lines of 1.4.14, written here by hand: en and ru are the coordinator's texts of BR-849
-    # (notes/tracks/release-1414, en-draft.txt and ru-draft.txt; ru has one U+00A0, written \xa0 here)
-    EN_1_4_14 = [
-        'If you open another payment link while you are entering an amount or paying, the recipients and amounts of '
-        'the two payments no longer get mixed up.',
-        'After opening a payment link that the app cannot use, you can still pay the invoice that was already open.',
-    ]
-    RU_1_4_14 = [
-        'Если вы откроете другую ссылку на оплату, пока вводите сумму или платите, получатели '
-        'и\xa0суммы двух платежей больше не перепутаются.',
-        'После перехода по ссылке на оплату, которую приложение не может использовать, уже открытый счёт по-прежнему '
-        'можно оплатить.',
-    ]
-
-    # the lines of 1.4.13, written here by hand: en and ru are the coordinator's texts of BR-815
-    # (notes/tracks/release-1413, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
-    EN_1_4_13 = [
-        'During a long payment, the channel backup is no longer saved again at every attempt.',
-        'If one large part of a split payment keeps being refused, the app now divides it into smaller ones '
-        'sooner.',
-        'The app warns you before deleting a wallet if a channel backup in it may still protect money.',
-        'If a payment, a link or a channel backup fails, the app says more precisely why.',
-    ]
-    RU_1_4_13 = [
-        'Во время долгой оплаты резервная копия каналов больше не сохраняется заново при каждой попытке.',
-        'Если одну крупную часть разделённого платежа раз за разом не пропускают, приложение теперь делит её '
-        'на меньшие части раньше, чем прежде.',
-        'Перед удалением кошелька приложение предупредит, если от резервной копии канала в\u00a0нём ещё могут '
-        'зависеть деньги.',
-        'Если платёж не прошёл, ссылка не сработала или копия каналов не записалась, приложение точнее называет '
-        'причину.',
-    ]
-
-    # the lines of 1.4.12, written here by hand: en and ru are the coordinator's texts of BR-788
-    # (notes/tracks/release-1412, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
-    EN_1_4_12 = [
-        'A payment no longer fails just because the recipient returned one of its parts or the connection was lost '
-        'for a while.',
-        'If you leave the app while it asks for your fingerprint, it asks again when you return, not for the '
-        'password.',
-        'One closed channel no longer stops the backup of the others.',
-        'A closed channel with less left in it than the lowest fee can now be removed from the list.',
-    ]
-    RU_1_4_12 = [
-        'Платёж больше не обрывается, если получатель вернул одну из его частей или на время пропала связь.',
-        'Если уйти из приложения, пока оно ждёт отпечаток, после возвращения оно снова попросит отпечаток, '
-        'а\u00a0не пароль.',
-        'Один закрытый канал больше не мешает сохранять резервную копию остальных.',
-        'Закрытый канал, где остаток меньше самой низкой комиссии, теперь можно убрать из списка.',
-    ]
-
-    # the lines of 1.4.11, written here by hand: en and ru are the coordinator's texts of BR-774
-    # (notes/tracks/release-1411, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
-    EN_1_4_11 = [
-        'If you shared a log or a channel backup and saved it over the same file in Downloads, the file was '
-        'lost; now it stays intact.',
-        'Money from a channel closed by another copy of your wallet while payments were in progress could be '
-        'missing from this copy; the app now finds and returns it.',
-        'The backup of such a channel no longer disappears before that money is back.',
-    ]
-    RU_1_4_11 = [
-        'Если вы делились журналом или копией каналов и\u00a0сохраняли файл поверх того же самого в\u00a0папке '
-        '«Загрузки», он пропадал; теперь файл остаётся цел.',
-        'Если другая копия вашего кошелька закрыла канал, пока в\u00a0нём шли платежи, деньги из него могли не вернуться '
-        'в\u00a0эту копию; теперь приложение находит и\u00a0возвращает их.',
-        'Резервная копия такого канала больше не исчезает раньше, чем эти деньги вернутся.',
-    ]
-
-    # the lines of 1.4.10, written here by hand: en and ru are the coordinator's texts of BR-761
-    # (notes/tracks/release-1410, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
-    EN_1_4_10 = [
-        'Money from a channel closed by the other node could be missing from your wallet if the wallet file had '
-        'been restored from an older copy; the app now finds and returns it, also from channels closed earlier.',
-        'If a place of the channel backup did not answer for a while, the app now returns to it by itself, without '
-        'a restart.',
-    ]
-    RU_1_4_10 = [
-        'Деньги из канала, который закрыл другой узел, могли не вернуться в\u00a0кошелёк, если его файл '
-        'восстановили из старой копии; теперь приложение находит и\u00a0возвращает их, в\u00a0том числе из '
-        'каналов, закрытых раньше.',
-        'Если место копии каналов какое-то время не\u00a0отвечало, приложение теперь само возвращается '
-        'к\u00a0нему, без перезапуска.',
-    ]
-
-    # the lines of 1.4.9, written here by hand: en and ru are the coordinator's texts of BR-741
-    # (notes/tracks/release-149, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
-    EN_1_4_9 = [
-        'When you share the log, the button now shows that the file is being made and cannot be pressed again '
-        'until it is ready; you can cancel.',
-    ]
-    RU_1_4_9 = [
-        'Когда вы делитесь журналом, кнопка теперь показывает, что файл собирается, и, пока он не\u00a0готов, '
-        'второй раз не\u00a0нажимается; сбор файла можно отменить.',
-    ]
-
-    # the lines of 1.4.8, written here by hand: en and ru are the coordinator's texts of BR-730
-    # (notes/tracks/release-148, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
-    EN_1_4_8 = [
-        'When cheap channels keep refusing a Lightning payment, the app now starts trying dearer ones sooner, '
-        'within your fee limit.',
-        'The cloud backup of your channels could stop until the next start if the app was opened without a connection; '
-        'this is fixed.',
-        'When the Channels tab has a red dot, the item that caused it now has one too.',
-        'Pop-up messages no longer cover the buttons at the bottom of a page.',
-    ]
-    RU_1_4_8 = [
-        'Если дешёвые каналы раз за разом не пропускают платёж Lightning, приложение теперь раньше '
-        'начинает пробовать каналы подороже, в\u00a0пределах вашего лимита комиссии.',
-        'Копия каналов в\u00a0облаке могла не обновляться до следующего запуска, если приложение открыли без связи; '
-        'это исправлено.',
-        'Если на вкладке «Каналы» горит красная точка, теперь такая\u00a0же стоит и\u00a0у\u00a0того пункта, '
-        'который её зажёг.',
-        'Всплывающие сообщения больше не закрывают кнопки внизу страницы.',
-    ]
-
-    # the lines of 1.4.7, written here by hand: en and ru are the coordinator's texts of BR-719
-    # (notes/tracks/release-147, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
-    EN_1_4_7 = [
-        'The app now misses fewer of the discounts some nodes give on a Lightning payment, '
-        'so more payments fit your fee limit.',
-        "When you pay a BOLT12 offer, its texts and your message to the recipient no longer go into the app's log.",
-        'After a settings reset, the background check of your channels might not run until the next start; '
-        'this is fixed.',
-    ]
-    RU_1_4_7 = [
-        'Приложение теперь реже упускает скидки, которые некоторые узлы дают на платежи через Lightning, '
-        'поэтому в\u00a0ваш лимит комиссии укладывается больше платежей.',
-        'Когда вы платите по офферу BOLT12, его тексты и\u00a0ваше сообщение получателю больше не попадают '
-        'в\u00a0журнал приложения.',
-        'После сброса настроек фоновая проверка ваших каналов могла не работать до следующего запуска; '
-        'это исправлено.',
-    ]
-
-    # the lines of 1.4.6, written here by hand: en and ru are the coordinator's texts of BR-706
-    # (notes/tracks/release-146, en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words, as there)
-    EN_1_4_6 = [
-        'When you pay over Lightning, the app now counts the extra fee some nodes on the way charge; '
-        'before, they refused the payment.',
-        "The label of a new Lightning payment you make holds only your own words; the recipient's description "
-        'is shown separately.',
-        'A damaged settings file no longer keeps the app from opening: it starts with default settings, '
-        'your wallets in place.',
-    ]
-    RU_1_4_6 = [
-        'Когда вы платите через Lightning, приложение теперь учитывает дополнительную комиссию, которую берут '
-        'некоторые узлы по пути; раньше такие узлы отклоняли платёж.',
-        'В\u00a0метке новых платежей, которые вы отправляете через Lightning, только ваши слова, '
-        'а\u00a0описание получателя показано отдельно.',
-        'Повреждённый файл настроек больше не мешает приложению открыться: оно запускается '
-        'с\u00a0настройками по умолчанию, кошельки остаются на месте.',
-    ]
-
-    # the lines of 1.4.5, written here by hand: en and ru are the coordinator's texts of BR-693
-    # (notes/tracks/release-145, en-draft.txt and ru-draft.txt)
-    EN_1_4_5 = [
-        'When you pay a Lightning address or an offer, the amount, or why you cannot pay yet, '
-        'now shows above the pay button.',
-        'If the phone closes the app while it saves a wallet, a temporary copy no longer shows up as a second wallet.',
-        'After an interrupted password change, biometric confirmation no longer fails silently: '
-        'the app asks for the wallet password.',
-    ]
-    RU_1_4_5 = [
-        'Когда вы платите на Lightning-адрес или по офферу, над кнопкой оплаты теперь видна сумма платежа '
-        'или причина, по которой платить пока нельзя.',
-        'Если телефон закроет приложение во время сохранения кошелька, временный файл больше не появится '
-        'в\u00a0списке как второй кошелёк.',
-        'После прерванной смены пароля подтверждение биометрией больше не отменяется молча: '
-        'приложение спрашивает пароль кошелька.',
-    ]
-
-    # the lines of 1.4.4, written here by hand: en and ru are the coordinator's texts of BR-686
-    # (notes/tracks/release-144, en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words, as there)
-    EN_1_4_4 = [
-        'Paying a Lightning address or an LNURL link now stays on one page, from the amount to the result.',
-        'If a payment to an offer fails just as you leave the payment page, the app now tells you.',
-        'If the biometric prompt cannot open, the app now asks for the wallet password instead of not responding.',
-    ]
-    RU_1_4_4 = [
-        'Оплата на Lightning-адрес или по ссылке LNURL теперь проходит на одной странице: от суммы до результата.',
-        'Если платёж по офферу сорвался как раз тогда, когда вы уходили со страницы оплаты, '
-        'приложение теперь сообщает вам об этом.',
-        'Если окно биометрии не открылось, приложение теперь спрашивает пароль кошелька, '
-        'а\u00a0раньше никак не реагировало.',
-    ]
-
-    # the lines of 1.4.3, written here by hand: en and ru are the coordinator's texts of BR-678
-    # (notes/tracks/release-143, en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words, as there)
-    EN_1_4_3 = [
-        "An on-chain payment's label typed on the amount screen is now kept when you save the invoice.",
-        'A saved invoice opened from the list shows its label again, and paying it keeps the label.',
-        'Security updates of the network libraries the app uses for its connections.',
-    ]
-    RU_1_4_3 = [
-        'Метка ончейн-платежа, набранная на экране суммы, теперь не теряется, если счёт сохранить.',
-        'Сохранённый счёт, открытый из списка, снова показывает свою метку, и\u00a0при оплате она остаётся.',
-        'Обновления безопасности библиотек, через которые приложение подключается к\u00a0сети.',
-    ]
-
-    # the lines of 1.4.2, written here by hand: en and ru are the coordinator's texts of BR-674
-    # (notes/tracks/release-142, en-draft-v2.txt and ru-draft-v2.txt of round 1; U+00A0 after the one-letter word, as
-    # there)
-    EN_1_4_2 = [
-        'Security updates: OpenSSL 3.5 and Python 3.14.',
-        'An on-chain payment now shows it was sent in the window where you confirm it.',
-        "An on-chain payment's label can now be typed on the amount screen.",
-        'Cancelling a payment labels its replacement with the invoice description.',
-        'A paid BOLT12 offer shows success in green; notices no longer hide buttons.',
-        'Texts left in English are now translated.',
-    ]
-    RU_1_4_2 = [
-        'Обновления безопасности: OpenSSL 3.5 и\u00a0Python 3.14.',
-        'Отправку ончейн-платежа теперь показывает то же окно, в\u00a0котором его подтвердили.',
-        'Метку ончейн-платежа теперь можно ввести на экране суммы.',
-        'При отмене платежа описание счёта становится меткой заменившей его транзакции.',
-        'Успешная оплата оффера BOLT12 отмечается зелёным; уведомления больше не перекрывают кнопки.',
-        'Тексты, оставшиеся на английском, теперь переведены.',
-    ]
-    # the lines of 1.4.1, written here by hand: en and ru are the coordinator's texts of BR-661 (notes/tracks/release-141,
-    # en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words, as there)
-    EN_1_4_1 = [
-        'A transaction label is saved at once and is no longer lost when the app is closed or updated.',
-        'Speeding up or cancelling a payment keeps its label on the transaction that replaces it.',
-        'The payment confirmation window lets you type a label before sending.',
-        'On a transaction page, a typed label is saved by Enter and when you leave the page.',
-    ]
-    RU_1_4_1 = [
-        'Метка транзакции сохраняется сразу и\u00a0больше не теряется, когда приложение закрывают '
-        'или обновляют.',
-        'При ускорении или отмене платежа его метка переходит на заменившую его транзакцию.',
-        'В\u00a0окне подтверждения платежа можно ввести метку ещё до отправки.',
-        'На странице транзакции набранная метка сохраняется по Enter и\u00a0при уходе со страницы.',
-    ]
-    # the lines of 1.4.0, written here by hand: en and ru are the coordinator's texts of BR-634 (notes/tracks/notes-140,
-    # en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words and between 0 and sat, as there)
-    EN_1_4_0 = [
-        'You can now pay BOLT12 offers: paste or scan one, or open a payment link.',
-        'The offer page shows the issuer, the expiry and the amount, or a field to enter it.',
-        "Before connecting directly to an offer's issuer, the wallet asks you.",
-        'LNURL-pay no longer asks the service for 0 sat while no amount is entered.',
-        'Security and reliability fixes for the wallet and Lightning.',
-    ]
-    RU_1_4_0 = [
-        'Теперь можно оплачивать офферы BOLT12: вставить или отсканировать оффер либо открыть платёжную ссылку.',
-        'Страница оффера показывает, кем он выставлен, срок действия и\u00a0сумму или поле для её ввода.',
-        'Кошелёк спрашивает разрешения, прежде чем подключиться напрямую к\u00a0тому, кем выставлен оффер.',
-        'LNURL-pay: пока сумма не введена, сервису больше не уходит запрос на 0\u00a0sat.',
-        'Исправления безопасности и\u00a0надёжности в\u00a0кошельке и\u00a0Lightning.',
-    ]
-    # the lines of 1.3.1 (BR-628), written here by hand from the coordinator's approved files of BR-628 (en and ru;
-    # U+00A0 after the one-letter words and before "же", as there)
-    EN_1_3_1 = [
-        'A sat field now accepts bitcoin: a typed or pasted fraction is read as bitcoin, not as a few sats.',
-        'A badge next to the digits shows the amount in sats; exactly that amount is paid or requested.',
-        'A tap on the badge, moving to the next field or the Enter key turns the amount into sats.',
-        'In the Lightning address payment window, the sat and fiat fields are now the same width.',
-    ]
-    RU_1_3_1 = [
-        'В\u00a0поле суммы в\u00a0sat теперь можно вводить биткоины: набранное или вставленное дробное число '
-        'считается биткоинами, а\u00a0не несколькими сатоши.',
-        'Рядом с\u00a0цифрами появляется плашка с\u00a0суммой в\u00a0sat; '
-        'оплачивается или запрашивается именно эта сумма.',
-        'Нажатие на плашку, переход к\u00a0следующему полю или нажатие клавиши ввода ставят в\u00a0поле ту\u00a0же '
-        'сумму в\u00a0sat.',
-        'В\u00a0окне оплаты на адрес Lightning поля sat и\u00a0местной валюты теперь одной ширины.',
-    ]
-    # the lines of 1.3.0 (BR-609), written here by hand: en is the text of the board item BR-609, ru the coordinator's
-    # approved file (U+00A0 after the one-letter words, as there)
-    EN_1_3_0 = [
-        'LNURL-auth: wallets restored from BIP39 seed words now log in to sites, with or without a passphrase.',
-        'For a BIP39 wallet restored earlier, you only need to enable login once: '
-        'the login window asks for its seed words.',
-        'The seed words and the passphrase are not kept; the wallet keeps only a key for logging in to sites.',
-    ]
-    RU_1_3_0 = [
-        'LNURL-auth: кошелёк, восстановленный из сид-фразы BIP39, теперь может входить на сайты — '
-        'с\u00a0кодовой фразой и\u00a0без неё.',
-        'В\u00a0кошельке BIP39, восстановленном раньше, вход нужно включить лишь один раз: окно входа попросит '
-        'сид-фразу кошелька.',
-        'Сид-фраза и\u00a0кодовая фраза не сохраняются: кошелёк хранит только ключ для входа на сайты.',
-    ]
-    # the lines of 1.2.1 (BR-604), written here by hand the same way
-    EN_1_2_1 = [
-        'LNURL-withdraw: the window shows it is waiting for the site, and every withdrawal ends with a result.',
-        'LNURL-auth: login links that contain spaces or non-Latin letters now work.',
-        'When an on-chain payment arrives, the page that opens offers to close it first, with fee bumping below.',
-        'A tap on a button gives a short vibration if touch vibration is on in the system.',
-    ]
-    RU_1_2_1 = [
-        'LNURL-withdraw: окно показывает, что ждёт платёж от сайта, и\u00a0каждый вывод доводится до итога.',
-        'LNURL-auth: ссылки для входа с\u00a0пробелами или нелатинскими буквами теперь работают.',
-        'Когда приходит ончейн-платёж, на открывшейся странице первой стоит кнопка закрытия, '
-        'а\u00a0кнопка повышения комиссии — ниже.',
-        'Кнопки отвечают на нажатие короткой вибрацией, если в\u00a0системе включена вибрация при касании.',
+    # (version, its lines in en, its lines in ru), newest first: the coordinator's texts of the board item named at the
+    # row (notes/tracks/release-<version without the dots>, en-draft.txt and ru-draft.txt, where the row says nothing
+    # else), U+00A0 written as an escape
+    TABLE = [
+        # BR-905, the texts after its second round
+        ('1.4.17', [
+            'If you pay two different invoices on-chain one right after the other, the first payment is no longer '
+            'cancelled by the second.',
+            'After you pay a Lightning invoice without an amount on-chain, the wallet no longer asks you to pay it '
+            'again.',
+            'If a payment link asks for an amount with a fraction of a satoshi, an on-chain payment is now rounded up '
+            'instead of down.',
+        ], [
+            'Если оплатить ончейн два разных счёта, один сразу за другим, второй платёж больше не отменяет первый.',
+            'Если счёт Lightning без указанной суммы оплатить ончейн, кошелёк больше не предлагает оплатить его снова.',
+            'Если в\xa0платёжной ссылке указано дробное число сатоши, сумма ончейн-платежа теперь округляется вверх, '
+            'а\xa0не вниз.',
+        ]),
+        # BR-881
+        ('1.4.16', [
+            'If you open the same invoice again right after paying it on-chain, the wallet no longer asks you to pay '
+            'it a second time.',
+            'Two quick taps in the swap window no longer start two swaps.',
+            'If you pay a Lightning invoice on-chain, the invoice\'s description now appears in the history right '
+            'away.',
+        ], [
+            'Если снова открыть тот же счёт сразу после его ончейн-оплаты, кошелёк больше не предлагает оплатить его '
+            'второй раз.',
+            'Два быстрых нажатия в\xa0окне обмена больше не запускают два обмена.',
+            'Если оплатить счёт Lightning ончейн, его описание теперь сразу видно в\xa0истории.',
+        ]),
+        # BR-868
+        ('1.4.15', [
+            'If a channel closes while nearly all of its money is in unfinished payments, the wallet now gets your '
+            'part back.',
+            'If the network does not accept the transaction of a swap to Lightning, the wallet now sends it again '
+            'while the swap window is open, and no longer says that the swap succeeded.',
+        ], [
+            'Если канал закрылся, когда почти все его деньги были в\xa0незавершённых платежах, кошелёк теперь '
+            'возвращает вам вашу часть.',
+            'Если сеть не приняла транзакцию обмена на Lightning, кошелёк теперь отправляет её снова, пока открыто '
+            'окно обмена, и\xa0больше не говорит, что обмен удался.',
+        ]),
+        # BR-849
+        ('1.4.14', [
+            'If you open another payment link while you are entering an amount or paying, the recipients and amounts '
+            'of the two payments no longer get mixed up.',
+            'After opening a payment link that the app cannot use, you can still pay the invoice that was already '
+            'open.',
+        ], [
+            'Если вы откроете другую ссылку на оплату, пока вводите сумму или платите, получатели '
+            'и\xa0суммы двух платежей больше не перепутаются.',
+            'После перехода по ссылке на оплату, которую приложение не может использовать, уже открытый счёт '
+            'по-прежнему можно оплатить.',
+        ]),
+        # BR-815
+        ('1.4.13', [
+            'During a long payment, the channel backup is no longer saved again at every attempt.',
+            'If one large part of a split payment keeps being refused, the app now divides it into smaller ones '
+            'sooner.',
+            'The app warns you before deleting a wallet if a channel backup in it may still protect money.',
+            'If a payment, a link or a channel backup fails, the app says more precisely why.',
+        ], [
+            'Во время долгой оплаты резервная копия каналов больше не сохраняется заново при каждой попытке.',
+            'Если одну крупную часть разделённого платежа раз за разом не пропускают, приложение теперь делит её '
+            'на меньшие части раньше, чем прежде.',
+            'Перед удалением кошелька приложение предупредит, если от резервной копии канала в\u00a0нём ещё могут '
+            'зависеть деньги.',
+            'Если платёж не прошёл, ссылка не сработала или копия каналов не записалась, приложение точнее называет '
+            'причину.',
+        ]),
+        # BR-788
+        ('1.4.12', [
+            'A payment no longer fails just because the recipient returned one of its parts or the connection was lost '
+            'for a while.',
+            'If you leave the app while it asks for your fingerprint, it asks again when you return, not for the '
+            'password.',
+            'One closed channel no longer stops the backup of the others.',
+            'A closed channel with less left in it than the lowest fee can now be removed from the list.',
+        ], [
+            'Платёж больше не обрывается, если получатель вернул одну из его частей или на время пропала связь.',
+            'Если уйти из приложения, пока оно ждёт отпечаток, после возвращения оно снова попросит отпечаток, '
+            'а\u00a0не пароль.',
+            'Один закрытый канал больше не мешает сохранять резервную копию остальных.',
+            'Закрытый канал, где остаток меньше самой низкой комиссии, теперь можно убрать из списка.',
+        ]),
+        # BR-774
+        ('1.4.11', [
+            'If you shared a log or a channel backup and saved it over the same file in Downloads, the file was '
+            'lost; now it stays intact.',
+            'Money from a channel closed by another copy of your wallet while payments were in progress could be '
+            'missing from this copy; the app now finds and returns it.',
+            'The backup of such a channel no longer disappears before that money is back.',
+        ], [
+            'Если вы делились журналом или копией каналов и\u00a0сохраняли файл поверх того же самого в\u00a0папке '
+            '«Загрузки», он пропадал; теперь файл остаётся цел.',
+            'Если другая копия вашего кошелька закрыла канал, пока в\u00a0нём шли платежи, деньги из него могли не '
+            'вернуться в\u00a0эту копию; теперь приложение находит и\u00a0возвращает их.',
+            'Резервная копия такого канала больше не исчезает раньше, чем эти деньги вернутся.',
+        ]),
+        # BR-761
+        ('1.4.10', [
+            'Money from a channel closed by the other node could be missing from your wallet if the wallet file had '
+            'been restored from an older copy; the app now finds and returns it, also from channels closed earlier.',
+            'If a place of the channel backup did not answer for a while, the app now returns to it by itself, without '
+            'a restart.',
+        ], [
+            'Деньги из канала, который закрыл другой узел, могли не вернуться в\u00a0кошелёк, если его файл '
+            'восстановили из старой копии; теперь приложение находит и\u00a0возвращает их, в\u00a0том числе из '
+            'каналов, закрытых раньше.',
+            'Если место копии каналов какое-то время не\u00a0отвечало, приложение теперь само возвращается '
+            'к\u00a0нему, без перезапуска.',
+        ]),
+        # BR-741
+        ('1.4.9', [
+            'When you share the log, the button now shows that the file is being made and cannot be pressed again '
+            'until it is ready; you can cancel.',
+        ], [
+            'Когда вы делитесь журналом, кнопка теперь показывает, что файл собирается, и, пока он не\u00a0готов, '
+            'второй раз не\u00a0нажимается; сбор файла можно отменить.',
+        ]),
+        # BR-730
+        ('1.4.8', [
+            'When cheap channels keep refusing a Lightning payment, the app now starts trying dearer ones sooner, '
+            'within your fee limit.',
+            'The cloud backup of your channels could stop until the next start if the app was opened without a '
+            'connection; this is fixed.',
+            'When the Channels tab has a red dot, the item that caused it now has one too.',
+            'Pop-up messages no longer cover the buttons at the bottom of a page.',
+        ], [
+            'Если дешёвые каналы раз за разом не пропускают платёж Lightning, приложение теперь раньше '
+            'начинает пробовать каналы подороже, в\u00a0пределах вашего лимита комиссии.',
+            'Копия каналов в\u00a0облаке могла не обновляться до следующего запуска, если приложение открыли без '
+            'связи; это исправлено.',
+            'Если на вкладке «Каналы» горит красная точка, теперь такая\u00a0же стоит и\u00a0у\u00a0того пункта, '
+            'который её зажёг.',
+            'Всплывающие сообщения больше не закрывают кнопки внизу страницы.',
+        ]),
+        # BR-719
+        ('1.4.7', [
+            'The app now misses fewer of the discounts some nodes give on a Lightning payment, '
+            'so more payments fit your fee limit.',
+            "When you pay a BOLT12 offer, its texts and your message to the recipient no longer go into the app's log.",
+            'After a settings reset, the background check of your channels might not run until the next start; '
+            'this is fixed.',
+        ], [
+            'Приложение теперь реже упускает скидки, которые некоторые узлы дают на платежи через Lightning, '
+            'поэтому в\u00a0ваш лимит комиссии укладывается больше платежей.',
+            'Когда вы платите по офферу BOLT12, его тексты и\u00a0ваше сообщение получателю больше не попадают '
+            'в\u00a0журнал приложения.',
+            'После сброса настроек фоновая проверка ваших каналов могла не работать до следующего запуска; '
+            'это исправлено.',
+        ]),
+        # BR-706
+        ('1.4.6', [
+            'When you pay over Lightning, the app now counts the extra fee some nodes on the way charge; '
+            'before, they refused the payment.',
+            "The label of a new Lightning payment you make holds only your own words; the recipient's description "
+            'is shown separately.',
+            'A damaged settings file no longer keeps the app from opening: it starts with default settings, '
+            'your wallets in place.',
+        ], [
+            'Когда вы платите через Lightning, приложение теперь учитывает дополнительную комиссию, которую берут '
+            'некоторые узлы по пути; раньше такие узлы отклоняли платёж.',
+            'В\u00a0метке новых платежей, которые вы отправляете через Lightning, только ваши слова, '
+            'а\u00a0описание получателя показано отдельно.',
+            'Повреждённый файл настроек больше не мешает приложению открыться: оно запускается '
+            'с\u00a0настройками по умолчанию, кошельки остаются на месте.',
+        ]),
+        # BR-693
+        ('1.4.5', [
+            'When you pay a Lightning address or an offer, the amount, or why you cannot pay yet, '
+            'now shows above the pay button.',
+            'If the phone closes the app while it saves a wallet, a temporary copy no longer shows up as a second '
+            'wallet.',
+            'After an interrupted password change, biometric confirmation no longer fails silently: '
+            'the app asks for the wallet password.',
+        ], [
+            'Когда вы платите на Lightning-адрес или по офферу, над кнопкой оплаты теперь видна сумма платежа '
+            'или причина, по которой платить пока нельзя.',
+            'Если телефон закроет приложение во время сохранения кошелька, временный файл больше не появится '
+            'в\u00a0списке как второй кошелёк.',
+            'После прерванной смены пароля подтверждение биометрией больше не отменяется молча: '
+            'приложение спрашивает пароль кошелька.',
+        ]),
+        # BR-686
+        ('1.4.4', [
+            'Paying a Lightning address or an LNURL link now stays on one page, from the amount to the result.',
+            'If a payment to an offer fails just as you leave the payment page, the app now tells you.',
+            'If the biometric prompt cannot open, the app now asks for the wallet password instead of not responding.',
+        ], [
+            'Оплата на Lightning-адрес или по ссылке LNURL теперь проходит на одной странице: от суммы до результата.',
+            'Если платёж по офферу сорвался как раз тогда, когда вы уходили со страницы оплаты, '
+            'приложение теперь сообщает вам об этом.',
+            'Если окно биометрии не открылось, приложение теперь спрашивает пароль кошелька, '
+            'а\u00a0раньше никак не реагировало.',
+        ]),
+        # BR-678
+        ('1.4.3', [
+            "An on-chain payment's label typed on the amount screen is now kept when you save the invoice.",
+            'A saved invoice opened from the list shows its label again, and paying it keeps the label.',
+            'Security updates of the network libraries the app uses for its connections.',
+        ], [
+            'Метка ончейн-платежа, набранная на экране суммы, теперь не теряется, если счёт сохранить.',
+            'Сохранённый счёт, открытый из списка, снова показывает свою метку, и\u00a0при оплате она остаётся.',
+            'Обновления безопасности библиотек, через которые приложение подключается к\u00a0сети.',
+        ]),
+        # BR-674, the drafts of round 1 (en-draft-v2.txt, ru-draft-v2.txt)
+        ('1.4.2', [
+            'Security updates: OpenSSL 3.5 and Python 3.14.',
+            'An on-chain payment now shows it was sent in the window where you confirm it.',
+            "An on-chain payment's label can now be typed on the amount screen.",
+            'Cancelling a payment labels its replacement with the invoice description.',
+            'A paid BOLT12 offer shows success in green; notices no longer hide buttons.',
+            'Texts left in English are now translated.',
+        ], [
+            'Обновления безопасности: OpenSSL 3.5 и\u00a0Python 3.14.',
+            'Отправку ончейн-платежа теперь показывает то же окно, в\u00a0котором его подтвердили.',
+            'Метку ончейн-платежа теперь можно ввести на экране суммы.',
+            'При отмене платежа описание счёта становится меткой заменившей его транзакции.',
+            'Успешная оплата оффера BOLT12 отмечается зелёным; уведомления больше не перекрывают кнопки.',
+            'Тексты, оставшиеся на английском, теперь переведены.',
+        ]),
+        # BR-661
+        ('1.4.1', [
+            'A transaction label is saved at once and is no longer lost when the app is closed or updated.',
+            'Speeding up or cancelling a payment keeps its label on the transaction that replaces it.',
+            'The payment confirmation window lets you type a label before sending.',
+            'On a transaction page, a typed label is saved by Enter and when you leave the page.',
+        ], [
+            'Метка транзакции сохраняется сразу и\u00a0больше не теряется, когда приложение закрывают '
+            'или обновляют.',
+            'При ускорении или отмене платежа его метка переходит на заменившую его транзакцию.',
+            'В\u00a0окне подтверждения платежа можно ввести метку ещё до отправки.',
+            'На странице транзакции набранная метка сохраняется по Enter и\u00a0при уходе со страницы.',
+        ]),
+        # BR-634 (notes/tracks/notes-140)
+        ('1.4.0', [
+            'You can now pay BOLT12 offers: paste or scan one, or open a payment link.',
+            'The offer page shows the issuer, the expiry and the amount, or a field to enter it.',
+            "Before connecting directly to an offer's issuer, the wallet asks you.",
+            'LNURL-pay no longer asks the service for 0 sat while no amount is entered.',
+            'Security and reliability fixes for the wallet and Lightning.',
+        ], [
+            'Теперь можно оплачивать офферы BOLT12: вставить или отсканировать оффер либо открыть платёжную ссылку.',
+            'Страница оффера показывает, кем он выставлен, срок действия и\u00a0сумму или поле для её ввода.',
+            'Кошелёк спрашивает разрешения, прежде чем подключиться напрямую к\u00a0тому, кем выставлен оффер.',
+            'LNURL-pay: пока сумма не введена, сервису больше не уходит запрос на 0\u00a0sat.',
+            'Исправления безопасности и\u00a0надёжности в\u00a0кошельке и\u00a0Lightning.',
+        ]),
+        # BR-628, the coordinator's approved files
+        ('1.3.1', [
+            'A sat field now accepts bitcoin: a typed or pasted fraction is read as bitcoin, not as a few sats.',
+            'A badge next to the digits shows the amount in sats; exactly that amount is paid or requested.',
+            'A tap on the badge, moving to the next field or the Enter key turns the amount into sats.',
+            'In the Lightning address payment window, the sat and fiat fields are now the same width.',
+        ], [
+            'В\u00a0поле суммы в\u00a0sat теперь можно вводить биткоины: набранное или вставленное дробное число '
+            'считается биткоинами, а\u00a0не несколькими сатоши.',
+            'Рядом с\u00a0цифрами появляется плашка с\u00a0суммой в\u00a0sat; '
+            'оплачивается или запрашивается именно эта сумма.',
+            'Нажатие на плашку, переход к\u00a0следующему полю или нажатие клавиши ввода ставят в\u00a0поле ту\u00a0же '
+            'сумму в\u00a0sat.',
+            'В\u00a0окне оплаты на адрес Lightning поля sat и\u00a0местной валюты теперь одной ширины.',
+        ]),
+        # BR-609: en is the text of the board item, ru the coordinator's approved file
+        ('1.3.0', [
+            'LNURL-auth: wallets restored from BIP39 seed words now log in to sites, with or without a passphrase.',
+            'For a BIP39 wallet restored earlier, you only need to enable login once: '
+            'the login window asks for its seed words.',
+            'The seed words and the passphrase are not kept; the wallet keeps only a key for logging in to sites.',
+        ], [
+            'LNURL-auth: кошелёк, восстановленный из сид-фразы BIP39, теперь может входить на сайты — '
+            'с\u00a0кодовой фразой и\u00a0без неё.',
+            'В\u00a0кошельке BIP39, восстановленном раньше, вход нужно включить лишь один раз: окно входа попросит '
+            'сид-фразу кошелька.',
+            'Сид-фраза и\u00a0кодовая фраза не сохраняются: кошелёк хранит только ключ для входа на сайты.',
+        ]),
+        # BR-604, the same way
+        ('1.2.1', [
+            'LNURL-withdraw: the window shows it is waiting for the site, and every withdrawal ends with a result.',
+            'LNURL-auth: login links that contain spaces or non-Latin letters now work.',
+            'When an on-chain payment arrives, the page that opens offers to close it first, with fee bumping below.',
+            'A tap on a button gives a short vibration if touch vibration is on in the system.',
+        ], [
+            'LNURL-withdraw: окно показывает, что ждёт платёж от сайта, и\u00a0каждый вывод доводится до итога.',
+            'LNURL-auth: ссылки для входа с\u00a0пробелами или нелатинскими буквами теперь работают.',
+            'Когда приходит ончейн-платёж, на открывшейся странице первой стоит кнопка закрытия, '
+            'а\u00a0кнопка повышения комиссии — ниже.',
+            'Кнопки отвечают на нажатие короткой вибрацией, если в\u00a0системе включена вибрация при касании.',
+        ]),
+        # no lines written here: the version numbers alone are compared
+        ('1.2.0', None, None),  # BR-587
+        ('1.1.2', None, None),  # BR-575
+        ('1.1.1', None, None),  # BR-551
+        ('1.1.0', None, None),  # track notes-110
+        ('1.0.4', None, None),  # BR-494
+        ('1.0.3', None, None),  # BR-414
+        ('1.0.2', None, None),  # BR-378
+        ('1.0.1', None, None),  # BR-256
     ]
 
     def tree_news(self, cfg, lang):
         from electrum.gui.qml.qenews import QENews
         return QENews(cfg, debug_build=False, language=lang)
 
-    def test_an_update_from_1_4_15_seen(self):
-        # BR-881 acceptance: after 1.4.15 the sheet shows the three lines of 1.4.16 alone, and 1.4.15 sits below them
-        # behind "Earlier versions", with its two lines
+    def lines(self, version, lang):
+        """the lines of the table's one row of `version`; None: the row has no lines"""
+        [(en, ru)] = [row[1:] for row in self.TABLE if row[0] == version]
+        return {'en_UK': en, 'ru_RU': ru}[lang]
+
+    def assert_notes(self, got, versions, lang):
+        """`got` ([{version, items}] of QENews) is `versions` in this order, each with its lines of the table; of a
+        version whose row has no lines only the number is compared"""
+        bare = [row[0] for row in self.TABLE if row[1] is None]
+        self.assertEqual([dict(n, items=None) if n['version'] in bare else n for n in got],
+                         [{'version': v, 'items': self.lines(v, lang)} for v in versions])
+
+    def test_the_table(self):
+        # the literals agree with each other, and a new row cannot come without its lines
+        self.assertEqual([row[0] for row in self.TABLE], self.VERSIONS)
+        self.assertEqual([row[0] for row in self.TABLE if not (row[1] and row[2])],
+                         ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2', '1.0.1'])
+
+    def test_an_update_from_1_4_16_seen(self):
+        # BR-905 acceptance: after 1.4.16 the sheet shows the three lines of 1.4.17 alone, and 1.4.16 sits below them
+        # behind "Earlier versions", with its three lines. The versions are written out here: nothing is counted from
+        # VERSIONS, as the walk below does
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.15'}, platurum_whatsnew_from='1.4.14')
+                          platurum_news_seen={'whatsnew': '1.4.16'}, platurum_whatsnew_from='1.4.15')
         en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16}])
-        self.assertEqual(en.earlier('1.4.16', 1), [{'version': '1.4.15', 'items': self.EN_1_4_15}])
         ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16}])
-        self.assertEqual(ru.earlier('1.4.16', 1), [{'version': '1.4.15', 'items': self.RU_1_4_15}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.16'))
+        for news, lang in ((en, 'en_UK'), (ru, 'ru_RU')):
+            self.assertEqual(news.lit, NODES)
+            self.assertEqual(news.notes(), [{'version': '1.4.17', 'items': self.lines('1.4.17', lang)}])
+            self.assertTrue(news.hasEarlier('1.4.17'))
+            self.assertEqual(news.earlier('1.4.17', 1), [{'version': '1.4.16', 'items': self.lines('1.4.16', lang)}])
         en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.15'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.17'}, '1.4.16'))
         self.assertEqual(en.lit, [])
         # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16}])
+        self.assertEqual(en.notes(), [{'version': '1.4.17', 'items': self.lines('1.4.17', 'en_UK')}])
 
-    def test_an_update_from_1_4_14_seen(self):
-        # 1.4.15 skipped (BR-881 acceptance): the sheet shows the three lines of 1.4.16 above the two lines of 1.4.15
-        # (BR-868), newest first (design 4.6), and 1.4.14 sits below them behind "Earlier versions", with its two lines
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.14'}, platurum_whatsnew_from='1.4.13')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15}])
-        self.assertEqual(en.earlier('1.4.15', 1), [{'version': '1.4.14', 'items': self.EN_1_4_14}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15}])
-        self.assertEqual(ru.earlier('1.4.15', 1), [{'version': '1.4.14', 'items': self.RU_1_4_14}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.15'))
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.14'))
-        self.assertEqual(en.lit, [])
-        # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15}])
-
-    def test_an_update_from_1_4_13_seen(self):
-        # 1.4.14 and 1.4.15 skipped: the sheet shows the three lines of 1.4.16 (BR-881) above the two lines of 1.4.15
-        # (BR-868) and the two lines of 1.4.14 (BR-849), newest first (design 4.6), and 1.4.13 sits below them behind
-        # "Earlier versions", with its four lines
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.13'}, platurum_whatsnew_from='1.4.12')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14}])
-        self.assertEqual(en.earlier('1.4.14', 1), [{'version': '1.4.13', 'items': self.EN_1_4_13}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14}])
-        self.assertEqual(ru.earlier('1.4.14', 1), [{'version': '1.4.13', 'items': self.RU_1_4_13}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.14'))
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.13'))
-        self.assertEqual(en.lit, [])
-        # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14}])
-
-    def test_an_update_from_1_4_12_seen(self):
-        # 1.4.13 to 1.4.15 skipped: the sheet shows the three lines of 1.4.16 (BR-881) above the two lines of 1.4.15
-        # (BR-868), the two lines of 1.4.14 (BR-849) and the four lines of 1.4.13 (BR-815), newest first (design 4.6),
-        # and 1.4.12 sits below them behind "Earlier versions", with its four lines
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.12'}, platurum_whatsnew_from='1.4.11')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13}])
-        self.assertEqual(en.earlier('1.4.13', 1), [{'version': '1.4.12', 'items': self.EN_1_4_12}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13}])
-        self.assertEqual(ru.earlier('1.4.13', 1), [{'version': '1.4.12', 'items': self.RU_1_4_12}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.13'))
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.12'))
-        self.assertEqual(en.lit, [])
-        # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13}])
-
-    def test_an_update_from_1_4_11_seen(self):
-        # 1.4.12 to 1.4.15 skipped: the sheet shows the three lines of 1.4.16 (BR-881) above the two lines of 1.4.15
-        # (BR-868), the two lines of 1.4.14 (BR-849), the four lines of 1.4.13 (BR-815) and the four lines of 1.4.12
-        # (BR-788), newest first (design 4.6), and 1.4.11 sits below them behind "Earlier versions", with its three
-        # lines
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.11'}, platurum_whatsnew_from='1.4.10')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12}])
-        self.assertEqual(en.earlier('1.4.12', 1), [{'version': '1.4.11', 'items': self.EN_1_4_11}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12}])
-        self.assertEqual(ru.earlier('1.4.12', 1), [{'version': '1.4.11', 'items': self.RU_1_4_11}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.12'))
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.11'))
-        self.assertEqual(en.lit, [])
-        # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12}])
-
-    def test_an_update_from_1_4_10_seen(self):
-        # 1.4.11 to 1.4.15 skipped: the sheet shows the three lines of 1.4.16 (BR-881) above the two lines of 1.4.15
-        # (BR-868), the two lines of 1.4.14 (BR-849), the four lines of 1.4.13 (BR-815), the four lines of 1.4.12
-        # (BR-788) and the three lines of 1.4.11 (BR-774), newest first (design 4.6), and 1.4.10 sits below them behind
-        # "Earlier versions", with its two lines
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.10'}, platurum_whatsnew_from='1.4.9')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11}])
-        self.assertEqual(en.earlier('1.4.11', 1), [{'version': '1.4.10', 'items': self.EN_1_4_10}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11}])
-        self.assertEqual(ru.earlier('1.4.11', 1), [{'version': '1.4.10', 'items': self.RU_1_4_10}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.11'))
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.10'))
-        self.assertEqual(en.lit, [])
-        # the sheet opened once more shows the same
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11}])
-
-    def test_an_update_from_1_4_9_seen(self):
-        # 1.4.10 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12 and 1.4.11 above
-        # the two lines of 1.4.10 (BR-761), newest first (design 4.6), and 1.4.9 sits below them behind "Earlier
-        # versions", with its one line
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.9'}, platurum_whatsnew_from='1.4.8')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10}])
-        self.assertEqual(en.earlier('1.4.10', 1), [{'version': '1.4.9', 'items': self.EN_1_4_9}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10}])
-        self.assertEqual(ru.earlier('1.4.10', 1), [{'version': '1.4.9', 'items': self.RU_1_4_9}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.10'))
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.9'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_8_seen(self):
-        # 1.4.9 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11 and
-        # 1.4.10 above the one line of 1.4.9 (BR-741), newest first (design 4.6), and 1.4.8 sits below them behind
-        # "Earlier versions", with its four lines
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.8'}, platurum_whatsnew_from='1.4.7')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9}])
-        self.assertEqual(en.earlier('1.4.9', 1), [{'version': '1.4.8', 'items': self.EN_1_4_8}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9}])
-        self.assertEqual(ru.earlier('1.4.9', 1), [{'version': '1.4.8', 'items': self.RU_1_4_8}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.9'))
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.8'))
-        self.assertEqual(en.lit, [])
-        # the sheet opened once more shows the same: 1.4.16 to 1.4.10 are newer than 1.4.9 there too (BR-761, review)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9}])
-
-    def test_an_update_from_1_4_7_seen(self):
-        # 1.4.8 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10
-        # and 1.4.9 above the four lines of 1.4.8 (BR-730), newest first (design 4.6), and 1.4.7 sits below them behind
-        # "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.7'}, platurum_whatsnew_from='1.4.6')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.8'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.8', 1)], ['1.4.7'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.7'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_6_seen(self):
-        # 1.4.7 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9 and 1.4.8 above the three lines of 1.4.7 (BR-719), newest first (design 4.6), and 1.4.6 sits below them
-        # behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.6'}, platurum_whatsnew_from='1.4.5')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.7'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.7', 1)], ['1.4.6'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.6'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_5_seen(self):
-        # 1.4.6 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8 and 1.4.7 above the three lines of 1.4.6 (BR-706), newest first (design 4.6), and 1.4.5 sits
-        # below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.5'}, platurum_whatsnew_from='1.4.4')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.6'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.6', 1)], ['1.4.5'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.5'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_4_seen(self):
-        # 1.4.5 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7 and 1.4.6 above the three lines of 1.4.5 (BR-693), newest first (design 4.6), and 1.4.4
-        # sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.4'}, platurum_whatsnew_from='1.4.3')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.5'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.5', 1)], ['1.4.4'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.4'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_3_seen(self):
-        # 1.4.4 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6 and 1.4.5 above the three lines of 1.4.4 (BR-686), newest first (design 4.6), and
-        # 1.4.3 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.3'}, platurum_whatsnew_from='1.4.2')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.4'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.4', 1)], ['1.4.3'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.3'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_2_seen(self):
-        # 1.4.3 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5 and 1.4.4 above the three lines of 1.4.3 (BR-678), newest first (design
-        # 4.6), and 1.4.2 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.2'}, platurum_whatsnew_from='1.4.1')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4},
-                                      {'version': '1.4.3', 'items': self.EN_1_4_3}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4},
-                                      {'version': '1.4.3', 'items': self.RU_1_4_3}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.3'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.3', 1)], ['1.4.2'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.2'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_1_seen(self):
-        # 1.4.2 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4 and 1.4.3 above the six lines of 1.4.2 (BR-674), newest first (design
-        # 4.6), and 1.4.1 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.1'}, platurum_whatsnew_from='1.4.0')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4},
-                                      {'version': '1.4.3', 'items': self.EN_1_4_3},
-                                      {'version': '1.4.2', 'items': self.EN_1_4_2}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4},
-                                      {'version': '1.4.3', 'items': self.RU_1_4_3},
-                                      {'version': '1.4.2', 'items': self.RU_1_4_2}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.2'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.2', 1)], ['1.4.1'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.1'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_4_0_seen(self):
-        # 1.4.1 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3 and 1.4.2 above the four lines of 1.4.1 (BR-661), newest first
-        # (design 4.6), and 1.4.0 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.0'}, platurum_whatsnew_from='1.3.1')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4},
-                                      {'version': '1.4.3', 'items': self.EN_1_4_3},
-                                      {'version': '1.4.2', 'items': self.EN_1_4_2},
-                                      {'version': '1.4.1', 'items': self.EN_1_4_1}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4},
-                                      {'version': '1.4.3', 'items': self.RU_1_4_3},
-                                      {'version': '1.4.2', 'items': self.RU_1_4_2},
-                                      {'version': '1.4.1', 'items': self.RU_1_4_1}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.1'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.1', 1)], ['1.4.0'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.4.0'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_3_1_seen(self):
-        # 1.4.0 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2 and 1.4.1 above the five lines of 1.4.0 (BR-634),
-        # newest first (design 4.6), and 1.3.1 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.3.1'}, platurum_whatsnew_from='1.3.0')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4},
-                                      {'version': '1.4.3', 'items': self.EN_1_4_3},
-                                      {'version': '1.4.2', 'items': self.EN_1_4_2},
-                                      {'version': '1.4.1', 'items': self.EN_1_4_1},
-                                      {'version': '1.4.0', 'items': self.EN_1_4_0}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4},
-                                      {'version': '1.4.3', 'items': self.RU_1_4_3},
-                                      {'version': '1.4.2', 'items': self.RU_1_4_2},
-                                      {'version': '1.4.1', 'items': self.RU_1_4_1},
-                                      {'version': '1.4.0', 'items': self.RU_1_4_0}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.4.0'))
-            self.assertEqual([n['version'] for n in news.earlier('1.4.0', 1)], ['1.3.1'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.3.1'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_3_0_seen(self):
-        # 1.3.1 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1 and 1.4.0 above the four lines of 1.3.1
-        # (BR-628), newest first (design 4.6), and 1.3.0 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.3.0'}, platurum_whatsnew_from='1.2.1')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4},
-                                      {'version': '1.4.3', 'items': self.EN_1_4_3},
-                                      {'version': '1.4.2', 'items': self.EN_1_4_2},
-                                      {'version': '1.4.1', 'items': self.EN_1_4_1},
-                                      {'version': '1.4.0', 'items': self.EN_1_4_0},
-                                      {'version': '1.3.1', 'items': self.EN_1_3_1}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4},
-                                      {'version': '1.4.3', 'items': self.RU_1_4_3},
-                                      {'version': '1.4.2', 'items': self.RU_1_4_2},
-                                      {'version': '1.4.1', 'items': self.RU_1_4_1},
-                                      {'version': '1.4.0', 'items': self.RU_1_4_0},
-                                      {'version': '1.3.1', 'items': self.RU_1_3_1}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.3.1'))
-            self.assertEqual([n['version'] for n in news.earlier('1.3.1', 1)], ['1.3.0'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.3.0'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_2_1_seen(self):
-        # 1.3.0 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0 and 1.3.1 above the three lines of 1.3.0
-        # (BR-609), newest first (design 4.6), and 1.2.1 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.2.1'}, platurum_whatsnew_from='1.2.0')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4},
-                                      {'version': '1.4.3', 'items': self.EN_1_4_3},
-                                      {'version': '1.4.2', 'items': self.EN_1_4_2},
-                                      {'version': '1.4.1', 'items': self.EN_1_4_1},
-                                      {'version': '1.4.0', 'items': self.EN_1_4_0},
-                                      {'version': '1.3.1', 'items': self.EN_1_3_1},
-                                      {'version': '1.3.0', 'items': self.EN_1_3_0}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4},
-                                      {'version': '1.4.3', 'items': self.RU_1_4_3},
-                                      {'version': '1.4.2', 'items': self.RU_1_4_2},
-                                      {'version': '1.4.1', 'items': self.RU_1_4_1},
-                                      {'version': '1.4.0', 'items': self.RU_1_4_0},
-                                      {'version': '1.3.1', 'items': self.RU_1_3_1},
-                                      {'version': '1.3.0', 'items': self.RU_1_3_0}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.3.0'))
-            self.assertEqual([n['version'] for n in news.earlier('1.3.0', 1)], ['1.2.1'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.2.1'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_2_0_seen(self):
-        # 1.2.1 to 1.4.15 skipped: the sheet shows the lines of 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10,
-        # 1.4.9, 1.4.8, 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1 and 1.3.0 above the four lines of
-        # 1.2.1 (BR-604), newest first (design 4.6), and 1.2.0 sits below them behind "Earlier versions"
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.2.0'}, platurum_whatsnew_from='1.1.2')
-        en = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(en.lit, NODES)
-        self.assertEqual(en.notes(), [{'version': '1.4.16', 'items': self.EN_1_4_16},
-                                      {'version': '1.4.15', 'items': self.EN_1_4_15},
-                                      {'version': '1.4.14', 'items': self.EN_1_4_14},
-                                      {'version': '1.4.13', 'items': self.EN_1_4_13},
-                                      {'version': '1.4.12', 'items': self.EN_1_4_12},
-                                      {'version': '1.4.11', 'items': self.EN_1_4_11},
-                                      {'version': '1.4.10', 'items': self.EN_1_4_10},
-                                      {'version': '1.4.9', 'items': self.EN_1_4_9},
-                                      {'version': '1.4.8', 'items': self.EN_1_4_8},
-                                      {'version': '1.4.7', 'items': self.EN_1_4_7},
-                                      {'version': '1.4.6', 'items': self.EN_1_4_6},
-                                      {'version': '1.4.5', 'items': self.EN_1_4_5},
-                                      {'version': '1.4.4', 'items': self.EN_1_4_4},
-                                      {'version': '1.4.3', 'items': self.EN_1_4_3},
-                                      {'version': '1.4.2', 'items': self.EN_1_4_2},
-                                      {'version': '1.4.1', 'items': self.EN_1_4_1},
-                                      {'version': '1.4.0', 'items': self.EN_1_4_0},
-                                      {'version': '1.3.1', 'items': self.EN_1_3_1},
-                                      {'version': '1.3.0', 'items': self.EN_1_3_0},
-                                      {'version': '1.2.1', 'items': self.EN_1_2_1}])
-        ru = self.tree_news(cfg, 'ru_RU')
-        self.assertEqual(ru.notes(), [{'version': '1.4.16', 'items': self.RU_1_4_16},
-                                      {'version': '1.4.15', 'items': self.RU_1_4_15},
-                                      {'version': '1.4.14', 'items': self.RU_1_4_14},
-                                      {'version': '1.4.13', 'items': self.RU_1_4_13},
-                                      {'version': '1.4.12', 'items': self.RU_1_4_12},
-                                      {'version': '1.4.11', 'items': self.RU_1_4_11},
-                                      {'version': '1.4.10', 'items': self.RU_1_4_10},
-                                      {'version': '1.4.9', 'items': self.RU_1_4_9},
-                                      {'version': '1.4.8', 'items': self.RU_1_4_8},
-                                      {'version': '1.4.7', 'items': self.RU_1_4_7},
-                                      {'version': '1.4.6', 'items': self.RU_1_4_6},
-                                      {'version': '1.4.5', 'items': self.RU_1_4_5},
-                                      {'version': '1.4.4', 'items': self.RU_1_4_4},
-                                      {'version': '1.4.3', 'items': self.RU_1_4_3},
-                                      {'version': '1.4.2', 'items': self.RU_1_4_2},
-                                      {'version': '1.4.1', 'items': self.RU_1_4_1},
-                                      {'version': '1.4.0', 'items': self.RU_1_4_0},
-                                      {'version': '1.3.1', 'items': self.RU_1_3_1},
-                                      {'version': '1.3.0', 'items': self.RU_1_3_0},
-                                      {'version': '1.2.1', 'items': self.RU_1_2_1}])
-        for news in (en, ru):
-            self.assertTrue(news.hasEarlier('1.2.1'))
-            self.assertEqual([n['version'] for n in news.earlier('1.2.1', 1)], ['1.2.0'])
-        en.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.2.0'))
-        self.assertEqual(en.lit, [])
-
-    def test_an_update_from_1_1_2_seen(self):
-        # 1.2.0 to 1.4.15 skipped: the sheet shows 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1 and 1.2.0, newest first (design
-        # 4.6)
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.1.2'}, platurum_whatsnew_from='1.1.1')
-        news = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(news.lit, NODES)
-        # read from en.txt (else left out)
-        self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0'])
-        news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.1.2'))
-        self.assertEqual(news.lit, [])
-
-    def test_an_update_from_1_1_1_seen(self):
-        # 1.1.2 to 1.4.15 skipped: the sheet shows 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0 and 1.1.2, newest first
-        # (design 4.6)
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.1.1'}, platurum_whatsnew_from='1.1.0')
-        news = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2'])
-        news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.1.1'))
-        self.assertEqual(news.lit, [])
-
-    def test_an_update_from_1_1_0_seen(self):
-        # 1.1.1 to 1.4.15 skipped: the sheet shows 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2 and 1.1.1, newest
-        # first (design 4.6)
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.1.0'}, platurum_whatsnew_from='1.0.4')
-        news = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1'])
-        news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.1.0'))
-        self.assertEqual(news.lit, [])
-
-    def test_an_update_from_1_0_4_seen(self):
-        # 1.1.0 to 1.4.15 skipped: the sheet shows 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1 and 1.1.0,
-        # newest first (design 4.6)
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.0.4'}, platurum_whatsnew_from='1.0.3')
-        news = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0'])
-        news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.0.4'))
-        self.assertEqual(news.lit, [])
-
-    def test_an_update_from_1_0_3_seen(self):
-        # 1.0.4 to 1.4.15 skipped: the sheet shows 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0 and
-        # 1.0.4, newest first (design 4.6)
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.0.3'}, platurum_whatsnew_from='1.0.2')
-        news = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4'])
-        news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.0.3'))
-        self.assertEqual(news.lit, [])
-
-    def test_an_update_from_1_0_2_seen(self):
-        # 1.0.3 to 1.4.15 skipped: the sheet shows 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0, 1.0.4
-        # and 1.0.3, newest first (design 4.6)
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.0.2'}, platurum_whatsnew_from='1.0.1')
-        news = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
-        news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.0.2'))
-        self.assertEqual(news.lit, [])
-
-    def test_an_update_from_1_0_1_seen(self):
-        # 1.0.2 to 1.4.15 skipped: the sheet shows 1.4.16, 1.4.15, 1.4.14, 1.4.13, 1.4.12, 1.4.11, 1.4.10, 1.4.9, 1.4.8,
-        # 1.4.7, 1.4.6, 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1, 1.4.0, 1.3.1, 1.3.0, 1.2.1, 1.2.0, 1.1.2, 1.1.1, 1.1.0,
-        # 1.0.4, 1.0.3 and 1.0.2, newest first (design 4.6)
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.0.1'}, platurum_whatsnew_from='1.0.0')
-        news = self.tree_news(cfg, 'en_UK')
-        self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.4.16', '1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8',
-                          '1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0',
-                          '1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
-        news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.16'}, '1.0.1'))
-        self.assertEqual(news.lit, [])
+    def test_an_update_from_each_version_seen(self):
+        # each older version as the last one seen, with a config of its own: the sheet shows every version above it,
+        # newest first (design 4.6), and the seen one sits below them behind "Earlier versions"
+        for i, seen in enumerate(self.VERSIONS[1:], start=1):
+            with self.subTest(seen=seen):
+                self.data = os.path.join(self.tmp, 'seen-' + seen)
+                os.makedirs(self.data)
+                above, lowest = self.VERSIONS[:i], self.VERSIONS[i - 1]
+                seen_before = (self.VERSIONS + ['1.0.0'])[i + 1]  # 1.0.0: the floor
+                cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                                  platurum_news_seen={'whatsnew': seen}, platurum_whatsnew_from=seen_before)
+                en = self.tree_news(cfg, 'en_UK')
+                ru = self.tree_news(cfg, 'ru_RU')
+                for news, lang in ((en, 'en_UK'), (ru, 'ru_RU')):
+                    self.assertEqual(news.lit, NODES)
+                    self.assert_notes(news.notes(), above, lang)
+                    self.assertTrue(news.hasEarlier(lowest))
+                    self.assert_notes(news.earlier(lowest, 1), [seen], lang)
+                en.markSeen('whatsnew')
+                self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': self.VERSIONS[0]}, seen))
+                self.assertEqual(en.lit, [])
+                # the sheet opened once more shows the same: 1.4.10 and later are newer than 1.4.9 there too (BR-761)
+                self.assert_notes(en.notes(), above, 'en_UK')
 
     def test_earlier_versions_of_the_tree(self):
-        # BR-263, acceptance 1 on the notes the APK bundles: below each version all the older ones down to
+        # BR-263, acceptance 1 on the notes the APK bundles: below each version the older ones, five at a time, down to
         # 1.0.1, newest first, then nothing
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.4.15'}, platurum_whatsnew_from='1.4.14')
+                          platurum_news_seen={'whatsnew': '1.4.16'}, platurum_whatsnew_from='1.4.15')
         for lang in ('en_UK', 'ru_RU'):
-            with self.subTest(lang=lang):
-                news = self.tree_news(cfg, lang)
-                self.assertTrue(news.hasEarlier('1.4.16'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.16', 5)],
-                                 ['1.4.15', '1.4.14', '1.4.13', '1.4.12', '1.4.11'])
-                self.assertTrue(news.hasEarlier('1.4.15'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.15', 5)],
-                                 ['1.4.14', '1.4.13', '1.4.12', '1.4.11', '1.4.10'])
-                self.assertTrue(news.hasEarlier('1.4.14'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.14', 5)],
-                                 ['1.4.13', '1.4.12', '1.4.11', '1.4.10', '1.4.9'])
-                self.assertTrue(news.hasEarlier('1.4.13'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.13', 5)],
-                                 ['1.4.12', '1.4.11', '1.4.10', '1.4.9', '1.4.8'])
-                self.assertTrue(news.hasEarlier('1.4.12'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.12', 5)],
-                                 ['1.4.11', '1.4.10', '1.4.9', '1.4.8', '1.4.7'])
-                self.assertTrue(news.hasEarlier('1.4.11'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.11', 5)],
-                                 ['1.4.10', '1.4.9', '1.4.8', '1.4.7', '1.4.6'])
-                self.assertTrue(news.hasEarlier('1.4.10'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.10', 5)],
-                                 ['1.4.9', '1.4.8', '1.4.7', '1.4.6', '1.4.5'])
-                self.assertTrue(news.hasEarlier('1.4.9'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.9', 5)],
-                                 ['1.4.8', '1.4.7', '1.4.6', '1.4.5', '1.4.4'])
-                self.assertTrue(news.hasEarlier('1.4.8'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.8', 5)],
-                                 ['1.4.7', '1.4.6', '1.4.5', '1.4.4', '1.4.3'])
-                self.assertTrue(news.hasEarlier('1.4.7'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.7', 5)],
-                                 ['1.4.6', '1.4.5', '1.4.4', '1.4.3', '1.4.2'])
-                self.assertTrue(news.hasEarlier('1.4.6'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.6', 5)],
-                                 ['1.4.5', '1.4.4', '1.4.3', '1.4.2', '1.4.1'])
-                self.assertTrue(news.hasEarlier('1.4.5'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.5', 5)],
-                                 ['1.4.4', '1.4.3', '1.4.2', '1.4.1', '1.4.0'])
-                self.assertTrue(news.hasEarlier('1.4.4'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.4', 5)],
-                                 ['1.4.3', '1.4.2', '1.4.1', '1.4.0', '1.3.1'])
-                self.assertTrue(news.hasEarlier('1.4.3'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.3', 5)],
-                                 ['1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0'])
-                self.assertTrue(news.hasEarlier('1.4.2'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.2', 5)],
-                                 ['1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.1'])
-                self.assertTrue(news.hasEarlier('1.4.1'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.1', 5)],
-                                 ['1.4.0', '1.3.1', '1.3.0', '1.2.1', '1.2.0'])
-                self.assertTrue(news.hasEarlier('1.4.0'))
-                self.assertEqual([n['version'] for n in news.earlier('1.4.0', 5)],
-                                 ['1.3.1', '1.3.0', '1.2.1', '1.2.0', '1.1.2'])
-                self.assertTrue(news.hasEarlier('1.3.1'))
-                self.assertEqual([n['version'] for n in news.earlier('1.3.1', 5)],
-                                 ['1.3.0', '1.2.1', '1.2.0', '1.1.2', '1.1.1'])
-                self.assertTrue(news.hasEarlier('1.3.0'))
-                self.assertEqual([n['version'] for n in news.earlier('1.3.0', 5)],
-                                 ['1.2.1', '1.2.0', '1.1.2', '1.1.1', '1.1.0'])
-                self.assertTrue(news.hasEarlier('1.2.1'))
-                self.assertEqual([n['version'] for n in news.earlier('1.2.1', 5)],
-                                 ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4'])
-                self.assertTrue(news.hasEarlier('1.2.0'))
-                self.assertEqual([n['version'] for n in news.earlier('1.2.0', 5)],
-                                 ['1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
-                self.assertEqual([n['version'] for n in news.earlier('1.1.2', 5)],
-                                 ['1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
-                self.assertEqual([n['version'] for n in news.earlier('1.1.1', 5)],
-                                 ['1.1.0', '1.0.4', '1.0.3', '1.0.2', '1.0.1'])
-                self.assertEqual([n['version'] for n in news.earlier('1.1.0', 5)], ['1.0.4', '1.0.3', '1.0.2', '1.0.1'])
-                self.assertEqual([n['version'] for n in news.earlier('1.0.4', 5)], ['1.0.3', '1.0.2', '1.0.1'])
-                self.assertEqual([n['version'] for n in news.earlier('1.0.3', 5)], ['1.0.2', '1.0.1'])
-                self.assertEqual([n['version'] for n in news.earlier('1.0.2', 5)], ['1.0.1'])
-                self.assertFalse(news.hasEarlier('1.0.1'))
+            news = self.tree_news(cfg, lang)
+            for i, below in enumerate(self.VERSIONS):
+                with self.subTest(lang=lang, below=below):
+                    older = self.VERSIONS[i + 1:]
+                    self.assertEqual([n['version'] for n in news.earlier(below, 5)], older[:5])
+                    self.assertEqual(news.hasEarlier(below), below != '1.0.1')
 
     def test_a_fresh_install(self):
         news = self.tree_news(self.config(platurum_terms_of_use_accepted=0), 'en_UK')
-        self.assertEqual(self.stored(), ('1.4.16', None, None))
+        self.assertEqual(self.stored(), ('1.4.17', None, None))
         self.assertEqual(news.lit, [])
-        self.assertEqual([n['version'] for n in news.notes()], ['1.4.16'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.4.17'])
 
 
 class TestTheTreesNotesLinter(_NewsBase):
-    """linter (reads the tree's notes files as text): the sheet of 1.4.16 shows the lines of en.txt and ru_RU.txt of
-    1.4.16 as they are written, without the "• " marker, in the file's order"""
+    """linter (reads the tree's notes files as text): the sheet of 1.4.17 shows the lines of en.txt and ru_RU.txt of
+    1.4.17 as they are written, without the "• " marker, in the file's order"""
 
     def test_the_sheet_shows_the_files(self):
         from electrum.gui.qml.qenews import QENews
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_seen={'whatsnew': '1.4.15'})
-        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.4.16')
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_seen={'whatsnew': '1.4.16'})
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.4.17')
         for lang, name in (('en_UK', 'en.txt'), ('ru_RU', 'ru_RU.txt')):
             with self.subTest(lang=lang):
                 with open(os.path.join(d, name), encoding='utf-8') as f:
                     want = [line[len('• '):] for line in f.read().split('\n') if line]
                 news = QENews(cfg, debug_build=False, language=lang)
-                self.assertEqual(news.notes(), [{'version': '1.4.16', 'items': want}])
+                self.assertEqual(news.notes(), [{'version': '1.4.17', 'items': want}])
 
 
 class TestReleaseApkNotesCount(unittest.TestCase):

@@ -1,0 +1,3 @@
+• Če na verigi plačate dva različna računa takoj enega za drugim, drugo plačilo ne prekliče več prvega plačila.
+• Ko na verigi plačate račun Lightning brez zneska, vas denarnica ne poziva več, da ga plačate znova.
+• Če plačilna povezava zahteva znesek z delčkom satošija, se plačilo na verigi zdaj zaokroži navzgor, ne navzdol.

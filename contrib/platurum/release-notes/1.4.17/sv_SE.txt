@@ -1,0 +1,3 @@
+• Om du betalar två olika fakturor on-chain direkt efter varandra, annulleras den första betalningen inte längre av den andra.
+• När en Lightning-faktura utan belopp har betalats on-chain, ber plånboken dig inte längre att betala den igen.
+• Om en betallänk begär ett belopp med en bråkdel av en satoshi, avrundas en on-chain-betalning nu uppåt i stället för nedåt.

@@ -1,0 +1,3 @@
+• Si paga on-chain dos facturas distintas, una justo después de la otra, el primer pago ya no queda anulado por el segundo.
+• Después de pagar on-chain una factura Lightning sin cantidad, la cartera ya no le pide que la pague otra vez.
+• Si un enlace de pago pide una cantidad con una fracción de satoshi, un pago on-chain ahora se redondea hacia arriba en lugar de hacia abajo.

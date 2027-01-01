@@ -1,0 +1,3 @@
+• Als je twee verschillende facturen direct na elkaar on-chain betaalt, wordt de eerste betaling niet meer door de tweede ongedaan gemaakt.
+• Nadat je een Lightning-factuur zonder bedrag on-chain hebt betaald, vraagt de portemonnee je niet meer om die nog een keer te betalen.
+• Als een betaallink om een bedrag met een fractie van een satoshi vraagt, wordt een on-chain-betaling nu naar boven afgerond in plaats van naar beneden.

@@ -1,0 +1,3 @@
+• Jika Anda membayar dua tagihan berbeda berturut-turut secara on-chain, pembayaran kedua tidak lagi membuat pembayaran pertama batal.
+• Setelah pembayaran on-chain untuk tagihan Lightning yang tidak mencantumkan jumlah, dompet tidak lagi meminta Anda membayar tagihan itu untuk kedua kalinya.
+• Jika tautan pembayaran meminta jumlah dengan pecahan di bawah satu satoshi, pembayaran on-chain kini dibulatkan ke atas, bukan ke bawah.

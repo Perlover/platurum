@@ -101,7 +101,8 @@ for every build of the version (the store build and the site build).
    (the About page's version row, `PLATURUM_VERSION`, the BUILD map, buildozer's versionName, the crash report, the
    shared log, the log header, the start-order cell of "What's new", and in `test_qml_whats_new.py`
    `TestTheTreesVersion` and `TestTheTreesNotesLinter`: the current version, the notes directory they read and the
-   version seen before it). Cells that pass their own version and their own
+   version seen before it; the new version goes to the top of `VERSIONS`, and its row, en and ru written by hand, to the
+   top of `TABLE`: one cell walks every older version over them). Cells that pass their own version and their own
    temporary notes (`CURRENT` in `test_qml_whats_new.py`, the scenes) do not move. Write in the track's report, BEFORE
    each edit, `<cell> — old → new → <reason>`.
 2. **Collect the changes**, oldest first:
@@ -175,7 +176,7 @@ for every build of the version (the store build and the site build).
 
 A change that misses the release leaves as one line: remove line N from all 35 files (the files are aligned — check.py
 refuses a different number of items), keep at least one, take the line out of the
-literals of its cells too (`EN_<version>` / `RU_<version>` in tests/qml/test_qml_whats_new.py), re-run both checks:
+literals of its cells too (the row of the version in `TABLE` of tests/qml/test_qml_whats_new.py), re-run both checks:
 ```
 python3 -I - <version> <N> <<'PY'
 import glob, sys

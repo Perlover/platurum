@@ -1,0 +1,3 @@
+• İki farklı faturayı zincir üstünde hemen art arda öderseniz, ilk ödeme artık ikincisi yüzünden iptal olmuyor.
+• Miktar içermeyen bir Lightning faturasını zincir üstünde ödediyseniz, cüzdan artık onu yeniden ödemenizi istemiyor.
+• Bir ödeme bağlantısı satoshi kesri içeren bir miktar isterse, zincir üstü ödeme artık aşağı değil, yukarı yuvarlanıyor.

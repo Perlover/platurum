@@ -1,0 +1,3 @@
+• Se vi pagas surĉene du malsamajn fakturojn tuj unu post la alia, la unua pago ne plu estas nuligata de la dua.
+• Post kiam vi pagis surĉene Lightning-fakturon sen sumo, la monujo ne plu petas vin pagi ĝin denove.
+• Se pagoligilo petas sumon kun frakcio de satoŝio, surĉena pago nun estas rondigata supren anstataŭ malsupren.

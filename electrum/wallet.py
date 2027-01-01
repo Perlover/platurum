@@ -41,6 +41,7 @@ import itertools
 import threading
 import enum
 import asyncio
+import dataclasses
 from dataclasses import dataclass
 import base64
 import unicodedata
@@ -414,8 +415,13 @@ class AcceptedTx:
 def tx_pays_invoice(tx: Transaction, invoice: Invoice) -> bool:
     """Platurum (BR-831): does each output of the invoice have an output of its own in `tx` - the same script, the same
     amount («!»: any)? Another amount to the same address is another payment. An invoice without outputs (Lightning without
-    an address or without an amount) is not paid by any transaction."""
-    asked = [(o.scriptpubkey, o.value) for o in invoice.get_outputs()]
+    an address or without an amount) is not paid by any transaction. BR-889: what a Lightning invoice asks at least counts
+    too (1.4.16 paid that)."""
+    return _tx_has_outputs(tx, invoice.get_outputs()) or _tx_has_outputs(tx, invoice.get_least_outputs())
+
+
+def _tx_has_outputs(tx: Transaction, outputs: Sequence[PartialTxOutput]) -> bool:
+    asked = [(o.scriptpubkey, o.value) for o in outputs]
     if not asked:
         return False
     left = [(o.scriptpubkey, o.value) for o in tx.outputs()]
@@ -897,12 +903,12 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         """Platurum (BR-654, plan v2 Р1, E3, E6): the write of a label — skipped once the wallet is stopped; an error is
         logged, never raised (the label stays in memory)"""
         if self._stopped:
-            self.logger.info('label kept in memory: the wallet is stopped')
+            self.logger.info('not written to the wallet file, kept in memory: the wallet is stopped')
             return
         try:
             self.save_db()
         except Exception as e:
-            self.logger.exception(f'could not write the wallet file after a label change: {type(e).__name__}: {e}')
+            self.logger.exception(f'could not write the wallet file, the change is kept in memory: {type(e).__name__}: {e}')
 
     def _save_db_later(self) -> None:
         """Platurum (BR-654, plan v2 Р1, Р3): the write of a label on a later turn of the asyncio loop — never inline, so
@@ -911,7 +917,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         try:
             util.get_asyncio_loop().call_soon_threadsafe(self._save_db_if_alive)
         except Exception as e:
-            self.logger.warning(f'label kept in memory: the asyncio loop cannot take its write: {type(e).__name__}: {e}')
+            self.logger.warning(f'a change is kept in memory: the asyncio loop cannot take its write: {type(e).__name__}: {e}')
 
     def carry_label_to_replacement(self, new_txid: str, replaced_txids: Iterable[str], *,
                                    write_to_disk: bool = True, new_tx: Optional[Transaction] = None) -> bool:
@@ -951,7 +957,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             if not invoice.message or invoice.is_lightning() and not invoice.get_address():
                 continue
             asked = defaultdict(int)  # type: Dict[bytes, int]
-            for txo in invoice.get_outputs():
+            for txo in invoice.get_least_outputs():
                 asked[txo.scriptpubkey] += 1 if parse_max_spend(txo.value) else txo.value
             if asked and any(paid.get(spk, 0) < value for spk, value in asked.items()):
                 messages.add(invoice.message)
@@ -1596,6 +1602,33 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         if write_to_disk:
             self.save_db()
 
+    def keep_what_is_paid(self, key: str, *, address: str, amount_sat: int) -> bool:
+        """Platurum (BR-884, track pay-again-2): a transaction that pays the stored Lightning invoice `key` on-chain is made:
+        `amount_sat` to `address`. The stored invoice asks for that from now on, so every page of it knows the payment, also
+        after a restart. The amount of the invoice itself is changed only when it has none of its own. Nothing is written
+        when the invoice is already being paid, or was (a second payment would open it again). True: written.
+        On a daemon thread (the code of 2FA) the file is written by the asyncio loop."""
+        with self.lock:
+            stored = self._invoices.get(key)
+            if stored is None or not stored.is_lightning():
+                return False
+            output = PartialTxOutput.from_address_and_value(address, amount_sat)
+            if [(o.scriptpubkey, o.value) for o in stored.get_outputs()] == [(output.scriptpubkey, output.value)]:
+                return False
+            if self.get_invoice_status(stored) not in (PR_UNPAID, PR_FAILED, PR_EXPIRED):
+                return False
+            # a new object: pages may hold the stored one, and a change of a stored object goes to the file by itself
+            amount_msat = stored.amount_msat if stored.has_own_amount() else amount_sat * 1000
+            kept = dataclasses.replace(stored, outputs=[output], amount_msat=amount_msat)
+            self.save_invoice(kept, write_to_disk=False)
+        if threading.current_thread().daemon:
+            self._save_db_later()
+        else:
+            self._save_db_if_alive()
+        # the list of invoices shows the amount; no other event comes of a transaction that is signed elsewhere
+        util.trigger_callback('invoice_status', self, key, self.get_invoice_status(kept))
+        return True
+
     # --- Platurum (BR-673, track label-saved plan v2 D1, D5): the label kept with a saved on-chain invoice ---
     def get_saved_invoice_label(self, key: Optional[str]) -> str:
         """the label kept with the saved invoice `key` by «Save», else ''"""
@@ -1881,7 +1914,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         """Returns whether on-chain invoice/request is satisfied, num confs required txs have,
         and list of relevant TXIDs.
         """
-        outputs = invoice.get_outputs()
+        outputs = invoice.get_least_outputs()
         if not outputs:  # e.g. lightning-only
             return False, None, []
         invoice_amounts = defaultdict(int)  # type: Dict[bytes, int]  # scriptpubkey -> value_sats
@@ -3441,9 +3474,14 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 unpaid_status = status
             elif status != PR_UNPAID:
                 return self.check_expired_status(invoice, status)
-        if is_outgoing and invoice.is_lightning() and invoice.get_amount_msat() is None:
-            # Platurum (BR-832): the amount typed for it is in the stored invoice of the same payment hash
-            invoice = self._invoices.get(invoice.get_id()) or invoice
+        if is_outgoing and invoice.is_lightning():
+            # Platurum (BR-832, BR-884): what is paid on-chain for it is in the stored invoice of the same payment hash, whatever
+            # this copy says (another amount, no address); one that is not stored and has no amount is paid by no transaction
+            stored = self._invoices.get(invoice.get_id())
+            if stored is not None and stored.get_outputs():
+                invoice = stored
+            elif not invoice.get_amount_msat():
+                return self.check_expired_status(invoice, unpaid_status)
         # Platurum (BR-831): read before the on-chain payment is looked for: a transaction that arrives in between takes its
         # mark away, and would be seen by neither
         sent_status = self._get_sent_status(invoice) if is_outgoing else None

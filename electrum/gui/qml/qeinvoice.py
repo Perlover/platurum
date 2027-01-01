@@ -97,6 +97,7 @@ class QEInvoice(QObject, QtEventListener):
         self._lnprops = {}
         self._amount = QEAmount()
         self._amountOverride = QEAmount()
+        self._onchainAmount = QEAmount()
         self._lightningCanSend = QEAmount()   # BR-286: the page's «Can send» for THIS invoice
 
         self._timer = QTimer(self)
@@ -232,6 +233,20 @@ class QEInvoice(QObject, QtEventListener):
             return self._amount
         self._amount.copyFrom(QEAmount(from_invoice=self._effectiveInvoice))
         return self._amount
+
+    # Platurum (BR-889, track pay-again-2): a property, as `amount`: an object returned by a slot would be QML's to delete
+    @pyqtProperty(QEAmount, notify=amountOverrideChanged)
+    def onchainAmount(self):
+        """what the payment window of a Lightning invoice pays on-chain, in whole sat: what the invoice asks
+        (Invoice.get_outputs), or, when it has no amount, the entered one"""
+        sats = 0
+        if self._effectiveInvoice and self.invoiceType == QEInvoice.Type.LightningInvoice:
+            if not self._effectiveInvoice.get_amount_msat():
+                sats = self._amountOverride.satsInt
+            elif outputs := self._effectiveInvoice.get_outputs():
+                sats = outputs[0].value
+        self._onchainAmount.copyFrom(QEAmount(amount_sat=sats, amount_msat=sats * 1000))
+        return self._onchainAmount
 
     @pyqtProperty(QVariant, notify=amountOverrideChanged)
     def amountOverride(self) -> QEAmount:

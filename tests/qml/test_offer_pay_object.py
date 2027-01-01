@@ -70,8 +70,9 @@ class TestOfferPayObject(_Labels):
 
     def setUp(self):
         super().setUp()
-        offer_pay._sessions.clear()
-        offer_pay._offer_hashes.clear()
+        for registry in (offer_pay._sessions, offer_pay._offer_hashes):
+            registry.clear()
+            self.addCleanup(registry.clear)   # (a session left live holds its wallet past this file)
 
     async def make(self, text, *, can_send_msat=10 ** 9, script=None):
         """(QEWallet, QEOfferPay, record) — record: the general dialogs (paymentFailed), the authentications asked, the
@@ -226,9 +227,12 @@ class TestOfferPayObject(_Labels):
         self.assertTrue(op.canPay)          # a new press may follow
 
     async def test_hold_when_never_scheduled(self):
+        def refuse(coro, loop):
+            coro.close()   # never awaited, it goes into pytest's record of warnings, and its wallet with it
+            raise RuntimeError('no')
         qw, op, rec = await self.make(offer_text(offer_amount=1_500))
         op.pay()
-        with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', side_effect=RuntimeError('no')):
+        with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', refuse):
             with self.assertRaises(RuntimeError):
                 qw.authProceed()
         await self.settle()

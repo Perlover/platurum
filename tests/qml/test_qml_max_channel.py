@@ -589,6 +589,8 @@ class TestLateEstimate(_MaxCase):
         opener.amount.valueChanged.connect(
             lambda: self.changes.append(opener.amount.satsInt) if self.changes is not None else None,
             type=Qt.ConnectionType.DirectConnection)
+        # the amount has no parent: undeleted, its signal holds these lambdas, and with them the cell and its wallet
+        self.addCleanup(delete_qobject, opener.amount)
 
     def tap_max(self, on: bool, opener=None):
         """OpenChannelDialog.qml onToggled"""

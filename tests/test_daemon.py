@@ -6,6 +6,7 @@ import os
 import threading
 from typing import Optional, Iterable
 from unittest import mock
+import weakref
 
 from electrum.commands import Commands
 from electrum.daemon import Daemon
@@ -19,6 +20,18 @@ from electrum.utils.memory_leak import count_objects_in_memory
 from electrum import constants
 
 from . import ElectrumTestCase, as_testnet, restore_wallet_from_text__for_unittest
+
+
+def _holder_name(holder) -> str:
+    """what tells this holder from others of its type: a function's or a coroutine's name, the keys of a dict, '' when
+    nothing does. Of a Qt object whose C++ side is deleted PyQt raises RuntimeError at every attribute its type has not:
+    it may be the very holder looked for, so its error is its name"""
+    try:
+        if isinstance(holder, dict):
+            return str(sorted(map(str, holder))[:4])
+        return getattr(holder, '__qualname__', '')
+    except Exception as e:
+        return f'({e})'
 
 
 def _lingering(refs) -> str:
@@ -41,12 +54,26 @@ def _lingering(refs) -> str:
                         continue
                     seen.add(id(r))
                     found.append(r)
-                    name = getattr(r, '__qualname__', '') or (sorted(map(str, r))[:4] if isinstance(r, dict) else '')
-                    lines.append(f"{'  ' * depth}{type(r).__module__}.{type(r).__name__} {name}"[:160])
+                    lines.append(f"{'  ' * depth}{type(r).__module__}.{type(r).__name__} {_holder_name(r)}"[:160])
             level = found
     if lines:
         lines.append(f"threads: {[t.name for t in threading.enumerate()]}")
     return ''.join('\n' + line for line in lines[:120])
+
+
+class TestLingering(ElectrumTestCase):
+
+    def test_a_holder_whose_qt_object_is_deleted_is_named(self):
+        class QEThing:   # what PyQt does for an attribute of a wrapper whose C++ side is deleted
+            def __getattr__(self, name):
+                raise RuntimeError('wrapped C/C++ object of type QEThing has been deleted')
+
+        class Held:
+            pass
+        holder, held = QEThing(), Held()
+        holder.held = held
+        text = _lingering([weakref.ref(held)])
+        self.assertIn('QEThing (wrapped C/C++ object of type QEThing has been deleted)', text)
 
 
 class DaemonTestCase(ElectrumTestCase):

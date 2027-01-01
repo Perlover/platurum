@@ -1,0 +1,12 @@
+{
+ "id": "s41-claim-fee-too-low",
+ "layer": "py",
+ "scenario": "S41",
+ "check": "s41.reverse",
+ "br": "BR-871",
+ "why": "the fee of the claim is estimated at a quarter: «You receive» of a reverse swap promises what the claim then takes (the claim's own fee is another function's)",
+ "target": "electrum/submarine_swaps.py",
+ "old": "        return self._get_tx_fee(self.config.FEE_POLICY_SWAPS)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s41-claim-fee-too-low'\n        return self._get_tx_fee(self.config.FEE_POLICY_SWAPS) // 4\n",
+ "expect": "W1's coins grow by less than «You receive»"
+}

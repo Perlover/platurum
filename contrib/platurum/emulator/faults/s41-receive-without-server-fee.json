@@ -1,0 +1,12 @@
+{
+ "id": "s41-receive-without-server-fee",
+ "layer": "py",
+ "scenario": "S41",
+ "check": "s41.arrived",
+ "br": "BR-871",
+ "why": "the row «You receive» leaves out the server's mining fee: it promises more than what comes (the amounts asked of the server are the right ones, so nothing else stops the swap)",
+ "target": "electrum/gui/qml/qeswaphelper.py",
+ "old": "        self.toreceive = QEAmount(amount_sat=self._receive_amount)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s41-receive-without-server-fee'\n        self.toreceive = QEAmount(amount_sat=self._receive_amount and self._receive_amount + (\n            0 if self.isReverse else swap_manager.mining_fee))\n",
+ "expect": "B pays 22 500 sat less than the row said; s41.window is red too, by the provider's terms"
+}

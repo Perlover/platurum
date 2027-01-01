@@ -1380,6 +1380,8 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's37-page-stays': 1, 's37-home-stale': 1, 's38-empty-is-one': 1, 's38-amount-kept': 1,
                           's38-one-sat-more': 1, 's39-error-silent': 1, 's39-press-lost': 1, 's39-old-text-again': 1,
                           's40-channel-forgotten': 1,   # BR-820
+                          's41-success-though-refused': 1, 's41-back-closes': 1, 's41-never-again': 1, 's41-sent-after-cancel': 1,
+                          's41-receive-without-server-fee': 1, 's41-claim-fee-too-low': 1,   # BR-871 (track emu-swap)
                           }, got)
 
 

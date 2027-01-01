@@ -903,12 +903,12 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         """Platurum (BR-654, plan v2 Р1, E3, E6): the write of a label — skipped once the wallet is stopped; an error is
         logged, never raised (the label stays in memory)"""
         if self._stopped:
-            self.logger.info('label kept in memory: the wallet is stopped')
+            self.logger.info('not written to the wallet file, kept in memory: the wallet is stopped')
             return
         try:
             self.save_db()
         except Exception as e:
-            self.logger.exception(f'could not write the wallet file after a label change: {type(e).__name__}: {e}')
+            self.logger.exception(f'could not write the wallet file, the change is kept in memory: {type(e).__name__}: {e}')
 
     def _save_db_later(self) -> None:
         """Platurum (BR-654, plan v2 Р1, Р3): the write of a label on a later turn of the asyncio loop — never inline, so
@@ -917,7 +917,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         try:
             util.get_asyncio_loop().call_soon_threadsafe(self._save_db_if_alive)
         except Exception as e:
-            self.logger.warning(f'label kept in memory: the asyncio loop cannot take its write: {type(e).__name__}: {e}')
+            self.logger.warning(f'a change is kept in memory: the asyncio loop cannot take its write: {type(e).__name__}: {e}')
 
     def carry_label_to_replacement(self, new_txid: str, replaced_txids: Iterable[str], *,
                                    write_to_disk: bool = True, new_tx: Optional[Transaction] = None) -> bool:
@@ -1619,11 +1619,14 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 return False
             # a new object: pages may hold the stored one, and a change of a stored object goes to the file by itself
             amount_msat = stored.amount_msat if stored.has_own_amount() else amount_sat * 1000
-            self.save_invoice(dataclasses.replace(stored, outputs=[output], amount_msat=amount_msat), write_to_disk=False)
+            kept = dataclasses.replace(stored, outputs=[output], amount_msat=amount_msat)
+            self.save_invoice(kept, write_to_disk=False)
         if threading.current_thread().daemon:
             self._save_db_later()
         else:
             self._save_db_if_alive()
+        # the list of invoices shows the amount; no other event comes of a transaction that is signed elsewhere
+        util.trigger_callback('invoice_status', self, key, self.get_invoice_status(kept))
         return True
 
     # --- Platurum (BR-673, track label-saved plan v2 D1, D5): the label kept with a saved on-chain invoice ---

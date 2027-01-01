@@ -17,8 +17,22 @@ from .test_qml_second_link_same import ACCEPTED, CLOSE, ln_page
 
 # more links; `stored`: the stored Lightning invoice [amount in msat, the amount it asks on-chain], the amount of its row in the
 # list, what was stored at each call of the server; `rich`: Lightning can send again; `restart`: the wallet read from its file again:
-# the status of the invoice, the texts of what was sent
+# the status of the invoice, the texts of what was sent; `signed elsewhere`: the text the window «Share Transaction» holds is signed
+# by the other device (SIGNER) and sent by it, and the wallet hears of it: [txid, complete] before that, complete after it.
+# Two more wallets: `watchlegacy` (p2pkh) and `cosignerlegacy` (p2sh): their transactions have no txid until they are signed to the end
 _MORE = (
+    ("elif kind == 'watch':\n", '''elif kind == 'watchlegacy':
+    SIGNER = restore('cycle rocket west magnet parrot shuffle foot correct salt library feed song')
+    wallet = restore(SIGNER.get_master_public_key())
+elif kind == 'cosignerlegacy':
+    from tests.test_wallet_vertical import WalletIntegrityHelper
+    k1, k2 = (keystore.from_seed('cycle rocket west magnet parrot shuffle foot correct salt library feed song', passphrase=p, for_multisig=True)
+              for p in ('', 'second'))
+    pub = lambda k: keystore.from_master_key(k.get_master_public_key())
+    wallet, SIGNER = (WalletIntegrityHelper.create_multisig_wallet(ks, '2of2', gap_limit=2, gap_limit_for_change=1, config=config)
+                      for ks in ([k1, pub(k2)], [pub(k1), k2]))
+elif kind == 'watch':
+'''),
     ("def names(h):\n", '''b11['m'] = bolt11(amount_msat=50_000_500)
 b11['mfb'] = bolt11(amount_msat=50_000_500, fallback=ADDR['A'])
 for n, amount, t in (('uni', '', 'A'), ('uniA', 'amount=0.0005&', 'A'), ('unim', '', 'm'), ('unim1', 'amount=0.00050001&', 'm'),
@@ -39,6 +53,17 @@ def names(h):
           row, = [x for x in qw.invoiceModel._invoices if x['key'] == i.rhash]
           r = [i.amount_msat, [o.value for o in i.get_outputs()], row['amount'].msatsInt, list(AT_THE_SERVER)]
       elif op == 'rich': args['lnmax'] = 1_000_000; r = None
+      elif op == 'signed elsewhere':
+          from PyQt6.QtQml import QQmlEngine, QQmlExpression
+          from electrum.transaction import tx_from_any
+          text, _ = QQmlExpression(QQmlEngine.contextForObject(w), w, 'activeDialogs[activeDialogs.length - 1].text').evaluate()
+          t = tx_from_any(text)
+          before = [t.txid(), t.is_complete()]
+          SIGNER.sign_transaction(t, None)
+          r = [before, t.is_complete()]
+          t = Transaction(t.serialize())
+          broadcast.append([[o.address, o.value] for o in t.outputs() if not wallet.is_mine(o.address)] + [t.txid()])
+          wallet.adb.receive_tx_callback(t, tx_height=TX_HEIGHT_UNCONFIRMED); settle(0.5)
       elif op == 'restart':
           from electrum.wallet_db import WalletDB
           w2 = Wallet(WalletDB(wallet.db.dump(), storage=None, upgrade=True), config=config)
@@ -215,6 +240,32 @@ class TestNothingWasSent(_More):
         name = 'nothing stored, refused, the row again'
         self.assertEqual('- | 900 sat | - | - | Pay... ON', self.page(name, 11))
         self.assertEqual([('A', 900)] * 2, self.sent(name))
+
+
+class TestSignedElsewhere(_More):
+    """a transaction that has no txid here is not saved: it is shown, to be signed by another device, and the wallet hears of it
+    from the server"""
+    FINALIZE = (['click', 'Finalize...'], ['settle', 0.5])
+    CASES = {'watch-only, nothing stored, 900 paid': ('watchlegacy', FINALIZE, '', '900'),
+             'watch-only, 700 stored, 500 paid': ('watchlegacy', FINALIZE, '700', '500'),
+             'co-signer, 700 stored, 500 paid': ('cosignerlegacy', SAVE, '700', '500')}
+    STORIES = {name: dict(wallet=wallet, steps=[
+        *typed('lnA0fb', first, second), *press, STORED, ['signed elsewhere'], ['close'], STORED, ['back'], ['row'],
+        ['link', 'lnA0fb'], ['restart']]) for name, (wallet, press, first, second) in CASES.items()}
+
+    def test_handed_on_and_heard(self):
+        for name, (_wallet, _press, _first, second) in self.CASES.items():
+            with self.subTest(name):
+                sat = int(second)
+                self.assertEqual([[None, False], True], self.step(name, -7))   # the premise: no txid; the other one completes it
+                self.assertEqual(['Share Transaction'], self.after(name, -7)[0])
+                for n in (-8, -5):   # as it is handed on; heard
+                    self.assertEqual([sat * 1000, [sat], sat * 1000, []], self.step(name, n))
+                self.assertEqual(f'- | [{second}] | - | {WAITING} | Pay... off', self.page(name, -6))    # the page that paid
+                self.assertEqual(f'- | {second} sat | - | {WAITING} | Pay... off', self.page(name, -3))  # from the list
+                self.assertEqual(f'- | [] | - | {WAITING} | Pay... off', self.page(name, -2))            # the link again
+                self.assertEqual([7, ['explain-next']], self.step(name, -1))
+                self.assertEqual([('A', sat, 'explain-next')], self.after(name, -1)[4])
 
 
 class TestOtherDoors(_More):

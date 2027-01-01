@@ -567,8 +567,9 @@ class QETxFinalizer(TxFeeSlider):
             self.invoiceKeyChanged.emit()
 
     def _keep_what_is_paid(self, tx) -> None:
-        """Platurum (BR-884, track pay-again-2): the transaction is made: its invoice is stored with what it pays, before
-        anything is sent or saved. Never raises: the payment goes on (the log gets no address and no amount)"""
+        """Platurum (BR-884, track pay-again-2): the transaction is made: its invoice is stored with what it pays, before it is
+        sent, saved or shown to be signed elsewhere (not complete; with legacy inputs it has no txid and is not saved).
+        Never raises: the payment goes on (the log gets no address and no amount)"""
         if not self._invoice_key:
             return
         try:
@@ -737,9 +738,9 @@ class QETxFinalizer(TxFeeSlider):
             self._logger.debug('no valid tx')
             return
 
+        self._keep_what_is_paid(self._tx)
         saved = False
         if self._tx.txid():
-            self._keep_what_is_paid(self._tx)
             if self._wallet.save_tx(self._tx):
                 saved = True
         self._apply_label(self._tx)  # BR-657
@@ -766,6 +767,7 @@ class QETxFinalizer(TxFeeSlider):
             self._attempt_from = 'failed'
             self._detached = False
             self._set_send_state('sending')
+            self._keep_what_is_paid(self._signed_tx)  # BR-884: another window of the invoice may have written since
             self._wallet.broadcast(self._signed_tx, hold_notice=self._outcome_shown)
             return
         self._attempt_from = ''
@@ -802,8 +804,7 @@ class QETxFinalizer(TxFeeSlider):
                     self._back_to_idle()
                 else:  # 2FA: the OTP daemon thread — the state is written on the GUI thread
                     self._idleRequested.emit()
-        # (a transaction that is neither complete nor saved goes nowhere)
-        if tx is not None and (tx.is_complete() or (save and self._tx.txid())):
+        if tx is not None:
             self._keep_what_is_paid(tx)
         self._apply_label(tx)  # BR-657: before `finished`, never blocking it
         saved = False

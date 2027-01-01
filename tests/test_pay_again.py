@@ -199,6 +199,27 @@ class TestWhatIsKept(_Invoices):
                                  (self.stored(first.rhash, w), [w.get_invoice_status(c) for c in copies],
                                   w.get_label_for_txid(tx.txid())))
 
+    async def test_paid_to_the_address_of_another_link(self):
+        """one invoice by two links with two addresses, the amount the same: stored with A, paid to B"""
+        for own_msat, typed, sat in ((50_000_000, None, 50_000), (50_000_500, None, 50_001), (None, 900, 900)):
+            with self.subTest(own_msat=own_msat):
+                self.w = self.wallet()
+                a, b = self.place(), self.place()
+                text = bolt11(amount_msat=own_msat)
+                first = self.linked(text, a)
+                if typed:
+                    first.set_amount_msat(typed * 1000)
+                self.w.save_invoice(first)
+                self.keep(first, b, sat)
+                # the link with A, the link with B, the invoice alone
+                copies = [self.linked(text, a), self.linked(text, b), self.linked(text)]
+                tx = self.pay((b, sat))
+                for do, status in ((self.sending, PR_BROADCASTING), (self.accepted, PR_BROADCAST), (self.hear, PR_UNCONFIRMED)):
+                    do(tx)
+                    self.assertEqual([status] * 3, [await self.status(c) for c in copies])
+                self.assertEqual([(b, sat)], self.stored(first.rhash)[1])
+                self.assertEqual('explain-next', self.w.get_label_for_txid(tx.txid()))
+
     async def test_refused_every_copy_can_be_paid(self):
         a = self.place()
         text = bolt11(amount_msat=None, fallback=a)

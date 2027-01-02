@@ -57,8 +57,9 @@ def recipient_sat(tx: PartialTransaction, scriptpubkey: bytes) -> int:
 def held_text(wallet) -> str:
     """Platurum (BR-882, track one-coin plan v2 D6): why a payment has to wait, in the words and with the figure that explain
     the «On-chain» balance. No figure when it is 0: the payment on its way replaces one that took the coins and left no
-    change, so the history has them as spent"""
-    text, held = _('Held for a pending transaction', context='ExplainMoney'), wallet.get_held_balance_sat()
+    change, so the history has them as spent. (The context as lconvert writes that of ExplainMoneySheet.qml: one entry of the
+    catalog for both)"""
+    text, held = _('Held for a pending transaction', context='ExplainMoney|'), wallet.get_held_balance_sat()
     return text + ': ' + wallet.config.format_amount_and_units(held) if held else text
 
 

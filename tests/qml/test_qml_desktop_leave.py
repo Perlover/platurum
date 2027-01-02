@@ -166,7 +166,7 @@ def closing_it(width):
 
 def kept_or_sent():
     out = {}
-    coins(1024)
+    coins(1024, 5)   # (four are sent and not heard of)
     server = Taker()
     received = [t for t in wallet().db.list_transactions() if wallet().adb.get_tx_height(t).height() == 0][0]
 

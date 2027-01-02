@@ -272,11 +272,11 @@ def wallet():
     return app.daemon.currentWallet.wallet
 
 
-def receive(n, sat):
+def receive(n, sat, address=None):
     w = wallet()
     w.adb.is_up_to_date = lambda: True
     w.is_up_to_date = lambda: True
-    script = address_to_script(w.get_receiving_addresses()[0])
+    script = address_to_script(address or w.get_receiving_addresses()[0])
     tx = Transaction((bytes.fromhex('02000000' '01') + bytes([1, n]) * 16 + bytes(4) + b'\0' + b'\xff' * 4 + b'\x01'
                       + sat.to_bytes(8, 'little') + bytes([len(script)]) + script + bytes(4)).hex())
     assert w.adb.add_transaction(tx, allow_unrelated=False)
@@ -803,11 +803,13 @@ def back_to_the_section():
     return seen
 
 
-def coins(width):
-    """something to pay with, in a window of this width"""
+def coins(width, count=1):
+    """something to pay with, in a window of this width. The coin of a payment the wallet has not heard of yet is held for it
+    (BR-882): `count` coins, each on an address of its own (those of one address are spent together)"""
     receive_coins(5)
-    coin = receive(100, 100_000)
-    wallet().adb.add_verified_tx(coin.txid(), TxMinedInfo(_height=100, timestamp=1, txpos=1, header_hash=32 * '00'))
+    for n in range(count):
+        coin = receive(100 + n, 100_000, wallet().create_new_address() if n else None)
+        wallet().adb.add_verified_tx(coin.txid(), TxMinedInfo(_height=100, timestamp=1, txpos=1, header_hash=32 * '00'))
     config.FEE_POLICY = 'feerate:5000'
     size(width)
 
@@ -1132,7 +1134,7 @@ def payment_windows(width):
 def saved_ones():
     """the invoices of «Invoices»: one that is only looked at, and one that something was begun with"""
     out = {}
-    coins(1024)
+    coins(1024, 2)   # (one is sent)
     server = wallet().network = Server()
     navigate = lambda: click(entries()[1])
 
@@ -1239,7 +1241,7 @@ def saved_ones():
 def paid_under(width):
     """X, 700 typed, is paid for while another page is over it: it is not offered again"""
     out = {}
-    coins(width)
+    coins(width, 7)   # (six are sent)
     server = wallet().network = Server()
     send_ = lambda: js('app.shell.openSend(app.stack.get(0).paymentFlow)')
 

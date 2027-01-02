@@ -5,6 +5,7 @@ wallet with two coins of 300 000 sat, a stand-in network; 5 sat/vB), with one st
 payment while a window lies over it (what an accessibility press or a lost focus does on a computer). What the network of the
 scene answers: «untold»: the server accepted and has not told the wallet; «told», «replaced», «denied»: what it says then.
 - TestTwoPayments (BR-882): one coin, equal coins, a window opened before; Max.
+- TestWhatWasTyped (BR-882).
 - TestOneWindowAnInvoice (BR-887). TestTheShownStatus (BR-885).
 Expected values: literals.
 """
@@ -123,6 +124,44 @@ class TestTwoPayments(_Pages):
                 self.assertEqual('Pay... off', self.pay_button(name, at))
                 self.assertIn(HELD + held + ' sat', self.texts(name, at))
                 self.assertEqual(f'B | {everything} | - | Unpaid | Pay... ON', self.after(name, at + 2)[2])
+
+
+class TestWhatWasTyped(_Pages):
+    """a page is asked again at every change of what is on its way: the typed amount and label stay on it, and are saved"""
+    TYPED = (['type', 'amount', '70000'], ['type', 'invoiceLabelField', '7305'])
+    STORIES = {
+        'it waits, then saved': dict(
+            steps=[*A0, ['link', 'B0'], *TYPED, ['told'], ['click', 'Save'], ['row']], broadcast=['untold']),
+        'saved while it waits': dict(
+            steps=[*A0, ['link', 'B0'], *TYPED, ['click', 'Save'], ['row'], ['told']], broadcast=['untold']),
+        'Max, saved while it waits': dict(
+            steps=[*A0, ['link', 'B0'], ['click', 'Max'], ['settle', 0.5], ['click', 'Save'], ['row'], ['told']],
+            broadcast=['untold']),
+        # the same address is paid from another page, and refused: «being sent», «unpaid»
+        'told anew': dict(steps=[
+            ['link', 'A0'], *TYPED, ['about'], ['link', 'A0'], ['type', 'amount', '700'], ['click', 'Pay...'],
+            ['click', 'Pay...'], ['click', 'Yes'], ['close'], ['settle', 8], ['click', 'Ok'], ['back'], ['back']],
+            broadcast=['holdlongno']),
+    }
+
+    def page(self, name, n):
+        """the page (no status line while it waits: the line says why), it waits, its label"""
+        texts = self.texts(name, n)
+        return self.after(name, n)[2], HELD + '600 000 sat' in texts, '[7305]' in texts
+
+    def test_it_stays_and_is_saved(self):
+        waits, goes = ' | - | - | Pay... off', ' | - | Unpaid | Pay... ON'
+        typed, saved = f'B | [70{NB}000]', 'B | 70 000 sat'
+        for name, seen in (('it waits, then saved', {9: (typed, waits), 10: (typed, goes), 12: (saved, goes)}),
+                           ('saved while it waits', {9: (typed, waits), 11: (saved, waits), 12: (saved, goes)})):
+            for n, (amount, rest) in seen.items():
+                with self.subTest(name, step=n):
+                    self.assertEqual((amount + rest, rest == waits, True), self.page(name, n))
+        with self.subTest('told anew'):
+            self.assertEqual((f'A | [70{NB}000] | coffee | Unpaid | Pay... ON', False, True), self.page('told anew', -1))
+        name = 'Max, saved while it waits'
+        self.assertIn(('B', '!', ''), self.after(name, 10)[3])
+        self.assertEqual(['Pay... off', 'Pay... ON'], [self.pay_button(name, n) for n in (11, 12)])
 
 
 class TestOneWindowAnInvoice(_Pages):

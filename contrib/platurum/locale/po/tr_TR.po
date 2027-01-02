@@ -1863,6 +1863,9 @@ msgstr[1] "Bu işlemi ve {} alt işlemi kaldırmak istediğinizden emin misiniz?
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "Mevcut geçmişle çakışıyor."
+
 msgid "No dynamic fee estimates available"
 msgstr "Dinamik ücret tahmini yok"
 
@@ -1909,6 +1912,10 @@ msgstr "Süpürme işlemi"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Bekleyen işlem için ayrılmış"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1926,9 +1933,6 @@ msgstr "Zincir üstü işlem imzalansın mı?"
 
 msgid "Transaction could not be saved."
 msgstr "İşlem kaydedilemedi."
-
-msgid "It conflicts with current history."
-msgstr "Mevcut geçmişle çakışıyor."
 
 msgid "No address available."
 msgstr "Kullanılabilir adres yok."
@@ -9424,10 +9428,6 @@ msgstr "Onaylanmamış, harcanmaz"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Onaylanmamış paraları harca” kapalı"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Bekleyen işlem için ayrılmış"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

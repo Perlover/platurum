@@ -1884,6 +1884,9 @@ msgstr[2] "Ви впевнені, що хочете видалити цю тра
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr "Динамічна оцінка комісії недоступна"
 
@@ -1930,6 +1933,10 @@ msgstr "Переказ із закритих ключів"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Утримано для незавершеної транзакції"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1946,9 +1953,6 @@ msgid "Sign on-chain transaction?"
 msgstr "Підписати ончейн-транзакцію?"
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9458,10 +9462,6 @@ msgstr "Непідтверджені не витрачаються"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "вимкнено «Витрачати непідтверджені кошти»"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Утримано для незавершеної транзакції"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

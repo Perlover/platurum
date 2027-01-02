@@ -1884,6 +1884,9 @@ msgstr[2] "Ești sigur că vrei să elimini această tranzacție și {} de tranz
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "Intră în conflict cu istoricul actual."
+
 msgid "No dynamic fee estimates available"
 msgstr "Nu sunt disponibile estimări dinamice ale comisionului"
 
@@ -1930,6 +1933,10 @@ msgstr "Tranzacție de colectare"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Reținut pentru o tranzacție în așteptare"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1947,9 +1954,6 @@ msgstr "Vrei să semnezi tranzacția on-chain?"
 
 msgid "Transaction could not be saved."
 msgstr "Tranzacția nu a putut fi salvată."
-
-msgid "It conflicts with current history."
-msgstr "Intră în conflict cu istoricul actual."
 
 msgid "No address available."
 msgstr "Nicio adresă disponibilă."
@@ -9467,10 +9471,6 @@ msgstr "Neconfirmat, nu se cheltuiește"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Cheltuiește fondurile neconfirmate” dezactivat"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Reținut pentru o tranzacție în așteptare"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

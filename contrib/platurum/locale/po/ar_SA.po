@@ -1945,6 +1945,9 @@ msgstr[5] "هل أنت متأكد أنك تريد إزالة هذه الحوال
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "إنها تتعارض مع السجل الحالي."
+
 msgid "No dynamic fee estimates available"
 msgstr "لا تتوفر تقديرات ديناميكية للرسوم"
 
@@ -1991,6 +1994,10 @@ msgstr "حوالة السحب"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "محجوز لحوالة معلّقة"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -2008,9 +2015,6 @@ msgstr "توقيع حوالة على سلسلة الكتل؟"
 
 msgid "Transaction could not be saved."
 msgstr "تعذّر حفظ الحوالة."
-
-msgid "It conflicts with current history."
-msgstr "إنها تتعارض مع السجل الحالي."
 
 msgid "No address available."
 msgstr "لا يوجد عنوان متاح."
@@ -9591,10 +9595,6 @@ msgstr "غير مؤكد، لا يُنفَق"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "«إنفاق العملات غير المؤكدة» معطّل"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "محجوز لحوالة معلّقة"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

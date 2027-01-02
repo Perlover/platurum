@@ -1855,6 +1855,9 @@ msgstr[1] "Sei sicuro di voler rimuovere questa transazione e {} transazioni fig
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr ""
 
@@ -1901,6 +1904,10 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Trattenuto per una transazione in sospeso"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1917,9 +1924,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9374,10 +9378,6 @@ msgstr "Non confermati, non si spendono"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "«Spendi monete non confermate» disattivato"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Trattenuto per una transazione in sospeso"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

@@ -1863,6 +1863,9 @@ msgstr[1] "Ĉu vi certe volas forigi ĉi tiun transakcion kaj {} idajn transakci
 msgid "Warning"
 msgstr "Averto"
 
+msgid "It conflicts with current history."
+msgstr "Ĝi konfliktas kun la nuna historio."
+
 msgid "No dynamic fee estimates available"
 msgstr "Neniuj dinamikaj honorariaj taksoj disponeblas"
 
@@ -1909,6 +1912,10 @@ msgstr "Balaa transakcio"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Retenita por atendanta transakcio"
+
 msgid "Synchronizing..."
 msgstr "Sinkronigante..."
 
@@ -1926,9 +1933,6 @@ msgstr "Ĉu subskribi la surĉenan transakcion?"
 
 msgid "Transaction could not be saved."
 msgstr "La transakcio ne povis esti konservita."
-
-msgid "It conflicts with current history."
-msgstr "Ĝi konfliktas kun la nuna historio."
 
 msgid "No address available."
 msgstr "Neniu adreso disponeblas."
@@ -9424,10 +9428,6 @@ msgstr "Nekonfirmitaj, ne elspezataj"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Elspezi nekonfirmitajn” estas malŝaltita"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Retenita por atendanta transakcio"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

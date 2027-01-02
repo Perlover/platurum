@@ -1855,6 +1855,9 @@ msgstr[1] "Weet je zeker dat je deze transactie en {} kindtransacties wilt verwi
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr ""
 
@@ -1901,6 +1904,10 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Vastgehouden voor lopende transactie"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1917,9 +1924,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9371,10 +9375,6 @@ msgstr "Onbevestigd, niet uit te geven"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "‘Onbevestigd saldo uitgeven’ staat uit"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Vastgehouden voor lopende transactie"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

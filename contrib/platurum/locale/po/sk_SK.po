@@ -1884,6 +1884,9 @@ msgstr[2] "Ste si istý/á, že chcete odstrániť túto transakciu a {} detský
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr "Nie sú k dispozícii žiadne dynamické odhady poplatkov"
 
@@ -1930,6 +1933,10 @@ msgstr "Transakcia zmietnutia"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Zadržané pre čakajúcu transakciu"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1946,9 +1953,6 @@ msgid "Sign on-chain transaction?"
 msgstr "Podpísať on-chain transakciu?"
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9458,10 +9462,6 @@ msgstr "Nepotvrdené sa nemíňajú"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Míňať nepotvrdené“ je vypnuté"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Zadržané pre čakajúcu transakciu"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

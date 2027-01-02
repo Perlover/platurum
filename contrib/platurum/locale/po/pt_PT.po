@@ -1863,6 +1863,9 @@ msgstr[1] "Tem a certeza que quer remover esta transação e as {} transações 
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "Entra em conflito com o histórico atual."
+
 msgid "No dynamic fee estimates available"
 msgstr "Não há estimativas dinâmicas de taxas disponíveis"
 
@@ -1909,6 +1912,10 @@ msgstr "Transação de varrimento"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Retido para uma transação pendente"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1926,9 +1933,6 @@ msgstr "Assinar a transação on-chain?"
 
 msgid "Transaction could not be saved."
 msgstr "Não foi possível guardar a transação."
-
-msgid "It conflicts with current history."
-msgstr "Entra em conflito com o histórico atual."
 
 msgid "No address available."
 msgstr "Nenhum endereço disponível."
@@ -9424,10 +9428,6 @@ msgstr "Não confirmado, não gasto"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "«Gastar moedas não confirmadas» desativado"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Retido para uma transação pendente"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

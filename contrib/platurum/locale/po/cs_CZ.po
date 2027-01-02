@@ -1876,6 +1876,9 @@ msgstr[2] "Opravdu chcete odebrat tuto transakci a {} podřízených transakcí?
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr ""
 
@@ -1922,6 +1925,10 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Zadrženo pro čekající transakci"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1938,9 +1945,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9418,10 +9422,6 @@ msgstr "Nepotvrzené se neutrácejí"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Utrácet nepotvrzené mince“ je vypnuto"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Zadrženo pro čekající transakci"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

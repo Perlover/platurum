@@ -1842,6 +1842,9 @@ msgstr[0] "คุณแน่ใจหรือไม่ว่าต้องก
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr ""
 
@@ -1888,6 +1891,10 @@ msgstr "ธุรกรรมกวาดเงิน"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "กันไว้ให้ธุรกรรมที่รอดำเนินการ"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1904,9 +1911,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9381,10 +9385,6 @@ msgstr "ยังไม่ได้รับการยืนยัน ไม�
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“ใช้จ่ายเงินที่ยังไม่ได้รับการยืนยัน” ปิดอยู่"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "กันไว้ให้ธุรกรรมที่รอดำเนินการ"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

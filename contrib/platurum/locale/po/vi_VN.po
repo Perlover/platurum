@@ -1842,6 +1842,9 @@ msgstr[0] "Bạn có chắc muốn xoá giao dịch này và {} giao dịch con 
 msgid "Warning"
 msgstr "Cảnh báo"
 
+msgid "It conflicts with current history."
+msgstr "Giao dịch xung đột với lịch sử hiện tại."
+
 msgid "No dynamic fee estimates available"
 msgstr "Không có ước tính phí động"
 
@@ -1888,6 +1891,10 @@ msgstr "Giao dịch quét"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Tạm giữ cho giao dịch đang chờ"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1905,9 +1912,6 @@ msgstr "Kí giao dịch on-chain?"
 
 msgid "Transaction could not be saved."
 msgstr "Không thể lưu giao dịch."
-
-msgid "It conflicts with current history."
-msgstr "Giao dịch xung đột với lịch sử hiện tại."
 
 msgid "No address available."
 msgstr "Không có địa chỉ nào khả dụng."
@@ -9381,10 +9385,6 @@ msgstr "Chưa xác nhận, không chi tiêu"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Chi tiêu tiền chưa xác nhận” đang tắt"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Tạm giữ cho giao dịch đang chờ"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

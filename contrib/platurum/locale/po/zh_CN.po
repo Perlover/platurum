@@ -1834,6 +1834,9 @@ msgstr[0] "您确定要删除此交易及其 {} 笔子交易吗？"
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr ""
 
@@ -1880,6 +1883,10 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "为待处理交易保留"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1896,9 +1903,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9329,10 +9333,6 @@ msgstr "未确认，不花费"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“使用未确认资金”已关闭"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "为待处理交易保留"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

@@ -1855,6 +1855,9 @@ msgstr[1] "Möchten Sie diese Transaktion und {} Child-Transaktionen wirklich en
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr ""
 
@@ -1901,6 +1904,10 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Für ausstehende Transaktion zurückgehalten"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1917,9 +1924,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9371,10 +9375,6 @@ msgstr "Unbestätigt, nicht ausgebbar"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Unbestätigt ausgeben“ ist deaktiviert"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Für ausstehende Transaktion zurückgehalten"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

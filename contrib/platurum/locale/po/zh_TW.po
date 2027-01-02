@@ -1842,6 +1842,9 @@ msgstr[0] "您確定要移除此交易及其 {} 筆子交易嗎？"
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "它與目前的交易紀錄衝突。"
+
 msgid "No dynamic fee estimates available"
 msgstr "沒有可用的動態手續費估算"
 
@@ -1888,6 +1891,10 @@ msgstr "清掃交易"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "為待處理交易保留"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1905,9 +1912,6 @@ msgstr "要簽署鏈上交易嗎？"
 
 msgid "Transaction could not be saved."
 msgstr "無法儲存交易。"
-
-msgid "It conflicts with current history."
-msgstr "它與目前的交易紀錄衝突。"
 
 msgid "No address available."
 msgstr "沒有可用的位址。"
@@ -9381,10 +9385,6 @@ msgstr "未確認，不花費"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "「花費未確認的錢幣」已關閉"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "為待處理交易保留"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

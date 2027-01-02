@@ -1855,6 +1855,9 @@ msgstr[1] "Você tem certeza que deseja remover esta transação e as {} transa�
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr "Nenhuma estimativa dinâmica de taxa disponível"
 
@@ -1901,6 +1904,10 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Retido para uma transação pendente"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1917,9 +1924,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9377,10 +9381,6 @@ msgstr "Não confirmado, não gasto"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Gastar não confirmado” desativado"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Retido para uma transação pendente"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

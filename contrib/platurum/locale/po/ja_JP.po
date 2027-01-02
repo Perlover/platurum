@@ -1834,6 +1834,9 @@ msgstr[0] "このトランザクションと{}件の子トランザクション�
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr "動的な手数料の見積もりがありません"
 
@@ -1880,6 +1883,10 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "保留中のトランザクション用に確保済み"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1896,9 +1903,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9342,10 +9346,6 @@ msgstr "未承認分は使用されない"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "「未承認取引を支払いに使用」がオフ"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "保留中のトランザクション用に確保済み"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

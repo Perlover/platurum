@@ -1884,6 +1884,9 @@ msgstr[2] "Czy na pewno chcesz usunąć tę transakcję i {} transakcji pochodny
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "Jest w konflikcie z bieżącą historią."
+
 msgid "No dynamic fee estimates available"
 msgstr "Brak dynamicznych szacunków prowizji"
 
@@ -1930,6 +1933,10 @@ msgstr "Transakcja opróżniająca"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Zablokowane dla oczekującej transakcji"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1947,9 +1954,6 @@ msgstr "Podpisać transakcję on-chain?"
 
 msgid "Transaction could not be saved."
 msgstr "Nie udało się zapisać transakcji."
-
-msgid "It conflicts with current history."
-msgstr "Jest w konflikcie z bieżącą historią."
 
 msgid "No address available."
 msgstr "Brak dostępnego adresu."
@@ -9464,10 +9468,6 @@ msgstr "Niepotwierdzone nie są wydawane"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Wydawaj niepotwierdzone” jest wyłączone"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Zablokowane dla oczekującej transakcji"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

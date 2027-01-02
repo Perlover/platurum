@@ -1863,6 +1863,9 @@ msgstr[1] "இந்தப் பரிவர்த்தனையையும�
 msgid "Warning"
 msgstr "எச்சரிக்கை"
 
+msgid "It conflicts with current history."
+msgstr "இது தற்போதைய வரலாற்றுடன் முரண்படுகிறது."
+
 msgid "No dynamic fee estimates available"
 msgstr "டைனமிக் கட்டண மதிப்பீடுகள் கிடைக்கவில்லை"
 
@@ -1909,6 +1912,10 @@ msgstr "ஸ்வீப் பரிவர்த்தனை"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "நிலுவையிலுள்ள பரிவர்த்தனைக்காக நிறுத்திவைக்கப்பட்டது"
+
 msgid "Synchronizing..."
 msgstr "ஒத்திசைக்கிறது..."
 
@@ -1926,9 +1933,6 @@ msgstr "ஆன்-செயின் பரிவர்த்தனையைக�
 
 msgid "Transaction could not be saved."
 msgstr "பரிவர்த்தனையைச் சேமிக்க முடியவில்லை."
-
-msgid "It conflicts with current history."
-msgstr "இது தற்போதைய வரலாற்றுடன் முரண்படுகிறது."
 
 msgid "No address available."
 msgstr "முகவரி எதுவும் கிடைக்கவில்லை."
@@ -9424,10 +9428,6 @@ msgstr "உறுதிப்படுத்தப்படாதவை, செ�
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“உறுதிப்படுத்தப்படாதவற்றைச் செலவழி” முடக்கப்பட்டுள்ளது"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "நிலுவையிலுள்ள பரிவர்த்தனைக்காக நிறுத்திவைக்கப்பட்டது"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

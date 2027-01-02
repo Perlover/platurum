@@ -1834,6 +1834,9 @@ msgstr[0] "Apakah Anda yakin ingin menghapus transaksi ini dan {} transaksi anak
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "Transaksi ini bertentangan dengan riwayat saat ini."
+
 msgid "No dynamic fee estimates available"
 msgstr "Perkiraan biaya dinamis tidak tersedia"
 
@@ -1880,6 +1883,10 @@ msgstr "Transaksi sapu"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Ditahan untuk transaksi yang tertunda"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1897,9 +1904,6 @@ msgstr "Tanda tangani transaksi on-chain?"
 
 msgid "Transaction could not be saved."
 msgstr "Transaksi tidak dapat disimpan."
-
-msgid "It conflicts with current history."
-msgstr "Transaksi ini bertentangan dengan riwayat saat ini."
 
 msgid "No address available."
 msgstr "Tidak ada alamat yang tersedia."
@@ -9373,10 +9377,6 @@ msgstr "Belum dikonfirmasi, tidak dibelanjakan"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Belanjakan yang belum dikonfirmasi” nonaktif"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Ditahan untuk transaksi yang tertunda"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

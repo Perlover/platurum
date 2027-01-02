@@ -1905,6 +1905,9 @@ msgstr[3] "Ali res želite odstraniti to transakcijo in {} podrejenih transakcij
 msgid "Warning"
 msgstr "Opozorilo"
 
+msgid "It conflicts with current history."
+msgstr "V nasprotju je s trenutno zgodovino."
+
 msgid "No dynamic fee estimates available"
 msgstr "Dinamične ocene provizij niso na voljo"
 
@@ -1951,6 +1954,10 @@ msgstr "Transakcija prenosa sredstev"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Zadržano za čakajočo transakcijo"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1968,9 +1975,6 @@ msgstr "Želite podpisati transakcijo na verigi?"
 
 msgid "Transaction could not be saved."
 msgstr "Transakcije ni bilo mogoče shraniti."
-
-msgid "It conflicts with current history."
-msgstr "V nasprotju je s trenutno zgodovino."
 
 msgid "No address available."
 msgstr "Noben naslov ni na voljo."
@@ -9510,10 +9514,6 @@ msgstr "Nepotrjeno se ne porabi"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Porabi nepotrjeno“ je izklopljeno"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Zadržano za čakajočo transakcijo"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

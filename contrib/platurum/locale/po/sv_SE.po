@@ -1863,6 +1863,9 @@ msgstr[1] "Är det säkert att du vill ta bort denna transaktion och {} underord
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr "Den står i konflikt med nuvarande historik."
+
 msgid "No dynamic fee estimates available"
 msgstr "Inga dynamiska avgiftsuppskattningar tillgängliga"
 
@@ -1909,6 +1912,10 @@ msgstr "Sveptransaktion"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Kvarhållna för väntande transaktion"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1926,9 +1933,6 @@ msgstr "Signera on-chain-transaktion?"
 
 msgid "Transaction could not be saved."
 msgstr ""
-
-msgid "It conflicts with current history."
-msgstr "Den står i konflikt med nuvarande historik."
 
 msgid "No address available."
 msgstr "Ingen adress tillgänglig."
@@ -9424,10 +9428,6 @@ msgstr "Obekräftade, spenderas inte"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "”Spendera obekräftade” är av"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Kvarhållna för väntande transaktion"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

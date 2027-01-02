@@ -1884,6 +1884,9 @@ msgstr[2] "Vai tiešām vēlaties noņemt šo transakciju un {} bērnu transakci
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr "Nav pieejami dinamiski komisijas maksas aprēķini"
 
@@ -1930,6 +1933,10 @@ msgstr "Izslaucīšanas transakcija"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Aizturēts gaidošai transakcijai"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1946,9 +1953,6 @@ msgid "Sign on-chain transaction?"
 msgstr "Parakstīt transakciju uz ķēdes?"
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9461,10 +9465,6 @@ msgstr "Neapstiprinātās netiek tērētas"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Tērēt neapstiprinātās monētas“ izslēgts"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Aizturēts gaidošai transakcijai"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

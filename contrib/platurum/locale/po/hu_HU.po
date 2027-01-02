@@ -1855,6 +1855,9 @@ msgstr[1] "Biztosan el akarod távolítani ezt a tranzakciót és {} másodlagos
 msgid "Warning"
 msgstr ""
 
+msgid "It conflicts with current history."
+msgstr ""
+
 msgid "No dynamic fee estimates available"
 msgstr "Nem érhetők el dinamikus díjbecslések"
 
@@ -1901,6 +1904,10 @@ msgstr "Begyűjtési tranzakció"
 msgid "Amount"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Függőben lévő tranzakcióhoz visszatartva"
+
 msgid "Synchronizing..."
 msgstr ""
 
@@ -1917,9 +1924,6 @@ msgid "Sign on-chain transaction?"
 msgstr ""
 
 msgid "Transaction could not be saved."
-msgstr ""
-
-msgid "It conflicts with current history."
 msgstr ""
 
 msgid "No address available."
@@ -9390,10 +9394,6 @@ msgstr "Nem megerősített, nem költhető el"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "a „Nem megerősített összegek elköltése” kikapcsolva"
-
-msgctxt "ExplainMoney|"
-msgid "Held for a pending transaction"
-msgstr "Függőben lévő tranzakcióhoz visszatartva"
 
 msgctxt "ExplainMoney|"
 msgid "until that transaction is signed or confirmed"

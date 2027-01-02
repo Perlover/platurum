@@ -24,7 +24,7 @@ from electrum.network import NetworkException
 from electrum.gui import messages
 from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed, qt_event_listener
 
-from .qewallet import QEWallet, recipient_sat
+from .qewallet import QEWallet, held_text, recipient_sat
 from .qetypes import QEAmount
 
 if TYPE_CHECKING:
@@ -462,6 +462,11 @@ class QETxFinalizer(TxFeeSlider):
         self._detached = False  # the window closed while sending: the hold released, the outcome told elsewhere
         self._listening = None  # type: Optional[QEWallet]
         self._idleRequested.connect(self._back_to_idle, Qt.ConnectionType.QueuedConnection)
+        # Platurum (BR-882, track one-coin plan v2 D4): the last update() found too little money; the wallet whose changes
+        # this object follows
+        self._lacks_funds = False
+        self._followed = None  # type: Optional[QEWallet]
+        self.walletChanged.connect(self._follow_wallet)
 
     _idleRequested = pyqtSignal()
 
@@ -502,6 +507,71 @@ class QETxFinalizer(TxFeeSlider):
         self._listening = self._wallet
         self._wallet.broadcastSucceeded.connect(self._on_broadcast_succeeded)
         self._wallet.broadcastFailed.connect(self._on_broadcast_failed)
+        self._wallet.broadcastNotClaimed.connect(self._on_broadcast_not_claimed)
+
+    # --- Platurum (BR-882, track one-coin plan v2 D3, D4, D7): the coins of a payment that is not sent yet. Another payment may
+    # take them while the window is open: the window then makes its transaction anew, or waits for them ---
+    @property
+    def _spends_wallet_coins(self) -> bool:
+        """the default builder; not a channel (a make_tx of its own), not a sweep"""
+        return self.f_make_tx is None
+
+    @pyqtSlot()
+    def _follow_wallet(self) -> None:
+        if self._followed is not None:
+            try:
+                self._followed.balanceChanged.disconnect(self._on_balance_changed)
+            except (TypeError, RuntimeError):
+                pass
+        self._followed = self._wallet
+        if self._wallet is not None:
+            self._wallet.balanceChanged.connect(self._on_balance_changed)
+
+    def _are_coins_free(self) -> bool:
+        spendable = {coin.prevout for coin in self._wallet.wallet.get_spendable_coins(None)}
+        return all(txin.prevout in spendable for txin in self._tx.inputs())
+
+    @pyqtSlot()
+    def _on_balance_changed(self) -> None:
+        """Lacking funds it asks again, in every wallet. A transaction that is made is replaced only in a window that sends by
+        itself: the others sign and hand on self._tx, also while their question is open."""
+        if self._wallet is None or not self._spends_wallet_coins or self._send_state != '':
+            return
+        if self._lacks_funds or (self._outcome_shown and self._valid and not self._are_coins_free()):
+            self.update()
+
+    def _refusal_at_the_press(self) -> str:
+        """why a transaction to be signed elsewhere, or only saved, is not handed on: a coin of it is taken; '' - it is not"""
+        if not self._spends_wallet_coins:
+            return ''
+        wallet = self._wallet.wallet
+        if {txin.prevout for txin in self._tx.inputs()} & wallet.get_held_coins():
+            return held_text(wallet)
+        if wallet.is_coin_spent_by_another_tx(self._tx):
+            return _('It conflicts with current history.')
+        return ''
+
+    def _text_lacks_funds(self, amount) -> str:
+        """`amount`: sat or '!'"""
+        wallet = self._wallet.wallet
+        if self._spends_wallet_coins and wallet.is_payment_on_its_way() and (
+                amount == '!' or wallet.get_spendable_balance_once_heard_sat() >= amount):
+            return held_text(wallet)
+        return wallet.get_text_not_enough_funds_mentioning_frozen(for_amount=amount)
+
+    @pyqtSlot(str)
+    def _on_broadcast_not_claimed(self, txid: str) -> None:
+        """the coin was taken during the authentication, or since a refusal: what was signed can never be sent"""
+        if self._send_state != 'sending' or not txid or txid != self._sending_txid:
+            return
+        self._signed_tx = None
+        self._sending_txid = ''
+        self._attempt_from = ''
+        reason = self._refusal_at_the_press()
+        self._set_send_state('')
+        if self._detached or not self._outcome_shown:  # no window shows that nothing was sent
+            self.signError.emit(reason)
+        self.update()
 
     @pyqtSlot(str)
     def _on_broadcast_succeeded(self, txid: str) -> None:
@@ -529,6 +599,7 @@ class QETxFinalizer(TxFeeSlider):
         from 'failed' never does — the frozen tx and the disabled window stay"""
         if self._send_state == 'sending' and self._attempt_from == '':
             self._set_send_state('')
+            self._on_balance_changed()  # BR-882: it was not asked while `sending`
 
     def on_send_cancelled(self) -> None:
         """the authentication or the 2FA code was declined: nothing signed for good, nothing broadcast"""
@@ -668,12 +739,16 @@ class QETxFinalizer(TxFeeSlider):
             self._logger.debug('wallet not set, ignoring update()')
             return
 
+        self._lacks_funds = False
         try:
             # make unsigned transaction
             amount = '!' if self._amount.isMax else self._amount.satsInt
+            if amount == '!' and self._spends_wallet_coins and self._wallet.wallet.is_payment_on_its_way():
+                raise NotEnoughFunds()  # BR-882: Max without the change that is coming back would not be everything
             tx = self.make_tx(amount=amount)
         except NotEnoughFunds:
-            self.warning = self._wallet.wallet.get_text_not_enough_funds_mentioning_frozen(for_amount=amount)
+            self._lacks_funds = True
+            self.warning = self._text_lacks_funds(amount)
             self._valid = False
             self.validChanged.emit()
             return
@@ -737,6 +812,9 @@ class QETxFinalizer(TxFeeSlider):
         if not self._valid or not self._tx:
             self._logger.debug('no valid tx')
             return
+        if refusal := self._refusal_at_the_press():  # BR-882
+            self.signError.emit(refusal)
+            return
 
         self._keep_what_is_paid(self._tx)
         saved = False
@@ -768,7 +846,14 @@ class QETxFinalizer(TxFeeSlider):
             self._detached = False
             self._set_send_state('sending')
             self._keep_what_is_paid(self._signed_tx)  # BR-884: another window of the invoice may have written since
-            self._wallet.broadcast(self._signed_tx, hold_notice=self._outcome_shown)
+            self._wallet.broadcast(self._signed_tx, hold_notice=self._outcome_shown, claim_coins=True)
+            return
+        if self._spends_wallet_coins and not self._are_coins_free():
+            # BR-882: taken a moment ago: the window shows the new figures, or that it waits; the person presses again
+            refusal = self._refusal_at_the_press()
+            self.update()
+            if refusal and not self._outcome_shown:
+                self.signError.emit(refusal)
             return
         self._attempt_from = ''
         self._sending_txid = ''
@@ -778,7 +863,7 @@ class QETxFinalizer(TxFeeSlider):
         try:
             self._wallet.sign_and_broadcast(self._tx, on_success=partial(self.on_signed_tx, False),
                                             on_failure=self.on_sign_failed, on_cancel=self.on_send_cancelled,
-                                            hold_notice=self._outcome_shown)
+                                            hold_notice=self._outcome_shown, claim_coins=True)
         except Exception as e:  # e.g. another authenticated call still pending (auth_protect raises)
             self._logger.exception('signAndSend could not start')
             self._back_to_idle()
@@ -788,6 +873,9 @@ class QETxFinalizer(TxFeeSlider):
     def sign(self):
         if not self._valid or not self._tx:
             self._logger.error('no valid tx')
+            return
+        if refusal := self._refusal_at_the_press():  # BR-882
+            self.signError.emit(refusal)
             return
 
         self._wallet.sign(self._tx, on_success=partial(self.on_signed_tx, True), on_failure=self.on_sign_failed)
@@ -1362,6 +1450,7 @@ class QETxCpfpFeeBumper(TxFeeSlider, TxMonMixin):
 
 class QETxSweepFinalizer(QETxFinalizer):
     _logger = get_logger(__name__)
+    _spends_wallet_coins = False  # BR-882: those of the foreign keys
 
     txinsRetrieved = pyqtSignal()
 

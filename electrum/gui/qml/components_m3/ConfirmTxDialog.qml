@@ -44,6 +44,10 @@ M3FullScreenDialog {
     signal sendRequested()
     // the finalizer's state; a finalizer without one (a scene's stand-in, a sweep) reads as '' (check v1 E6)
     readonly property string _sendState: typeof finalizer.sendState === 'string' ? finalizer.sendState : ''
+    // Platurum (BR-887, track one-coin plan v2 D10): the invoice of this window is being paid, or was, by another one. Only as
+    // long as this window has sent nothing: its own payment, or its retry, is not another one
+    property bool invoicePaidElsewhere: false
+    readonly property bool turnedOff: showsOutcome && _sendState === '' && invoicePaidElsewhere
     // told to the finalizer only when true (check-2 N7), once both are set (their order at creation is not given)
     onShowsOutcomeChanged: if (showsOutcome && finalizer) finalizer.outcomeShown = true
     onFinalizerChanged: if (showsOutcome && finalizer) finalizer.outcomeShown = true
@@ -443,7 +447,7 @@ M3FullScreenDialog {
             enabled: !dialog.showsOutcome
                 ? finalizer.valid
                 : dialog._sendState === 'sent' || dialog._sendState === 'failed'
-                    || (dialog._sendState === '' && finalizer.valid)
+                    || (dialog._sendState === '' && finalizer.valid && !dialog.turnedOff)
             onClicked: {
                 if (!dialog.showsOutcome) {
                     doAccept()

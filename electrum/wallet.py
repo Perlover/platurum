@@ -1340,9 +1340,10 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         the local height pinned for the whole call, so every part below reads one state of the wallet:
         c, u, x of get_balance(); the coins get_spendable_coins() leaves out, each in the FIRST group it matches
         (frozen by the user: a frozen address or a coin frozen explicitly; frozen by the wallet: is_frozen_coin
-        otherwise; not mature; unconfirmed while "spend only confirmed" is set; held by the tx batcher — upstream-490
-        E7: upstream 4.9.0 (#11377) leaves out the inputs of a batch tx being signed and every output of an unmined
-        anchor or contested batch tx); the anchor reserve and what of it is held now. The parts add up exactly:
+        otherwise; not mature; unconfirmed while "spend only confirmed" is set; held for a pending transaction
+        (get_held_coins) — upstream-490 E7: upstream 4.9.0 (#11377) leaves out the inputs of a batch tx being signed and
+        every output of an unmined anchor or contested batch tx; BR-882: the coins of what is on its way);
+        the anchor reserve and what of it is held now. The parts add up exactly:
         (c + x) + u - frozen - immature - unconf_off - held - reserve_held == total, and
         total is get_spendable_balance_sat()'s own formula over the same calls. None (logged by the coin's outpoint
         only) when a left-out coin matches no group: no figure is better than a wrong one."""
@@ -1357,7 +1358,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 c, u, x = self.get_balance()
                 coins = self.get_utxos()
                 spend = self.get_spendable_coins()
-                held_coins = self.txbatcher.get_held_coins()
+                held_coins = self.get_held_coins()
                 confirmed_only = bool(self.config.WALLET_SPEND_CONFIRMED_ONLY)
                 with self._freeze_lock:
                     frozen_addresses = self._frozen_addresses.copy()
@@ -1414,6 +1415,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             frozen_addresses = self._frozen_addresses.copy()
         if confirmed_only is None:
             confirmed_only = self.config.WALLET_SPEND_CONFIRMED_ONLY
+        # (BR-882: read before the coins: a transaction heard of in between has left the held ones, and its coins are spent)
+        held_coins = self.get_held_coins()
         utxos = self.get_utxos(
             domain=domain,
             excluded_addresses=frozen_addresses,
@@ -1421,9 +1424,90 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             confirmed_funding_only=confirmed_only,
             nonlocal_only=nonlocal_only,
         )
-        held_coins = self.txbatcher.get_held_coins()
         utxos = [utxo for utxo in utxos if not self.is_frozen_coin(utxo) and utxo.prevout not in held_coins]
         return utxos
+
+    # --- Platurum (BR-882, track one-coin plan v2 D1, D3, D8): a payment never takes the coin of another one that was just sent.
+    # What is on its way: being sent, or accepted and not heard of yet (set_broadcasting). Its coins are still in the history as
+    # unspent, so they are held here, in one place for everyone who asks for spendable coins ---
+    def _get_txs_on_their_way(self) -> Dict[str, Transaction]:
+        with self.lock:
+            return {**{txid: accepted.tx for txid, accepted in self._txs_accepted.items()}, **self._txs_being_sent}
+
+    def _get_spenders_of_coins_of(self, tx: Transaction) -> Set[str]:
+        """the transactions of our history, `tx` itself included, that spend a coin of `tx`"""
+        spenders = {self.db.get_spent_outpoint(txin.prevout.txid.hex(), txin.prevout.out_idx) for txin in tx.inputs()}
+        return spenders - {None}
+
+    def get_held_coins(self, *, except_txid: Optional[str] = None) -> Set[TxOutpoint]:
+        """The coins no new transaction may take now: those the batcher holds, the inputs of what is on its way, and the outputs
+        of a transaction of ours that one on its way replaces (a payment whose fee was bumped), and of its descendants: they go
+        with it. `except_txid`: not for this one on its way. Never raises: every payment and the batcher read it."""
+        held = self.txbatcher.get_held_coins()
+        with self.lock:
+            for txid, tx in self._get_txs_on_their_way().items():
+                if txid == except_txid:
+                    continue
+                held |= {txin.prevout for txin in tx.inputs()}
+                to_visit, seen = self._get_spenders_of_coins_of(tx) - {txid}, set()
+                while to_visit:
+                    replaced_txid = to_visit.pop()
+                    seen.add(replaced_txid)
+                    replaced = self.db.get_transaction(replaced_txid)
+                    for out_idx in range(len(replaced.outputs()) if replaced else 0):
+                        held.add(TxOutpoint(bytes.fromhex(replaced_txid), out_idx))
+                        child = self.db.get_spent_outpoint(replaced_txid, out_idx)
+                        if child and child not in seen:
+                            to_visit.add(child)
+        return held
+
+    def get_held_balance_sat(self) -> int:
+        """of the coins we have: the figure «Held for a pending transaction»"""
+        held = self.get_held_coins()
+        return sum(coin.value_sats() for coin in self.get_utxos() if coin.prevout in held)
+
+    def _spends_our_coin(self, tx: Transaction) -> bool:
+        return any(self.is_mine(self.adb.get_txin_address(txin)) for txin in tx.inputs())
+
+    def is_payment_on_its_way(self) -> bool:
+        """a transaction that spends a coin of ours is on its way (a sweep of foreign keys is none)"""
+        return any(self._spends_our_coin(tx) for tx in self._get_txs_on_their_way().values())
+
+    def get_change_on_its_way_sat(self) -> int:
+        """what our payments on their way bring back; one that is in the wallet already has its change in the history"""
+        with self.lock:
+            return sum(txout.value for txid, tx in self._get_txs_on_their_way().items()
+                       if self.db.get_transaction(txid) is None and self._spends_our_coin(tx)
+                       for txout in tx.outputs() if self.is_mine(txout.address))
+
+    def get_spendable_balance_once_heard_sat(self) -> int:
+        """get_spendable_balance_sat() as it will be when the wallet has heard of what is on its way"""
+        change = 0 if self.config.WALLET_SPEND_CONFIRMED_ONLY else self.get_change_on_its_way_sat()
+        coins = sum(coin.value_sats() for coin in self.get_spendable_coins())
+        return max(0, coins + change - self.anchor_reserve())
+
+    def is_coin_spent_by_another_tx(self, tx: Transaction) -> bool:
+        """by the history"""
+        return bool(self._get_spenders_of_coins_of(tx) - {tx.txid()})
+
+    def is_coin_taken_by_another_tx(self, tx: Transaction) -> bool:
+        """a coin of `tx` is held for another transaction (get_held_coins), or spent by another one in the history"""
+        with self.lock:
+            held = self.get_held_coins(except_txid=tx.txid())
+            return any(txin.prevout in held for txin in tx.inputs()) or self.is_coin_spent_by_another_tx(tx)
+
+    def start_broadcasting(self, tx: Transaction) -> bool:
+        """The claim of the coins of `tx` right before it is sent: the question and the mark (PR_BROADCASTING) are one step, so of
+        two payments with one coin only one is ever sent. False: a coin is taken, nothing is marked."""
+        with self.lock:
+            if self.is_coin_taken_by_another_tx(tx):
+                return False
+            self.set_broadcasting(tx, broadcasting_status=PR_BROADCASTING)
+            return True
+
+    def _tell_txs_on_their_way_changed(self) -> None:
+        """whoever waits for a held coin is asked again at every change of what is on its way"""
+        util.trigger_callback('txs_on_their_way', self)
 
     def get_prevout_utxo(self, prevout: TxOutpoint) -> Optional[PartialTxInput]:
         """Our unspent coin at prevout, even if it is not spendable."""
@@ -2481,7 +2565,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
 
         coins_in_wallet = self.get_spendable_coins(nonlocal_only=False, confirmed_only=False)
         prevout_coins_in_wallet = set(c.prevout for c in coins_in_wallet)
-        amount_in_wallet = sum(c.value_sats() for c in coins_in_wallet)
+        # Platurum (BR-882): the change of a payment on its way is the wallet's too, or every payment would touch the reserve
+        amount_in_wallet = sum(c.value_sats() for c in coins_in_wallet) + self.get_change_on_its_way_sat()
 
         amount_consumed = sum(c.value_sats() for c in tx_inputs if c.prevout in prevout_coins_in_wallet)
         amount_retained = sum(o.value for o in tx_outputs if self.is_mine(o.address))
@@ -3622,6 +3707,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                     accepted = self._txs_accepted[txid] = AcceptedTx(tx)
         if accepted:
             self._start_following_accepted_tx(txid, accepted)
+        self._tell_txs_on_their_way_changed()
         self._trigger_status_of_invoices_touched_by_tx(tx)
 
     def _get_sent_status(self, invoice: Invoice) -> Optional[int]:
@@ -3640,13 +3726,15 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         accepted one is in the network."""
         replaced = []
         with self.lock:
-            self._txs_being_sent.pop(txid, None)
-            self._txs_accepted.pop(txid, None)
+            was_sent = self._txs_being_sent.pop(txid, None)
+            was_accepted = self._txs_accepted.pop(txid, None)
             if self._txs_accepted and self.adb.get_tx_height(txid).height() >= TX_HEIGHT_UNCONF_PARENT:
                 spent = {txin.prevout for txin in tx.inputs()}
                 for other_txid, other in list(self._txs_accepted.items()):
                     if any(txin.prevout in spent for txin in other.tx.inputs()):
                         replaced.append(self._txs_accepted.pop(other_txid).tx)
+        if was_sent or was_accepted or replaced:
+            self._tell_txs_on_their_way_changed()
         for other_tx in replaced:
             self.logger.info(f'accepted tx {other_tx.txid()} was replaced by {txid}')
             self._trigger_status_of_invoices_touched_by_tx(other_tx)
@@ -3682,6 +3770,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             self._txs_accepted.pop(txid)
         self.logger.info(f'accepted tx {txid} is not known to the server')
         try:
+            self._tell_txs_on_their_way_changed()
             self._trigger_status_of_invoices_touched_by_tx(accepted.tx)
         except Exception as e:  # a listener's
             self.logger.info(f'the end of accepted tx {txid} was not told to all: {type(e).__name__}')

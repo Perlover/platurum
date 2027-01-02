@@ -106,10 +106,11 @@ class TestTheOrder(_Signed):
 
     async def test_refused_and_sent_again_from_its_own_window(self):
         """two payment windows of one invoice, 50 000 and 60 000 sat: the first was refused, and sends its transaction again after
-        the second: refused too, or accepted (the neighbour: the invoice is being paid by it)"""
-        for name, second, third, stored, state in (
-                ('the second refused', Refused('2'), None, [50_000_000, 60_000_000, 50_000_000], 'sent'),
-                ('the second accepted', None, Refused('3'), [50_000_000, 60_000_000, 60_000_000], 'failed')):
+        the second: accepted, when that one was refused too; or never sent, when that one was accepted: it takes the one coin
+        (BR-882; the neighbour: the invoice is being paid by it)"""
+        for name, second, third, stored, state, calls in (
+                ('the second refused', Refused('2'), None, [50_000_000, 60_000_000, 50_000_000], 'sent', 3),
+                ('the second accepted', None, Refused('3'), [50_000_000, 60_000_000, 60_000_000], '', 2)):
             with self.subTest(name):
                 w, qw, net = await self.funded()
                 key = self.invoice(w)
@@ -128,13 +129,14 @@ class TestTheOrder(_Signed):
                     broadcast(tx, **kw)
                 with mock.patch.object(qw, 'broadcast', scheduled):
                     for fin in (one, two, one):
+                        asked = len(self.auth)
                         fin.signAndSend()
-                        if not fin._signed_tx:
+                        if len(self.auth) > asked:
                             qw.authProceed()
                         await self.settle()
                 # the silence of the server, then the wallet hears of the accepted one
                 self.assertEqual(PR_BROADCAST, w.get_invoice_status(w.get_invoice(key)))
-                self.assertEqual((stored, state), (seen, one.sendState))
+                self.assertEqual((stored, state, calls), (seen, one.sendState, len(net.calls)))
                 accepted = one if state == 'sent' else two
                 w.adb.receive_tx_callback(tx_from_any(accepted._signed_tx.serialize()), tx_height=TX_HEIGHT_UNCONFIRMED)
                 self.assertEqual(PR_UNCONFIRMED, w.get_invoice_status(w.get_invoice(key)))

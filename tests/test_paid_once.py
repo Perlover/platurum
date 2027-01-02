@@ -232,7 +232,7 @@ class TestWhatWasSent(_Case):
 
     # --- the end «replaced» ---
     async def test_a_local_transaction_with_the_same_coin_ends_nothing(self):
-        # e.g. a channel opened, a transaction saved, while the wallet still takes the coin for free
+        # e.g. a transaction made elsewhere, or a channel's made before the payment, is saved
         _a, inv, tx = await self.one()
         self.accepted(tx)
         local = self.pay((self.place(), 60_000), coins=self.coins_of(tx))

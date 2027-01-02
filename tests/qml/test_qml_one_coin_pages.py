@@ -12,7 +12,7 @@ from unittest import mock
 
 from . import test_qml_second_link as scene
 from .test_qml_bg_notify import NB
-from .test_qml_second_link import SEND, cosigner, onchain, watchonly
+from .test_qml_second_link import SAVE, SAVE_WATCH, SEND, SHARE, cosigner, onchain, watchonly
 
 CLOSE = ['click', 'Close']
 HELD = 'Held for a pending transaction: '
@@ -42,6 +42,17 @@ _SCENE = _with(scene._SCENE, "    function back() { mainStackView.pop(); return 
 """)
 _DRIVER = _with(_with(scene._DRIVER, "      elif op == 'quote':", "      elif op == 'under': w.payUnder(); settle(0.8); r = None\n"),
                 "    s = json.dumps(r)\n", "    r['card'], r['inputs'] = json.loads(w.card()), list(INPUTS)\n")
+# «elsewhere»: 50 000 sat to A are being sent from another place of the app; then «no»: refused
+_DRIVER = _with(_DRIVER, "      elif op == 'quote':", '''      elif op == 'elsewhere':
+          from electrum.invoices import PR_BROADCASTING
+          if arg is None:
+              from electrum.transaction import PartialTxOutput
+              from electrum.fee_policy import FixedFeePolicy
+              LAST['elsewhere'] = wallet.make_unsigned_transaction(
+                  fee_policy=FixedFeePolicy(1000), outputs=[PartialTxOutput.from_address_and_value(ADDR['A'], 50_000)])
+          wallet.set_broadcasting(LAST['elsewhere'], broadcasting_status=PR_BROADCASTING if arg is None else None)
+          settle(0.5); r = None
+''')
 _DRIVER = _with(_DRIVER, "class Net:\n", "INPUTS = []   # the coins of every transaction the server was given\n")
 _DRIVER = _with(_DRIVER, "        a = answers.pop(0) if answers else 'ok'\n", "        INPUTS.extend(i.prevout.to_str() for i in tx.inputs())\n")
 
@@ -121,6 +132,10 @@ class TestOneWindowAnInvoice(_Pages):
         'closed, asked again': onchain(['close'], ['click', 'Pay...']),
         'watch-only: closed, asked again': watchonly(['close'], ['click', 'Pay...']),
         'co-signer: closed, asked again': cosigner(['close'], ['click', 'Pay...']),
+        'watch-only: paid elsewhere, refused': watchonly(
+            ['elsewhere'], ['click', 'Finalize...'], ['elsewhere', 'no'], *SAVE_WATCH),
+        'co-signer: paid elsewhere, refused': cosigner(
+            ['elsewhere'], ['click', 'Finalize...'], ['elsewhere', 'no'], *SAVE),
         'another amount while the closed window sends': onchain(['click', 'Pay...'], ['click', 'Yes'], ['close'], ['link', 'A60'],
                                                                 ['click', 'Pay...'], broadcast=['holdlong']),
         'two windows, the upper one sends, refused': onchain(
@@ -153,6 +168,18 @@ class TestOneWindowAnInvoice(_Pages):
         # refused: the lower window pays
         self.assertEqual([None] * 4, [x[1] for x in r[9:13]])
         self.assertEqual(['A 50 000 sat 5.00 EUR [beans] sent Close'], scene.state(r[-1][2])[0])
+
+    def test_a_window_that_does_not_send_is_off_meanwhile_too(self):
+        """a co-signer's, a watch-only one: what it would hand on pays the same once more"""
+        for name in ('watch-only: paid elsewhere, refused', 'co-signer: paid elsewhere, refused'):
+            with self.subTest(name):
+                r = self.out[name]['out']
+                self.assertEqual([], self.out[name]['errors'])
+                self.assertEqual(([['click', 'Finalize...'], 'DISABLED'], ['A 50 000 sat 5.00 EUR [beans] Finalize...']),
+                                 (r[3][:2], scene.state(r[3][2])[0]))
+                # refused: it is on again, and hands on what it made
+                self.assertEqual([None] * (len(r) - 4), [x[1] for x in r[4:]])
+                self.assertEqual([SHARE], scene.state(r[-1][2])[0])
 
     def test_paid_above_the_lower_window_goes(self):
         name = 'two windows, the upper one pays'

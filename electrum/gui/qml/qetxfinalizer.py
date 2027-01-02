@@ -502,6 +502,7 @@ class QETxFinalizer(TxFeeSlider):
             try:
                 self._listening.broadcastSucceeded.disconnect(self._on_broadcast_succeeded)
                 self._listening.broadcastFailed.disconnect(self._on_broadcast_failed)
+                self._listening.broadcastNotClaimed.disconnect(self._on_broadcast_not_claimed)
             except (TypeError, RuntimeError):
                 pass
         self._listening = self._wallet

@@ -47,7 +47,7 @@ M3FullScreenDialog {
     // Platurum (BR-887, track one-coin plan v2 D10): the invoice of this window is being paid, or was, by another one. Only as
     // long as this window has sent nothing: its own payment, or its retry, is not another one
     property bool invoicePaidElsewhere: false
-    readonly property bool turnedOff: showsOutcome && _sendState === '' && invoicePaidElsewhere
+    readonly property bool turnedOff: _sendState === '' && invoicePaidElsewhere
     // told to the finalizer only when true (check-2 N7), once both are set (their order at creation is not given)
     onShowsOutcomeChanged: if (showsOutcome && finalizer) finalizer.outcomeShown = true
     onFinalizerChanged: if (showsOutcome && finalizer) finalizer.outcomeShown = true
@@ -445,7 +445,7 @@ M3FullScreenDialog {
             // BR-665: in the outcome mode off while sending (no second press), on for «Close» and for the retry of the
             // same signed tx after a refusal
             enabled: !dialog.showsOutcome
-                ? finalizer.valid
+                ? finalizer.valid && !dialog.turnedOff
                 : dialog._sendState === 'sent' || dialog._sendState === 'failed'
                     || (dialog._sendState === '' && finalizer.valid && !dialog.turnedOff)
             onClicked: {

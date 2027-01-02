@@ -5,6 +5,8 @@ stand-in swap server, the window's real QESwapHelper); the payment is made by ha
 Expected values: literals; «Success!» and the states are those of test_swap_refused; the heights are blocks before the locktime.
 """
 
+from PyQt6 import sip
+
 from electrum.fee_policy import FixedFeePolicy
 from electrum.invoices import PR_BROADCAST
 from electrum.transaction import PartialTxOutput, Transaction
@@ -57,6 +59,37 @@ class TestASwapAndAPayment(HardTimeout, RefusedFundingCase):
         self.assertTrue(self.wallet.adb.add_transaction(self.payment_tx))
         await self.assert_unknown()
         self.assertEqual([], self.sent)
+
+    # --- nothing tells what becomes of the payment: the swap that waits for it still ends, as any other ---
+
+    async def nothing_goes_any_more(self):
+        """the payment is refused after all, and a block comes"""
+        self.wallet.set_broadcasting(self.payment_tx, broadcasting_status=None)
+        await self.mine_blocks(1)
+        self.assertEqual([], self.sent)
+
+    async def test_a_waiting_swap_ends_before_its_locktime(self):
+        await self.a_payment_while_the_htlcs_are_awaited()
+        await self.mine_blocks(29)   # 41 are left
+        await self.looked()
+        self.assertEqual(([STARTED], T), (self.states, self.helper.userinfo))
+        await self.mine_blocks(1)
+        await self.assert_unknown()
+        await self.nothing_goes_any_more()
+
+    async def test_a_waiting_swap_ends_with_its_window(self):
+        await self.a_payment_while_the_htlcs_are_awaited()
+        task = self.helper._fut_htlc_wait
+        sip.delete(self.helper)
+        await self.until(task.done)
+        self.assertTrue(task.done() and not task.result())
+        await self.nothing_goes_any_more()
+
+    async def test_a_waiting_swap_ends_with_its_wallet(self):
+        await self.a_payment_while_the_htlcs_are_awaited()
+        await self.sm.stop()
+        await self.assert_unknown()
+        await self.nothing_goes_any_more()
 
     async def test_the_funding_is_first(self):
         gate = self.held(self.accept)

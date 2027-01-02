@@ -7,6 +7,7 @@ adb.receive_tx_callback), its answers to the wallet's question come from a stand
 - TestHeldCoins: what is offered, and the figures, from the mark to the end; whoever waits is told of every end.
 - TestTheClaim: start_broadcasting, the last question before a payment is sent, on one thread and on two; the batcher.
 - TestReplacing: a payment whose fee was bumped; a local transaction sent again.
+- TestTheBatcher: a sweep of the batcher that needs a coin of the wallet, while a payment is on its way.
 - TestTheReserve: the coins kept for anchor channels while the change of a payment is on its way.
 - TestTheClassicWindow: the mark of the classic window goes after an exception it does not know.
 Expected values: literals, by hand: a coin of 300 000, 50 000 paid, a fee of 1 000: 249 000 come back.
@@ -23,9 +24,10 @@ from electrum.util import OldTaskGroup
 from electrum.wallet import Abstract_Wallet
 
 from . import restore_wallet_from_text__for_unittest
-from .explain_next_helpers import receive
+from .explain_next_helpers import mine, receive
 from .hard_timeout import HardTimeout
 from .test_paid_once import Answers, OTHER_SEED, SEED, _Case
+from .test_txbatcher import MockNetwork, OUTGOING_ADDRESS, SWAP_SWEEP_INFO, add_contested_sweep
 
 
 class _OneCoin(HardTimeout, _Case):
@@ -260,6 +262,66 @@ class TestReplacing(_OneCoin):
         self.assertEqual([249_000], self.free())
         self.sending(tx)
         self.assertEqual(([249_000], 249_000), (self.free(), self.w.get_spendable_balance_once_heard_sat()))
+
+
+class TestTheBatcher(_OneCoin):
+    """the sweep gives all its value away (an HTLC transaction signed by both sides does): only a confirmed coin of the
+    wallet can pay its fee. It is urgent: it waits for that coin, and for no block more"""
+
+    def setUp(self):
+        super().setUp()
+        self.config.FEE_POLICY = 'feerate:5000'
+
+    def scene(self, *coins):
+        """confirmed coins; a payment of 50 000 from the first one, not sent; the batch of the sweep"""
+        self.w = self.wallet(coins=coins)
+        self.w.db.put('stored_height', 1010)
+        for coin in self.w.get_utxos():
+            mine(self.w, coin.prevout.txid.hex(), 1000)
+        self.w.network = MockNetwork(self.config)
+        self.addCleanup(setattr, self.w, 'network', None)
+        payment = self.pay((self.place(), 50_000), coins=[c for c in self.w.get_utxos() if c.value_sats() == coins[0]])
+        value = SWAP_SWEEP_INFO.txin.value_sats()
+        self.swept = add_contested_sweep(self.w, txout=PartialTxOutput.from_address_and_value(OUTGOING_ADDRESS, value))
+        self.w.txbatcher.add_sweep_input('default', self.swept)
+        batch, = self.w.txbatcher.tx_batches.values()
+        return payment, batch
+
+    async def look(self, batch):
+        """the batcher looks once; for each transaction it sent: the coins that are not the swept one"""
+        await batch.run_iteration()
+        sent = []
+        while not self.w.network._tx_queue.empty():
+            spent = [txin.prevout for txin in self.w.network._tx_queue.get_nowait().inputs()]
+            self.assertIn(self.swept.txin.prevout, spent)
+            sent.append([prevout for prevout in spent if prevout != self.swept.txin.prevout])
+        return sent
+
+    async def test_it_waits_and_builds_as_soon_as_the_coin_is_free(self):
+        """no block comes here: a batch that was put off to the next one would send nothing at the end"""
+        for end in ('refused', 'mined'):
+            with self.subTest(end):
+                payment, batch = self.scene(300_000)
+                self.assertTrue(self.w.start_broadcasting(payment))
+                seen = [await self.look(batch)]
+                if end == 'refused':
+                    self.ended(payment)
+                    coin = payment.inputs()[0].prevout
+                else:
+                    self.accepted(payment)
+                    seen.append(await self.look(batch))
+                    self.hear(payment)
+                    seen.append(await self.look(batch))   # its change is not confirmed: as with no payment on its way
+                    mine(self.w, payment.txid(), 1010)
+                    coin, = [c.prevout for c in self.w.get_utxos() if c.prevout.txid.hex() == payment.txid()]
+                self.assertEqual([[]] * len(seen), seen)
+                self.assertEqual([[coin]], await self.look(batch))
+
+    async def test_it_takes_another_coin_at_once(self):
+        payment, batch = self.scene(300_000, 200_000)
+        other, = [c.prevout for c in self.w.get_utxos() if c.value_sats() == 200_000]
+        self.assertTrue(self.w.start_broadcasting(payment))
+        self.assertEqual([[other]], await self.look(batch))
 
 
 class TestTheReserve(_OneCoin):

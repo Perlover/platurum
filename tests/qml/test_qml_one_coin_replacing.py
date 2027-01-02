@@ -117,6 +117,32 @@ class TestReplacingOnPurpose(_Waiting):
                     self.assertEqual((True, True, action == 'CPFP'),
                                      tuple(w.db.get_transaction(t.txid()) is not None for t in (made, other, first)))
 
+    async def test_everything_sent_cancelled_and_at_once_the_right_payment(self):
+        """everything went to a wrong place: «Cancel», and the right payment while the cancellation is not heard of. The
+        history has the coins as spent by the first payment: there is no figure of what is held, and «0 sat» is not said"""
+        w, qw, net = await self.funded()
+        first = self.pay(w, place(0x42), '!', fee=200)
+        self.hear(w, first)
+        w.network = net
+        await self.settle()
+        made = await self.press('Cancel', qw, first)
+        self.assertEqual(([made.txid()], [made.txid()]), (net.calls, list(w._txs_accepted)))
+        waiting = {}
+        for sat in (100_000, '!'):
+            page = super().page(qw, self.on_chain(place(0x45), sat))
+            if sat == '!':
+                page.amountOverride.isMax = True
+                page.updateMaxAmount()
+                await self.until(lambda: not page._updating_max, 'the estimate of Max')
+            waiting[sat] = page, self.window(qw, sat=sat)
+        says = 'Held for a pending transaction'
+        self.assertEqual({sat: (False, says, False, says) for sat in waiting},
+                         {sat: (p.canPay, p.userinfo, f.valid, f.warning) for sat, (p, f) in waiting.items()})
+        self.hear(w, made)
+        await self.settle(20)
+        self.assertEqual({sat: (True, '', True, '') for sat in waiting},
+                         {sat: (p.canPay, p.userinfo, f.valid, f.warning) for sat, (p, f) in waiting.items()})
+
     async def test_refused_and_pressed_again(self):
         for action in ('Cancel', 'Bump fee'):
             with self.subTest(action):

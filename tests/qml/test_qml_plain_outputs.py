@@ -470,6 +470,8 @@ _FORMAT_SITES = {
     'electrum/simple_config.py': 1,  # format_amount_and_units calls format_amount
     'electrum/gui/qml/qeconfig.py': 5,  # Config.formatSats & co: the screen
     'electrum/gui/qml/qefx.py': 1,  # the screen
+    'electrum/gui/qml/qewallet.py': 1,  # held_text (BR-882): the screen: the status line of an invoice page, the warning of
+    # the payment window, the error window of QETxFinalizer.signError; none of them is logged
     'electrum/gui/qml/qechannelopener.py': 2,  # warnings: the screen
     'electrum/gui/qml/qetxfinalizer.py': 1,  # a warning: the screen
     'electrum/gui/qml/qeaddresslistmodel.py': 1,  # the filter of addresses: add_thousands_sep=False, plain

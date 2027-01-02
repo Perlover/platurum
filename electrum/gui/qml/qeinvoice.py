@@ -1000,6 +1000,8 @@ class QEInvoice(QObject, QtEventListener):
         if invoice is not self._effectiveInvoice:
             self._logger.debug('Max estimate for a replaced invoice dropped')
             return
+        if self._wallet is None:  # closed while the estimate ran: there is nothing to pay from, and nothing to ask
+            return
         if (again or waits) and self._amountOverride.isMax:
             if waits and self._wallet.wallet.is_payment_on_its_way():
                 self.update_status()

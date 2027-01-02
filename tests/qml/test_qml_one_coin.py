@@ -12,6 +12,7 @@ What becomes of the other payment is given by hand, or by the answers of the sta
 Expected values: literals, by hand: 50 000 paid with a fee of 500: 949 500 come back; Max of one coin is 110 vbytes: 220 sat of fee.
 """
 import asyncio
+import sys
 import threading
 from unittest import mock
 
@@ -227,6 +228,24 @@ class TestWhoeverWaits(_Waiting):
             self.ended(w2, first2)
             await self.settle()
         self.assertEqual(([1], True), (builds, fin.valid))
+
+    async def test_the_outcomes_of_the_old_wallet_are_not_listened_to(self):
+        """«Pay...» in one wallet, declined, then in another one"""
+        _w, qw, _net = await self.funded()
+        _w2, qw2, _net = await self.funded(FOREIGN_KEY)
+
+        def listeners(wallet):
+            return [wallet.receivers(signal) for signal in (wallet.broadcastSucceeded, wallet.broadcastFailed,
+                                                            wallet.broadcastNotClaimed)]
+        self.assertEqual(([0, 1, 0], [0, 1, 0]), (listeners(qw), listeners(qw2)))   # (the harness listens to refusals)
+        fin, seen = self.window(qw), []
+        for wallet in (qw, qw2):
+            fin.wallet = wallet
+            fin.update()
+            fin.signAndSend()
+            wallet.authCancel()
+            seen.append((listeners(qw), listeners(qw2)))
+        self.assertEqual([([1, 2, 1], [0, 1, 0]), ([0, 1, 0], [1, 2, 1])], seen)
 
     async def test_the_note_of_the_channel_button(self):
         w, _qw, _net = await self.funded()
@@ -576,3 +595,38 @@ class TestThePage(_Waiting):
                     await self.until(lambda: len(runs) == 2 and not page._updating_max, 'the second estimate')
                     await self.settle()
                 self.assertEqual(([1, 1], True, 999_780), (runs, page.amountOverride.isMax, page.amountOverride.satsInt))
+
+    async def test_the_wallet_is_closed_while_an_estimate_of_max_runs(self):
+        """as Daemon.currentWallet then goes from the page (None): the end of the estimate finds no wallet to ask"""
+        for meanwhile in ('a payment is sent', 'the money changes', 'nothing'):
+            with self.subTest(meanwhile):
+                w, qw, _net = await self.funded()
+                page = self.page(qw, self.on_chain(place(0x47), '!'))
+                page.amountOverride.isMax = True
+                go, runs, landed, raised = threading.Event(), [], [], []
+                end = QEInvoice._on_max_estimated
+
+                def determine_max(**_kw):
+                    runs.append(1)
+                    go.wait(10)
+                    return 999_780, None
+
+                def lands(page_, *args):
+                    landed.append(1)
+                    return end(page_, *args)
+                with mock.patch.object(qw, 'determine_max', determine_max), \
+                        mock.patch.object(QEInvoice, '_on_max_estimated', lands), \
+                        mock.patch.object(sys, 'excepthook', lambda *a: raised.append(a[0].__name__)), \
+                        mock.patch.object(threading, 'excepthook', lambda a: raised.append(a.exc_type.__name__)):
+                    page.updateMaxAmount()
+                    await self.until(lambda: runs, 'the estimate')
+                    if meanwhile == 'a payment is sent':
+                        self.sending(w, self.pay(w, place(0x42), 50_000))
+                        await self.settle()
+                    elif meanwhile == 'the money changes':
+                        qw.balanceChanged.emit()
+                    page.wallet = None
+                    go.set()
+                    await self.until(lambda: landed, 'the end of the estimate')
+                    await self.settle()
+                self.assertEqual(([], [1], [1]), (raised, runs, landed))

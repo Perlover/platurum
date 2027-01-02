@@ -237,6 +237,7 @@ class TestOneSnapshot(_QEKit):
             self.qw._balance_changed()
             self.qw.lightningCanSend                       # ... and a binding re-evaluated in the middle of the writes
         self.qw._lightningbalance.valueChanged.connect(reenter)
+        self.addCleanup(delete_qobject, self.qw._lightningbalance)   # (no parent: its signal would hold the cell)
         self.a.storage['frozen_for_sending'] = True
         self.qw._balance_changed()
         self.qw.lightningBalanceFrozen                     # the outer read: its writes started with Lightning
@@ -257,6 +258,7 @@ class TestOneSnapshot(_QEKit):
             self.qw._balance_changed()
             self.qw.lightningCanSend                       # ... and a binding re-evaluated in the middle of the writes
         self.qw._lightningbalance.valueChanged.connect(reenter)
+        self.addCleanup(delete_qobject, self.qw._lightningbalance)   # (no parent: its signal would hold the cell)
         self.a.storage['frozen_for_sending'] = True
         self.qw._balance_changed()
         m = self.qw.explainMoney('canSend', [])            # the window's call makes the miss; its writes start

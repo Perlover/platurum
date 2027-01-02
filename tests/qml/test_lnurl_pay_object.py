@@ -109,6 +109,7 @@ class _ObjectCells(_Labels):
     def setUp(self):
         super().setUp()
         fresh_registry()
+        self.addCleanup(fresh_registry)   # (a session left live holds its wallet past this file)
         self._pages = []
         self.addCleanup(lambda: [delete_qobject(p) for p in self._pages])
 
@@ -452,10 +453,13 @@ class TestLnurlPayObject(_ObjectCells):
         self.assertEqual(([1_000_000], [('', 'The payment could not be made.')], []), (rec.paid, rec.failed, rec.outcomes))
 
     async def test_never_scheduled(self):
+        def refuse(coro, loop):
+            coro.close()   # never awaited, it goes into pytest's record of warnings, and its wallet with it
+            raise RuntimeError('no')
         qw, lp, rec = await self.make(Service({'pr': ln_invoice()}))
         self.typed(lp, 1_000)
         lp.pay()
-        with mock.patch.object(qelnurlpay.asyncio, 'run_coroutine_threadsafe', side_effect=RuntimeError('no')):
+        with mock.patch.object(qelnurlpay.asyncio, 'run_coroutine_threadsafe', refuse):
             lp.authProceed()
         await self.settle()
         self.assertEqual(('done', T_GENERAL, (1, 1), {}, [], True),

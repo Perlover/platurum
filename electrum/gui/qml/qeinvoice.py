@@ -26,7 +26,7 @@ from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
 
 from .qetypes import QEAmount
 from .qenetwork import explain_payment_failure
-from .qewallet import QEWallet, recipient_sat, _can_send_shown, explain_next_limits
+from .qewallet import QEWallet, held_text, recipient_sat, _can_send_shown, explain_next_limits
 from .util import status_update_timer_interval
 
 
@@ -111,6 +111,15 @@ class QEInvoice(QObject, QtEventListener):
 
         self._sending_elsewhere = False   # BR-847
 
+        # Platurum (BR-882, BR-885, BR-887: track one-coin plan v2): the page waits for coins held for a payment on its way; the
+        # status last told (what colour and icon show); this invoice is being paid (beingPaid); the wallet's money changed
+        # while an estimate of Max ran
+        self._waits_for_coins = False
+        self._told_status = None  # type: Optional[int]
+        self._being_paid = False
+        self._max_again = False
+        self.statusChanged.connect(self._on_status_told)
+
         self.register_callbacks()
         self.undo_when_gone()
 
@@ -143,6 +152,7 @@ class QEInvoice(QObject, QtEventListener):
     def on_event_invoice_status(self, wallet, key, status):
         if self._wallet and wallet == self._wallet.wallet and (
                 key == self.key or self._pays_the_same(wallet.get_invoice(key))):
+            self._note_being_paid(status)  # (the one the event carries: a later one may have replaced it in the wallet)
             self.update_status()
             self.statusChanged.emit()
 
@@ -371,6 +381,32 @@ class QEInvoice(QObject, QtEventListener):
         return bool(asked) and all(
             paid.get(spk, 0) > 0 if value is None else 0 < value == paid.get(spk, 0) for spk, value in asked.items())
 
+    # --- Platurum (BR-887, track one-coin plan v2 D10 + E14): this invoice is being paid, or was paid since: its payment window
+    # that has sent nothing does not pay it once more (PaymentFlow.payOnchain). Only a status that says so turns it on: «paid» and
+    # «waiting for confirmation» alone may be told of another payment to a reused address (BR-891) ---
+    beingPaidChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=beingPaidChanged)
+    def beingPaid(self):
+        return self._being_paid
+
+    def _note_being_paid(self, status: int) -> None:
+        if status in (PR_BROADCASTING, PR_BROADCAST, PR_INFLIGHT, PR_ROUTING):
+            being_paid = True
+        elif status in (PR_UNPAID, PR_FAILED, PR_EXPIRED):
+            being_paid = False
+        else:
+            return
+        if self._being_paid != being_paid:
+            self._being_paid = being_paid
+            self.beingPaidChanged.emit()
+
+    @pyqtSlot()
+    def _on_status_told(self) -> None:
+        if self._effectiveInvoice is None or self._wallet is None:
+            return
+        self._told_status = self.status
+        self._note_being_paid(self._told_status)
+
     statusChanged = pyqtSignal()
     @pyqtProperty(int, notify=statusChanged)
     def status(self):
@@ -572,6 +608,7 @@ class QEInvoice(QObject, QtEventListener):
         """
         self.canPay = False
         self.canSave = False
+        self._waits_for_coins = False
 
         amount = self.amountOverride if not self.amountOverride.isEmpty else self.amount
 
@@ -647,6 +684,18 @@ class QEInvoice(QObject, QtEventListener):
             return _('Payment failed: ') + explain_payment_failure(wallet.network, reason) + '\n' + part
         return lnworker.payment_wait_note(payment_hash)
 
+    def _must_wait_for_coins(self, amount: QEAmount) -> bool:
+        """Platurum (BR-882, track one-coin plan v2 D5-D7): too little is free now, and it will be enough once the wallet has heard
+        of its payment on its way; Max waits whatever is free: without the change coming back it would not be everything.
+        (A Lightning invoice paid on-chain takes less than all there is, as check_can_pay_amount asks.)"""
+        wallet = self._wallet.wallet
+        if not wallet.is_payment_on_its_way():
+            return False
+        if amount.isMax:
+            return True
+        least = amount.satsInt + (1 if self.invoiceType == QEInvoice.Type.LightningInvoice else 0)
+        return wallet.get_spendable_balance_sat() < least <= wallet.get_spendable_balance_once_heard_sat()
+
     def check_can_pay_amount(self, amount: QEAmount) -> Tuple[Optional[bool], Optional[str]]:
         # can_pay bool: None is warning, False is Error
         assert self.status in [PR_UNPAID, PR_FAILED]
@@ -662,7 +711,13 @@ class QEInvoice(QObject, QtEventListener):
                 return None, userinfo
             elif self._payable_address() and self.get_max_spendable_onchain() > amount.satsInt:
                 return True, None
+            elif self._payable_address() and self._must_wait_for_coins(amount):
+                self._waits_for_coins = True
+                return None, held_text(self._wallet.wallet)
         elif self.invoiceType == QEInvoice.Type.OnchainInvoice:
+            if self._must_wait_for_coins(amount):
+                self._waits_for_coins = True
+                return None, held_text(self._wallet.wallet)
             if (amount.isMax and self.get_max_spendable_onchain() > 0) or (self.get_max_spendable_onchain() >= amount.satsInt):
                 return True, None
 
@@ -681,13 +736,25 @@ class QEInvoice(QObject, QtEventListener):
         Lightning invoice it can pay (the routing fee setting lowers «Can send» without a channel event); a «Payment
         failed: ...» line stays (a failed invoice is not re-checked). Then the page's «Can send» is read anew.
         BR-822 (fix round 1): whatever its status is now, not only while unpaid: the invoice may just have been paid
-        on-chain by another page of it, and no event of its own tells that — «Pay...» would stay on."""
+        on-chain by another page of it, and no event of its own tells that — «Pay...» would stay on.
+        BR-882, BR-885 (track one-coin plan v2, section 3): and while it waits for held coins, and when its status is not the
+        one last told (a Lightning invoice whose address is paid from another page)."""
         if not self._wallet:
             return
-        if (self._insufficient or self.invoiceType == QEInvoice.Type.OnchainInvoice
+        status = self.status
+        new_status = self._effectiveInvoice is not None and status != self._told_status
+        if self._amountOverride.isMax and self.invoiceType == QEInvoice.Type.OnchainInvoice:
+            if self._max_for is not None and self._max_for is self._effectiveInvoice:
+                self._max_again = True
+            elif self._waits_for_coins:
+                self.updateMaxAmount()
+        if (self._insufficient or self._waits_for_coins or new_status
+                or self.invoiceType == QEInvoice.Type.OnchainInvoice
                 or (self.invoiceType == QEInvoice.Type.LightningInvoice and self.canPay
-                    and self.status != PR_FAILED)):
+                    and status != PR_FAILED)):
             self.update_status()
+        if new_status:
+            self.statusChanged.emit()
         self.lightningCanSendChanged.emit()
 
     @pyqtSlot(result='QVariantMap')
@@ -725,6 +792,8 @@ class QEInvoice(QObject, QtEventListener):
             A_sat = amount.satsInt
             base = dict(kind='chain', A=A_sat * 1000, Asat=A_sat, aMsat=False, C=0, L=0, S=S, H=H, hasAddress=True,
                         connected=True, chainRow='', chainMore=False, lnMore='', next=[], why='')
+            if self._must_wait_for_coins(amount):  # BR-882
+                return gone('held')
             if (amount.isMax and S > 0) or S >= A_sat:
                 return dict(base, code='ok', path='chain', lead='ok', D=0, Dsat=0)
             if amount.isMax:
@@ -762,6 +831,8 @@ class QEInvoice(QObject, QtEventListener):
             return gone('connecting')
         if address and S > A_sat:
             return dict(base, code='ok', path='chain', lead='ok')
+        if address and self._must_wait_for_coins(amount):  # BR-882
+            return gone('held')
         if not lnworker:
             if address:
                 return dict(base, code='short.noln', kind='chain', lead='noln')
@@ -888,7 +959,11 @@ class QEInvoice(QObject, QtEventListener):
 
         def calc_max(address):
             result = None
+            # Platurum (BR-882, track one-coin plan v2 D7): no estimate on what is left while a payment is on its way
+            waits = qewallet.wallet.is_payment_on_its_way()
             try:
+                if waits:
+                    return
                 spk = address_to_script(address)
                 outputs = [PartialTxOutput(scriptpubkey=spk, value='!')]
                 make_tx = lambda fee_policy, *, confirmed_only=False: qewallet.wallet.make_unsigned_transaction(
@@ -899,26 +974,39 @@ class QEInvoice(QObject, QtEventListener):
                 # Platurum (BR-129): the field shows the recipient's output, not every output (the LN_UTXO_RESERVE
                 # change and the 2FA billing output stay out of it)
                 result = qewallet.determine_max(mktx=make_tx, amount_of=lambda tx: recipient_sat(tx, spk))
+                waits = qewallet.wallet.is_payment_on_its_way()
             finally:
                 # Platurum (BR-416): nothing of this object is written on this thread — the end goes to the Qt thread: the
                 # invoice it was made for and its result: (sat or None, message), or None when the estimate raised
                 if delivery is not None:
-                    delivery.relay.deliver.emit(delivery, QEInvoice._on_max_estimated, (invoice, result))
+                    delivery.relay.deliver.emit(delivery, QEInvoice._on_max_estimated, (invoice, result, waits))
 
         threading.Thread(target=calc_max, args=(invoice_address,), daemon=True).start()
 
-    @pyqtSlot(object, object)
-    def _on_max_estimated(self, invoice, result):
+    def _on_max_estimated(self, invoice, result, waits=False):
         """Platurum (BR-416): the end of a Max estimate, on the Qt thread, where every other writer of the entered
         amount runs (the pages, the LNURL window, the parser's resets). It lands only on the invoice it was made for,
         and only while Max is still on: an identifier the parser took meanwhile (an LNURL request, its answer, another
         address, another saved invoice) replaced the invoice — the request's amount must stay the window's; one it
         refused leaves the old invoice in place but its reset (fromResolvedPaymentIdentifier) turned «max» off, as the
-        LNURL window and on_lnurl_invoice do; and a switch turned off asks for no estimate"""
+        LNURL window and on_lnurl_invoice do; and a switch turned off asks for no estimate.
+        BR-882 (track one-coin plan v2 D7 + E15): `waits` — a payment was on its way: the switch stays, the page says why, and
+        the estimate is made again when that payment has ended; also when the wallet's money changed while it ran, whatever
+        became of it"""
+        again = False
         if invoice is self._max_for:
             self._max_for = None
+            again, self._max_again = self._max_again, False
         if invoice is not self._effectiveInvoice:
             self._logger.debug('Max estimate for a replaced invoice dropped')
+            return
+        if self._wallet is None:  # closed while the estimate ran: there is nothing to pay from, and nothing to ask
+            return
+        if (again or waits) and self._amountOverride.isMax:
+            if waits and self._wallet.wallet.is_payment_on_its_way():
+                self.update_status()
+            else:
+                self.updateMaxAmount()
             return
         if result is None or not self._amountOverride.isMax:
             return

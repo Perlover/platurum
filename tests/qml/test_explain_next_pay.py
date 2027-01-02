@@ -50,13 +50,16 @@ SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine si
 
 # Platurum, track lnurl-success (plan v2 D10, E18): one token of check_can_pay_amount changed there — its fallback branch
 # reads `self._payable_address()` instead of `self.address` (no on-chain payment of an invoice whose service sent an aes
-# reply); the hash below is of that source (base 48ec5b34…)
+# reply); base 48ec5b34…
+# Platurum, track one-coin (BR-882, plan v2 D6, D7): re-pinned after reading it — a page that must wait for the coins of a payment
+# on its way says so, where it said «Insufficient balance»; _explain_pay has the same two branches (base 25556240…)
 BASE_SOURCES = {
-    (QEInvoice, 'check_can_pay_amount'): '2555624016bcb853c1e679d03d64686f7e65c987bb1dbd6fbd984df0066b7df8',
+    (QEInvoice, 'check_can_pay_amount'): '84365295cc375dcd0eeb8a92fa00530ee3f7c9259b776fdd13b11443e9f41e99',
     (Abstract_Wallet, 'get_spendable_balance_sat'): '77730a8faf6a959b3f92af5d82b27d96899cf5214a3831fc5a47484713f01b29',
     (LNWallet, 'num_sats_can_send'): '0105717753be9fe199d794bd698e84ce0daca04872fa2f143624645505fc70fc',
-    # upstream-490: re-pinned after reading it — upstream #11377 leaves out the coins the tx batcher holds (base f00946a8…)
-    (Abstract_Wallet, 'get_spendable_coins'): '2ec552d0466bb49bb6cbfdc19b76b807511dc0d81e334eafe1f168cae90f93c1',
+    # upstream-490: re-pinned after reading it — upstream #11377 leaves out the coins the tx batcher holds (base f00946a8…);
+    # Platurum, track one-coin (BR-882, plan v2 D1): and those of a payment on its way, get_held_coins (base 2ec552d0…)
+    (Abstract_Wallet, 'get_spendable_coins'): '12e5dfed2204459200a02c4becc40903194f7ecb09f03ea437fbb35c0432989a',
     (Abstract_Wallet, 'anchor_reserve'): '69acff9d119e308ecb0558bcdde3425f7cefc72758cf5a76c8872aa51c0754cd',
     (QEInvoice, 'count_connecting_channels'): '8c7e054ab10d2052a1863adbbd533acc702686a9f0e22f946220e25a002f79d3',
     (QEInvoice, 'get_max_spendable_onchain'): '244f27d15ee28c5f71ffef5a0e9d0365b10e4d97b7388450534e25e015f66c2c',

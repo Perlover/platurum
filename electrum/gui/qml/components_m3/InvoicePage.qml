@@ -111,8 +111,8 @@ M3Page {
     readonly property bool _inProgress: invoice.status == Invoice.Inflight
         || invoice.status == Invoice.Routing
         || invoice.status == Invoice.Unconfirmed
-    // Platurum (BR-885): an on-chain payment being sent, or accepted and not heard of yet, too: for «Hide», the label field
-    // and the busy mark. Not for paymentUnderway(): what a later link does with the page does not depend on it
+    // Platurum (BR-885): an on-chain payment being sent, or accepted and not heard of yet, too: for all the page shows and
+    // offers. Not for paymentUnderway(): what a later link does with the page does not depend on it
     readonly property bool _shownInProgress: _inProgress
         || invoice.status == Invoice.Broadcasting
         || invoice.status == Invoice.Broadcast
@@ -133,7 +133,7 @@ M3Page {
     property real _limitSat: 0
     property string _limitText
     property string _limitFiat
-    readonly property bool _limitTappable: _limitSat > 0 && !_inProgress && !_paid && !_amountTaken
+    readonly property bool _limitTappable: _limitSat > 0 && !_shownInProgress && !_paid && !_amountTaken
     // Platurum (BR-389, plan invoice-retry-amount v2 D1-D3): a Lightning invoice opened here without an amount holds
     // one now — the core saved the amount of an attempt (QEWallet.pay_lightning_invoice), or Save / the on-chain
     // fallback saved it. A retry pays THAT amount (payLightningInvoice passes none once the invoice has one), so the
@@ -185,7 +185,7 @@ M3Page {
             ? '\u2248 ' + m3.styledText(Daemon.fx.fiatValue(n, false) + '\u00a0' + Daemon.fx.fiatCurrency) : ''
     }
     function _putLimit() {
-        if (!root._limitShown || root._inProgress || root._paid || root._amountTaken)
+        if (!root._limitShown || root._shownInProgress || root._paid || root._amountTaken)
             return
         var v = invoice.lightningCanSend.satsInt
         if (v > 0)
@@ -683,7 +683,7 @@ M3Page {
                     M3Text {
                         objectName: 'amountTakenNote'
                         Layout.fillWidth: true
-                        visible: root._amountTaken && !root._inProgress && !root._paid && !invoice.pastExpiry
+                        visible: root._amountTaken && !root._shownInProgress && !root._paid && !invoice.pastExpiry
                         role: 'bodyMedium'
                         color: m3.surfaceVariantOn
                         wrapMode: Text.Wrap

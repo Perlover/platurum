@@ -33,6 +33,7 @@ the coin minus the outputs back to the wallet), never TxNotifier's or the wallet
 """
 import asyncio
 import threading
+from types import SimpleNamespace
 from unittest import mock
 
 from PyQt6.QtCore import QCoreApplication
@@ -68,7 +69,20 @@ class Refused(TxBroadcastError):
 
 class _Net:
     """the wallet's network as QEWallet.broadcast uses it: broadcast_transaction answers by `answers` (a list, the next
-    one per call: None = accepted, an exception = raised); every call recorded"""
+    one per call: None = accepted, an exception = raised); every call recorded. It knows no fees and no fresh tip: what a
+    window reads that builds its transaction anew while it is open (BR-882)"""
+    fee_estimates = mempool_fees = SimpleNamespace(has_data=lambda: False)
+    relay_fee = None
+
+    def is_connected(self):
+        return True
+
+    def has_fee_mempool(self):
+        return False
+
+    def blockchain(self):
+        return SimpleNamespace(is_tip_stale=lambda: True)
+
     def __init__(self):
         self.answers = []
         self.calls = []
@@ -282,7 +296,8 @@ class TestTheHoldBeforeTheBroadcast(_SendCase):
         real = asyncio.run_coroutine_threadsafe
 
         def recorder(coro, loop):
-            seen.append((fin._sending_txid, qw.notice_state_of(fin._sending_txid)))
+            if coro.__name__ == 'broadcast_coro':  # (the mark tells its event by the same call: BR-882)
+                seen.append((fin._sending_txid, qw.notice_state_of(fin._sending_txid)))
             return real(coro, loop)
         with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', recorder):
             start()
@@ -550,10 +565,9 @@ class TestTwoWindowsOnOneWallet(_SendCase):
         """A's broadcast held behind a gate, A detached (its window closed with ✕), B «Pay...» with its authentication
         asked; then A's broadcast answers as `answers` say"""
         w, qw, net = await self.funded()
+        receive_incoming_tx(w, '62', [(w.get_receiving_addresses()[1], 1_000_000)])
         a = self.finalizer(qw)
-        qw.wallet.network = None  # B's tx built as A's was (the builder reads no stand-in); both from the one coin
-        b = self.finalizer(qw)
-        ra, rb = self.recorder(a), self.recorder(b)
+        ra = self.recorder(a)
         gate = asyncio.Event()
         real = net.broadcast_transaction
 
@@ -566,6 +580,9 @@ class TestTwoWindowsOnOneWallet(_SendCase):
         qw.authProceed()
         await self.settle()
         txa = a._signed_tx.txid()
+        qw.wallet.network = None  # B's tx built as A's was (the builder reads no stand-in), from the other coin (BR-882)
+        b = self.finalizer(qw)
+        rb = self.recorder(b)
         a.releaseNotice()  # ConfirmTxDialog.onAboutToHide while sending
         b.signAndSend()
         self.assertEqual((['sending'], ['sending'], ['payment_auth', 'payment_auth'], '', []),

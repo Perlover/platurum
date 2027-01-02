@@ -127,6 +127,9 @@ class _MaxCase(ElectrumTestCase):
         from electrum.gui.qml.qechannelbackup import update_store
         update_store(self.wallet.db, lambda st: st.update(manual=True))
         self.opener = QEChannelOpener()
+        # the amount has no parent: undeleted, its signal would hold what a cell connects to it, and with it the wallet.
+        # After its opener, which writes to it
+        self.addCleanup(delete_qobject, self.opener.amount)
         self.addCleanup(delete_qobject, self.opener)
         self.opener.wallet = self.qewallet
         if node is not None:
@@ -789,6 +792,7 @@ class TestLateEstimate(_MaxCase):
     async def test_a_closed_window(self):  # the window closed (its opener deleted) while the estimate runs
         self.make([(5_000_000, 0)])
         opener = QEChannelOpener()  # an opener of its own: deleted here, not by the cleanup of make()
+        self.addCleanup(delete_qobject, opener.amount)
         opener.wallet = self.qewallet
         self.make_held(opener)
         self.tap_max(True, opener)

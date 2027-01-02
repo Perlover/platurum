@@ -4,7 +4,7 @@ import os
 import ssl
 import threading
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Optional, Dict, Sequence, Tuple, Iterable, List, Callable, Awaitable
+from typing import TYPE_CHECKING, Optional, Dict, Sequence, Tuple, Iterable, List, Callable, Any, Coroutine
 from decimal import Decimal
 import math
 import time
@@ -47,7 +47,7 @@ from . import constants
 from .address_synchronizer import (TX_HEIGHT_LOCAL, TX_HEIGHT_FUTURE, TX_HEIGHT_UNCONFIRMED,
                                    TX_HEIGHT_UNCONF_PARENT)
 from .fee_policy import FeePolicy
-from .invoices import Invoice, PR_PAID
+from .invoices import Invoice, PR_PAID, PR_BROADCAST
 from .lnonion import OnionRoutingFailure, OnionFailureCode
 from .lnsweep import SweepInfo
 
@@ -1218,7 +1218,7 @@ class SwapManager(Logger):
                         tx, before_send=lambda: self._before_funding_send(swap, tx))
                 else:
                     broadcast = self.network.broadcast_transaction(tx)
-                await self._send_funding(swap, broadcast)
+                await self._send_funding(swap, tx, broadcast)
             finally:
                 lightning_payment.set()
 
@@ -1252,18 +1252,27 @@ class SwapManager(Logger):
 
     # --- Platurum (BR-836): a funding tx the network did not accept is sent again while the swap window is open ---
 
-    async def _send_funding(self, swap: SwapData, broadcast: Awaitable[None]) -> None:
+    async def _send_funding(self, swap: SwapData, tx: Transaction, broadcast: Coroutine[Any, Any, None]) -> None:
         """Any end but a normal one means "unknown": the tx might be out there. That includes the CancelledError of a
         connection dropped during the request. If our caller is cancelled, the send goes on (see funding_send_ended).
+        The coins of tx are claimed for the send (BR-882): it is not made while another tx of the wallet takes one of them.
         """
         async def send():
+            claimed = False
             try:
+                claimed = self.wallet.start_broadcasting(tx)
+                if not claimed:
+                    broadcast.close()
+                    raise FundingNotSent('another transaction of the wallet takes its coin')
                 await broadcast
                 swap._funding_accepted = True
             except (Exception, asyncio.CancelledError) as e:
                 usual = isinstance(e, (TxBroadcastError, BestEffortRequestFailed, RequestTimedOut, asyncio.TimeoutError,
                                        asyncio.CancelledError, FundingNotSent))
                 self.logger.error(f"failed to broadcast swap funding transaction: {e!r}", exc_info=not usual)
+            finally:
+                if claimed:
+                    self.wallet.set_broadcasting(tx, broadcasting_status=PR_BROADCAST if swap._funding_accepted else None)
         swap._funding_send = asyncio.create_task(send())
         await asyncio.wait({swap._funding_send})
 
@@ -1333,13 +1342,17 @@ class SwapManager(Logger):
             if (self._stopped or self.wallet._stopped or not is_wanted()
                     or not self._may_resend_funding(swap, tx)):
                 return False
+            if self.wallet.is_coin_taken_by_another_tx(tx):
+                # by a payment on its way (BR-882): it may be refused yet. Once it is in the history, the check above ends this
+                await asyncio.sleep(self.RESEND_POLL_SEC)
+                continue
             # note: sent over the connection that was checked, and no other. After the checks the request can still wait for
             # its turn on a busy connection, but no longer than its timeout: a minute at most, the locktime is hours away
             interface = self.network.interface
             attempt = self._height_for_resend(), interface
             if interface and attempt not in tried and not self.network.blockchain().is_tip_stale():
                 tried.append(attempt)
-                await self._send_funding(swap, interface.broadcast_transaction(tx))
+                await self._send_funding(swap, tx, interface.broadcast_transaction(tx))
             else:
                 await asyncio.sleep(self.RESEND_POLL_SEC)
         return True

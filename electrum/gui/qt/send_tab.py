@@ -845,8 +845,13 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
                     parent.show_error(msg)
                     self.wallet.set_broadcasting(tx, broadcasting_status=None)
 
+        def broadcast_error(exc_info):
+            # Platurum (BR-882): an exception it does not know: the coins are not held for this transaction any longer
+            self.wallet.set_broadcasting(tx, broadcasting_status=None)
+            self.window.on_error(exc_info)
+
         WaitingDialog(self, _('Broadcasting transaction...'),
-                      broadcast_thread, broadcast_done, self.window.on_error)
+                      broadcast_thread, broadcast_done, broadcast_error)
 
     def toggle_paytomany(self) -> None:
         self.set_paytomany(not self.payto_e.is_paytomany())

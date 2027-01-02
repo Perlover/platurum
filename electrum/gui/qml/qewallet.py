@@ -54,6 +54,15 @@ def recipient_sat(tx: PartialTransaction, scriptpubkey: bytes) -> int:
     return sum(o.value for o in tx.outputs() if o.scriptpubkey == scriptpubkey and not o.is_utxo_reserve)
 
 
+def held_text(wallet) -> str:
+    """Platurum (BR-882, track one-coin plan v2 D6): why a payment has to wait, in the words and with the figure that explain
+    the «On-chain» balance. No figure when it is 0: the payment on its way replaces one that took the coins and left no
+    change, so the history has them as spent. (The context as lconvert writes that of ExplainMoneySheet.qml: one entry of the
+    catalog for both)"""
+    text, held = _('Held for a pending transaction', context='ExplainMoney|'), wallet.get_held_balance_sat()
+    return text + ': ' + wallet.config.format_amount_and_units(held) if held else text
+
+
 def note_request_for_payment_hold(wallet, key: str, logger) -> None:
     """Platurum (BR-157): a request just created in front, if Lightning, becomes a reason of the payment hold
     (qepaymenthold.py). Never raises."""
@@ -92,7 +101,8 @@ def funding_note(wallet) -> str:
     if can_fund_channel(wallet):
         return ''
     with_unconfirmed = wallet.get_spendable_coins(None, nonlocal_only=True, confirmed_only=False)
-    if sum(c.value_sats() for c in with_unconfirmed) > wallet.config.LN_UTXO_RESERVE:
+    # (BR-882: the change of a payment the wallet has not heard of yet comes unconfirmed too)
+    if sum(c.value_sats() for c in with_unconfirmed) + wallet.get_change_on_its_way_sat() > wallet.config.LN_UTXO_RESERVE:
         return QEWallet.funding_note_for(0, 1)
     return QEWallet.funding_note_for(0, 0)
 
@@ -655,6 +665,12 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 self._balance_changed()
 
     @qt_event_listener
+    def on_event_txs_on_their_way(self, wallet):
+        # Platurum (BR-882): coins are held for a payment that is sent, or come back: pages and windows that wait ask again
+        if wallet == self.wallet:
+            self._balance_changed()
+
+    @qt_event_listener
     def on_event_removed_transaction(self, wallet, tx):
         # NOTE: this event only triggers once, only for the first deleted tx, when for imported wallets an address
         # is deleted along with multiple associated txs
@@ -1173,10 +1189,12 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                            on_success: Callable[[Transaction], None] = None,
                            on_failure: Callable[[Optional[Any]], None] = None,
                            on_cancel: Callable[[], None] = None,
-                           hold_notice: bool = False) -> None:
+                           hold_notice: bool = False,
+                           claim_coins: bool = False) -> None:
         # Platurum (BR-665, plan v2 D1, D4): on_cancel — the authentication (or the 2FA code) was declined, nothing was
-        # signed; hold_notice — the caller's window shows the outcome (hold_notice_of right before the broadcast)
-        self.do_sign(tx, True, on_success, on_failure, on_cancel=on_cancel, hold_notice=hold_notice)
+        # signed; hold_notice — the caller's window shows the outcome (hold_notice_of right before the broadcast);
+        # claim_coins — see broadcast
+        self.do_sign(tx, True, on_success, on_failure, on_cancel=on_cancel, hold_notice=hold_notice, claim_coins=claim_coins)
 
     def _sign_and_broadcast_cancelled(self):
         """BR-665 (plan v2 D1): auth_protect's reject of sign_and_broadcast, called by authCancel while the pending call
@@ -1193,10 +1211,11 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self.do_sign(tx, False, on_success, on_failure)
 
     def do_sign(self, tx, broadcast, on_success: Callable[[Transaction], None] = None, on_failure: Callable[[Optional[Any]], None] = None,
-                *, on_cancel: Callable[[], None] = None, hold_notice: bool = False):
+                *, on_cancel: Callable[[], None] = None, hold_notice: bool = False, claim_coins: bool = False):
         # tc_sign_wrapper is only used by 2fa. don't pass on_failure handler, it is handled via otpFailed signal
         sign_hook = run_hook('tc_sign_wrapper', self.wallet, tx,
-                             partial(self.on_sign_complete, broadcast, on_success, hold_notice=hold_notice),
+                             partial(self.on_sign_complete, broadcast, on_success, hold_notice=hold_notice,
+                                     claim_coins=claim_coins),
                              partial(self.on_sign_failed, None))
         try:
             # ignore_warnings=True, because UI checks and asks user confirmation itself
@@ -1237,17 +1256,17 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 on_success(tx)
         finally:
             if broadcast:
-                self.broadcast(tx, hold_notice=hold_notice)
+                self.broadcast(tx, hold_notice=hold_notice, claim_coins=claim_coins)
 
     # this assumes a 2fa wallet, but there are no other tc_sign_wrapper hooks, so that's ok
     def on_sign_complete(self, broadcast, cb: Callable[[Transaction], None] = None, tx: Transaction = None, *,
-                         hold_notice: bool = False):
+                         hold_notice: bool = False, claim_coins: bool = False):
         self._otp_on_cancel = None
         self.otpSuccess.emit()
         if cb:
             cb(tx)
         if broadcast:
-            self.broadcast(tx, hold_notice=hold_notice)
+            self.broadcast(tx, hold_notice=hold_notice, claim_coins=claim_coins)
 
     # this assumes a 2fa wallet, but there are no other tc_sign_wrapper hooks, so that's ok
     def on_sign_failed(self, cb: Callable[[], None] | None = None, error: str | None = None):
@@ -1295,7 +1314,13 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         with self._notice_lock:
             return self._notice_holds.get(txid)
 
-    def broadcast(self, tx, *, hold_notice: bool = False):
+    # Platurum (BR-882): `txid` was not sent, another transaction takes its coin
+    broadcastNotClaimed = pyqtSignal([str], arguments=['txid'])
+
+    def broadcast(self, tx, *, hold_notice: bool = False, claim_coins: bool = False):
+        """Platurum (BR-882, track one-coin plan v2 D2, D3): the coins are held from this call on, not from the coroutine's first
+        step. `claim_coins` (a payment): it is not sent, and broadcastNotClaimed tells it, when another transaction takes one
+        of them; the other callers may replace a transaction on purpose."""
         assert tx.is_complete()
         txid = tx.txid()
         # Platurum (BR-665, plan v2 D4, D6 + E5, N4 of its checks): `hold_notice` — this call's window owns the notice:
@@ -1322,7 +1347,6 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         async def send_coro():
             outcome = None
             try:
-                self.wallet.set_broadcasting(tx, broadcasting_status=PR_BROADCASTING)
                 self._logger.info('broadcasting tx in coroutine')
                 await self.wallet.network.broadcast_transaction(tx)
                 # Platurum (BR-831): the wallet keeps it as accepted until it hears of it (before any signal can fail)
@@ -1346,8 +1370,22 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         coro = broadcast_coro()
         self._broadcasts.add(token)
         try:
+            if not claim_coins:
+                self.wallet.set_broadcasting(tx, broadcasting_status=PR_BROADCASTING)
+            elif not self.wallet.start_broadcasting(tx):
+                self._broadcasts.discard(token)
+                coro.close()
+                self._logger.info('not sent: another transaction takes its coin')
+                if hold_notice:
+                    self.release_notice_of(txid)
+                self.broadcastNotClaimed.emit(txid)
+                return
             asyncio.run_coroutine_threadsafe(coro, get_asyncio_loop())
         except Exception as e:
+            try:
+                self.wallet.set_broadcasting(tx, broadcasting_status=None)
+            except Exception as e2:
+                self._logger.error(f'the mark could not be taken back: {type(e2).__name__}')
             self._broadcasts.discard(token)
             coro.close()
             self._logger.exception("could not schedule the broadcast")

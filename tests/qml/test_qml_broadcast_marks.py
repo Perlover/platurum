@@ -117,7 +117,11 @@ class TestTheMarks(_SendCase):
             except asyncio.TimeoutError:
                 late.append(coro.__name__)
 
-        def held_up(coro, _loop):
+        real = asyncio.run_coroutine_threadsafe
+
+        def held_up(coro, loop):
+            if coro.__name__ != 'broadcast_coro':   # (the mark tells its event by the same call)
+                return real(coro, loop)
             thread = threading.Thread(target=run, args=(coro,), daemon=True)   # (the thread of the network)
             thread.start()
             thread.join(20)

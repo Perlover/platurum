@@ -441,7 +441,18 @@ Item {
     // tells what becomes of it: another page with an amount typed for that address follows it (InvoicePage)
     signal paymentStarted(var page, string address, var finalizer)
 
+    // Platurum (BR-887, track one-coin plan v2 D10): the payment windows that were opened, each with its invoice and its key
+    property var _paymentWindows: []
+
     function payOnchain(invoicedialog, invoice) {
+        // Platurum (BR-887): one payment window of an invoice at a time. Only a visible one counts: a closed window of a wallet
+        // that does not send by itself is never destroyed, and a window closed while sending lives on until its outcome
+        _paymentWindows = _paymentWindows.filter(function(w) { return !!w.window })
+        if (_paymentWindows.some(function(w) {
+                return w.window.visible && (w.invoice === invoice || (!!invoice.key && w.key === invoice.key)) })) {
+            console.log('M3: payOnchain: a payment window of this invoice is open')
+            return
+        }
         // Platurum (BR-665, track send-outcome plan v2 D5 + check v1 N12): a wallet that signs and broadcasts by itself
         // (2FA included) gets the window that shows the outcome; known before the window is made
         var canComplete = !Daemon.currentWallet.isWatchOnly && Daemon.currentWallet.canSignWithoutCosigner
@@ -469,6 +480,9 @@ Item {
         // would take the page away
         if (invoicedialog)
             invoicedialog.paymentWindow = dialog
+        _paymentWindows = _paymentWindows.concat([{ window: dialog, invoice: invoice, key: invoice.key }])
+        // Platurum (BR-887): this window is off while its invoice is being paid from elsewhere, and stays off once it was paid
+        dialog.invoicePaidElsewhere = Qt.binding(function() { return invoice.beingPaid === true })
         // Platurum (BR-884): the stored Lightning invoice takes the payment when its transaction is made (QETxFinalizer)
         var keepsInvoice = function() {
             if (invoice.invoiceType === Invoice.LightningInvoice)
@@ -494,6 +508,8 @@ Item {
         // BR-665 (plan v2 D3, D5): «Pay...» of the window that stays; also the retry of the same signed tx after a refusal
         // (the finalizer decides: QETxFinalizer.signAndSend). An invoice that cannot be saved leaves the window as it was.
         dialog.sendRequested.connect(function() {
+            if (dialog.turnedOff)  // BR-887
+                return
             dialog.finalizer.label = dialog.takeLabel()  // BR-657: set on the tx once its txid is final
             if (invoice.canSave)
                 if (!invoice.saveInvoice())

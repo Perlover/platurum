@@ -1,0 +1,2 @@
+• Ak zaplatíte on-chain dve rôzne faktúry hneď po sebe, druhá platba už nezruší tú prvú.
+• Keď faktúru Lightning bez uvedenej sumy zaplatíte on-chain, peňaženka vás už nevyzýva, aby ste ju zaplatili znova.

@@ -1,0 +1,2 @@
+• Se você pagar on-chain duas faturas diferentes, uma logo após a outra, o primeiro pagamento não é mais cancelado pelo segundo.
+• Depois que você paga on-chain uma fatura Lightning sem quantia, a carteira não pede mais que você a pague de novo.

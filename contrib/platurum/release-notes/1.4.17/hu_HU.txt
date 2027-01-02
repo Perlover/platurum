@@ -1,0 +1,2 @@
+• Ha a blokkláncon két különböző fizetési kérelmet fizetsz ki közvetlenül egymás után, a második fizetés már nem érvényteleníti az elsőt.
+• Miután a blokkláncon kifizettél egy összeg nélküli Lightning fizetési kérelmet, a tárca már nem kéri, hogy fizesd ki újra.

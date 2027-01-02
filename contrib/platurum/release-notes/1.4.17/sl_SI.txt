@@ -1,0 +1,2 @@
+• Če na verigi plačate dva različna računa takoj enega za drugim, drugo plačilo ne prekliče več prvega plačila.
+• Ko na verigi plačate račun Lightning brez zneska, vas denarnica ne poziva več, da ga plačate znova.

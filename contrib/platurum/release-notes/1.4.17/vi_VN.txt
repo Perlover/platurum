@@ -1,0 +1,2 @@
+• Nếu bạn thanh toán on-chain liên tiếp hai hoá đơn khác nhau, khoản thanh toán thứ hai không còn làm khoản thứ nhất bị huỷ nữa.
+• Sau khi bạn thanh toán on-chain một hoá đơn Lightning không ghi số tiền, ví không còn yêu cầu bạn thanh toán lại hoá đơn đó.

@@ -1,0 +1,2 @@
+• Jeśli zapłacisz on-chain dwa różne rachunki jeden zaraz po drugim, druga płatność nie anuluje już pierwszej.
+• Gdy rachunek Lightning bez podanej kwoty zapłacisz on-chain, portfel nie prosi już o ponowną zapłatę.

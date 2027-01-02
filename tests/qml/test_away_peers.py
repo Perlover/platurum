@@ -45,6 +45,7 @@ from electrum.gui.qml.qepaymenthold import PaymentHold, Phase
 
 from .. import ElectrumTestCase
 from ..lnhelpers import PeerInTests, PutIntoOthersQueueTransport, prepare_chans_and_peers_in_graph, prepare_invoice
+from .qt_util import create_qcoreapplication
 from .test_payment_hold import FakeJava
 from .test_qml_platurum_name import _GuiAppStandIn
 from .test_qml_qechannellistmodel import _Case as _ChannelCase
@@ -483,9 +484,10 @@ class TestTheWiring(unittest.TestCase):
     """D16: QEAppController._start_away_peers under a stand-in QGuiApplication: the state at the start, the signal
     applicationStateChanged followed, aboutToQuit connected"""
 
-    def setUp(self):
-        from PyQt6.QtCore import QCoreApplication
-        self.qapp = QCoreApplication.instance() or QCoreApplication([])
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
 
     def test_d16(self):
         started = []

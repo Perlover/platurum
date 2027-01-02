@@ -65,6 +65,7 @@ from ..i18n_fixtures import TOOL
 from ..test_submarine_swaps import random_address
 from ..test_swap_wait_core import _SwapCase
 from ..toyserver.toyserver import ToyServerSession
+from .qt_util import create_qcoreapplication
 from .test_qml_swipe_sliders import ROOT, run
 
 T = ('Performing swap...\n\n'
@@ -109,8 +110,12 @@ class Transport(SwapServerTransport):
 class RefusedFundingCase(_SwapCase):
     """the scene, without cells"""
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)   # (one held by a cell went amid another file's cells, with their objects)
+
     async def asyncSetUp(self):
-        self._app = QCoreApplication.instance() or QCoreApplication([])
         now = int(time.time())
         self.header_time = lambda: now
         serialize = blockchain.serialize_header
@@ -1192,9 +1197,13 @@ class TestTheWindow(unittest.TestCase):
 
 class TestTheThreadOfTheRows(unittest.TestCase):
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
     def test_the_rows_after_a_failure_are_computed_on_the_thread_of_the_window(self):
         """in the app a swap fails on the asyncio thread; computed there, Ok would come back before the window drew the rows"""
-        app = QCoreApplication.instance() or QCoreApplication([])
         helper, computed = QESwapHelper(), []
         self.addCleanup(helper.on_destroy)
         helper._state = STARTED
@@ -1203,7 +1212,7 @@ class TestTheThreadOfTheRows(unittest.TestCase):
             swap.start()
             swap.join()
             self.assertEqual([], computed)
-            app.processEvents()
+            QCoreApplication.processEvents()
         self.assertEqual([threading.main_thread()], computed)
 
 
@@ -1251,8 +1260,12 @@ class TestFromOkOn(unittest.TestCase):
     FORWARD = dict(lightning_amount_sat=99_500, expected_onchain_amount_sat=100_000)
     REVERSE = dict(lightning_amount_sat=50_000, expected_onchain_amount_sat=49_500, prepayment_sat=1000)
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
     def setUp(self):
-        self.app = QCoreApplication.instance() or QCoreApplication([])
         self.loop = asyncio.new_event_loop()
         thread = threading.Thread(target=self.loop.run_forever)
         thread.start()
@@ -1282,14 +1295,14 @@ class TestFromOkOn(unittest.TestCase):
         """a hang guard only: the next assertion shows the state"""
         end = time.monotonic() + 10
         while not predicate() and time.monotonic() < end:
-            self.app.processEvents()
+            QCoreApplication.processEvents()
             time.sleep(0.001)
 
     def a_while(self):
         """longer than the timer of the rows"""
         end = time.monotonic() + 0.4
         while time.monotonic() < end:
-            self.app.processEvents()
+            QCoreApplication.processEvents()
             time.sleep(0.001)
 
     def ready(self, amount):

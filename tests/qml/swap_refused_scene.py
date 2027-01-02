@@ -188,7 +188,7 @@ class InTheWindow(RefusedFundingCase):
 
     async def run_qt(self):
         while True:
-            self._app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 5)
+            QGuiApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 5)
             await asyncio.sleep(0.002)
 
     # --- what the person sees and does ---
